@@ -52,7 +52,8 @@
   // Public App Store links and iPhone/iPad launch copy (2e0a2db; no database changes).
   // Keep the app page in sync with the live website promotion (d179023).
   // App launch and Black Friday web banner (e128a34); no sends or schema changes.
-  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:6f7e8a0870e2b147d789030f3c36004e71508c2c2dfd21ddcfd6f1788f4ee69b",
+  // Running resource footer links and App Store link attributes (ea15979; no schema changes).
+  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:3db36be505c45effc0ac0061b13665d1be35bbc76bb79a1ab7b311ed2166602d",
     "instance_type":"standard-1","max_instances":2 }],
   "durable_objects": { "bindings": [{ "name":"WEB","class_name":"RunAnalyticsProduction" }] },
   "migrations": [{ "tag":"v1","new_sqlite_classes":["RunAnalyticsProduction"] }],
