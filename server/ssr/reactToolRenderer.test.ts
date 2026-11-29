@@ -72,7 +72,7 @@ test("the Tools hub exposes StrideReplay in the main content as an external vide
   assert.match(fallback, /<a href="https:\/\/stridereplay\.com\/" target="_blank" rel="nofollow noopener noreferrer"[^>]*><strong>StrideReplay<\/strong><\/a> <span>\(External\)<\/span>: Analyze your running form from a short video/);
 });
 
-test("the homepage and footer StrideReplay links open a separate tab with protected anchors", async () => {
+test("the homepage StrideReplay card and both running resource footer links open in a separate tab", async () => {
   (globalThis as typeof globalThis & { React: typeof React }).React = React;
   const [{ PublicToolApp }, { default: LandingPage }, { renderHomepage }] = await Promise.all([
     import("../../client/src/publicToolApp"), import("../../client/src/pages/landing"), import("./renderer"),
@@ -84,8 +84,25 @@ test("the homepage and footer StrideReplay links open a separate tab with protec
   assert.ok(tools);
   assert.ok(tools.includes(strideReplay.description));
   assert.match(tools, /<a [^>]*href="https:\/\/stridereplay\.com\/"[^>]*target="_blank"[^>]*rel="nofollow noopener noreferrer"[^>]*data-testid="link-home-stridereplay"[^>]*>\s*<div class="bg-teal-50/);
-  assert.match(html, /<footer\b[\s\S]*?<a [^>]*href="https:\/\/stridereplay\.com\/"[^>]*target="_blank"[^>]*rel="nofollow noopener noreferrer"[^>]*data-testid="link-footer-stridereplay"/);
   const fallback = renderHomepage();
   assert.match(fallback, /<a href="https:\/\/stridereplay\.com\/" class="ssg-tool ssg-tool-external" target="_blank" rel="nofollow noopener noreferrer"[^>]*>/);
   assert.ok(fallback.includes(strideReplay.description));
+  for (const markup of [html, fallback]) {
+    const footer = markup.match(/<footer\b[\s\S]*?<\/footer>/)?.[0];
+    assert.ok(footer, "the HTML should contain a footer before client hydration");
+    const anchors = [...footer.matchAll(/<a\b([^>]+)>([\s\S]*?)<\/a>/g)];
+    for (const [href, label, id] of [
+      ["https://stridereplay.com/", "StrideReplay: Running Gait Analysis", "link-footer-stridereplay"],
+      ["https://running.services/", "running.services: U.S. Race Finder", "link-footer-running-services"],
+    ]) {
+      const links = anchors.filter(([, attrs]) => attrs.includes(`href="${href}"`));
+      assert.equal(links.length, 1, `exactly one footer link to ${href}`);
+      const [, attrs, contents] = links[0];
+      assert.match(attrs, /target="_blank"/);
+      assert.match(attrs, /rel="nofollow noopener noreferrer"/);
+      assert.ok(attrs.includes(`data-testid="${id}"`));
+      assert.ok(contents.includes(label));
+      assert.ok(contents.includes("opens in a new tab"));
+    }
+  }
 });

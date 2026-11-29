@@ -5,7 +5,8 @@ import { configuredWebIntroCoupon, webIntroOfferForPrice } from '../services/web
 import { runningSources } from '../../shared/runningSources';
 import { blogIndexTitle } from '../../shared/searchPageCopy';
 import { strideReplay, strideReplayLink } from '../../shared/strideReplay';
-import { APP_STORE_CTA, APP_STORE_URL } from '../../shared/iosAppContent';
+import { footerRunningResources } from '../../shared/footerRunningResources';
+import { APP_STORE_CTA, APP_STORE_LINK_REL, APP_STORE_URL } from '../../shared/iosAppContent';
 
 const BASE_URL = "https://aitracker.run";
 
@@ -890,6 +891,10 @@ export function renderHomepage(): string {
     .ssg-final-cta h2 { color: white; margin-bottom: 1rem; }
     .ssg-final-cta p { color: rgba(255,255,255,0.9); max-width: 500px; margin: 0 auto 1.5rem; }
     .ssg-final-cta a { display: inline-block; background: white; color: #fc4c02; padding: 16px 32px; border-radius: 8px; font-weight: 600; text-decoration: none; }
+    .ssg-footer-resources { padding: 24px 20px; text-align: center; }
+    .ssg-footer-resources ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 24px; list-style: none; margin: 0; padding: 0; }
+    .ssg-footer-resources a { color: #115e59; }
+    .ssg-footer-resources a span { color: #4b5563; font-size: 0.875em; }
     .ssg-tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
     .ssg-tool { display: block; background: white; border-radius: 8px; padding: 16px; text-decoration: none; color: inherit; border: 1px solid #e5e7eb; transition: all 0.2s; }
     .ssg-tool:hover { border-color: #fc4c02; box-shadow: 0 4px 12px rgba(252, 76, 2, 0.1); }
@@ -911,7 +916,7 @@ export function renderHomepage(): string {
       <p><strong>${escapeHtml(content.hero.subtitle)}</strong></p>
       <p>${escapeHtml(content.hero.description)}</p>
       <p>Now on iPhone and iPad. Record GPS runs on iPhone and see your progress on both devices.</p>
-      <p><a href="${APP_STORE_URL}">${APP_STORE_CTA}</a> &bull; <a href="/ios-app">Explore the app</a></p>
+      <p><a href="${APP_STORE_URL}" rel="${APP_STORE_LINK_REL}">${APP_STORE_CTA}</a> &bull; <a href="/ios-app">Explore the app</a></p>
       <a href="${content.hero.cta.href}" class="ssg-cta">${escapeHtml(content.hero.cta.text)}</a>
       <div class="ssg-trust">
         ${content.hero.trustIndicators.map(t => `<span>✓ ${escapeHtml(t)}</span>`).join('')}
@@ -1029,6 +1034,11 @@ export function renderHomepage(): string {
       <p>${escapeHtml(content.finalCta.description)}</p>
       <a href="${content.finalCta.href}">${escapeHtml(content.finalCta.buttonText)}</a>
     </section>
+    <footer class="ssg-footer-resources" aria-label="Related running resources">
+      <ul>
+        ${footerRunningResources.map(({ href, target, rel, label, testId }) => `<li><a href="${escapeHtml(href)}" target="${target}" rel="${rel}" data-testid="${testId}">${escapeHtml(label)} <span>(opens in a new tab)</span></a></li>`).join('')}
+      </ul>
+    </footer>
   </div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
@@ -1337,7 +1347,7 @@ export function renderPricingPage(): string {
             <li>Form stability analysis (cadence and power stability over time)</li>
           </ul>
           <p><a href="/proactive-running-coach"><strong>See how private Telegram coaching works</strong></a>: available to Premium and trial runners; WhatsApp is coming next.</p>
-          <p><a href="${APP_STORE_URL}">Download Run Analytics for iPhone and iPad</a>. Basic run recording and history are free; Premium coaching is optional.</p>
+          <p><a href="${APP_STORE_URL}" rel="${APP_STORE_LINK_REL}">Download Run Analytics for iPhone and iPad</a>. Basic run recording and history are free; Premium coaching is optional.</p>
         </section>
         <section>
           <h2>Frequently Asked Questions about Pricing</h2>
@@ -1477,7 +1487,7 @@ export function renderProactiveRunningCoachPage(): string {
           <a href="/pricing?source=proactive_coach_landing&amp;capability=ai_coach&amp;benefitKey=coach_chat">Start 7 days free &rarr;</a>
         </div>
         <p style="margin-top:24px;text-align:center;"><a href="/blog/ai-agent-coach-proactive-coaching">Read how proactive AI coaching works</a> &bull; <a href="/ai-agent-coach">Explore AI Agent Coach</a></p>
-        <p style="margin-top:16px;text-align:center;"><a href="/ios-app">Explore Run Analytics for iPhone and iPad</a> &bull; <a href="${APP_STORE_URL}">${APP_STORE_CTA}</a></p>
+        <p style="margin-top:16px;text-align:center;"><a href="/ios-app">Explore Run Analytics for iPhone and iPad</a> &bull; <a href="${APP_STORE_URL}" rel="${APP_STORE_LINK_REL}">${APP_STORE_CTA}</a></p>
       </article>
     </main>
   </div>

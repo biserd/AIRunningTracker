@@ -28,6 +28,8 @@ test('public HTML includes one strip and distinct destinations, never cached bey
   const response=await read('/'); const html=await response.text();
   assert.match(response.headers.get('cache-control')!,/s-maxage=0, must-revalidate/);
   assert.ok(html.includes(APP_STORE_URL)); assert.ok(html.includes('/pricing#web-offer')); assert.ok(html.includes('$39.99')); assert.ok(html.includes('<main>Original'));
+  const pricingHtml = await (await read('/pricing')).text();
+  assert.ok(pricingHtml.includes(`href="${APP_STORE_URL}" rel="nofollow noopener noreferrer"`));
   assert.equal(html.split('data-launch-first-year').length,2);
   assert.doesNotMatch(await (await read('/tools/missing')).text(),/Black Friday/); assert.equal(reads,1);
   time=launchCutoff; assert.doesNotMatch(await (await read('/pricing')).text(),/Black Friday/);

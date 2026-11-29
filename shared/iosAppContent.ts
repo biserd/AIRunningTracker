@@ -1,6 +1,7 @@
 // Shared by the browser and server-rendered pages.
 export const APP_STORE_URL = 'https://apps.apple.com/us/app/run-analytics-running-coach/id6813680941';
 export const APP_STORE_CTA = 'Download on the App Store';
+export const APP_STORE_LINK_REL = 'nofollow noopener noreferrer';
 
 export type IosWebOffer = { firstMonth: string; firstYear: string; renewalMonth: string; renewalYear: string; deadline: string };
 

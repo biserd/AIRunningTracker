@@ -1,8 +1,8 @@
 import { Activity, ExternalLink } from "lucide-react";
 import { Link } from "wouter";
 import { VERSION } from "@shared/version";
-import { strideReplay, strideReplayLink } from "@shared/strideReplay";
-import { APP_STORE_CTA, APP_STORE_URL } from "@shared/iosAppContent";
+import { footerRunningResources } from "@shared/footerRunningResources";
+import { APP_STORE_CTA, APP_STORE_LINK_REL, APP_STORE_URL } from "@shared/iosAppContent";
 import { StravaPoweredBy } from "@/components/StravaConnect";
 
 export default function Footer() {
@@ -31,7 +31,7 @@ export default function Footer() {
               <li><Link href="/garmin/setup" className="hover:text-white transition-colors">Garmin setup &amp; sync guide</Link></li>
               <li><Link href="/strava" className="hover:text-white transition-colors">Strava analytics</Link></li>
               <li><Link href="/ios-app" className="hover:text-white transition-colors" data-testid="link-ios-app">iPhone &amp; iPad App</Link></li>
-              <li><a href={APP_STORE_URL} className="hover:text-white transition-colors">{APP_STORE_CTA}</a></li>
+              <li><a href={APP_STORE_URL} rel={APP_STORE_LINK_REL} className="hover:text-white transition-colors">{APP_STORE_CTA}</a></li>
               <li><Link href="/features" className="hover:text-white transition-colors" data-testid="link-features">Features</Link></li>
               <li><Link href="/pricing" className="hover:text-white transition-colors" data-testid="link-pricing">Pricing</Link></li>
               <li><Link href="/tools" className="hover:text-white transition-colors" data-testid="link-tools">Tools</Link></li>
@@ -54,13 +54,15 @@ export default function Footer() {
               <li><Link href="/tools/training-split-analyzer" className="hover:text-white transition-colors" data-testid="link-tool-training-split">Training Split Analyzer</Link></li>
               <li><Link href="/tools/marathon-fueling" className="hover:text-white transition-colors" data-testid="link-tool-fueling">Marathon Fueling</Link></li>
               <li><Link href="/tools/cadence-analyzer" className="hover:text-white transition-colors" data-testid="link-tool-cadence">Form Stability</Link></li>
-              <li>
-                <a {...strideReplayLink} className="inline-flex items-center gap-1 text-teal-300 hover:text-white transition-colors" data-testid="link-footer-stridereplay">
-                  {strideReplay.title}
-                  <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
-                  <span className="sr-only"> (opens in a new tab)</span>
-                </a>
-              </li>
+              {footerRunningResources.map(({ label, testId, ...link }) => (
+                <li key={link.href}>
+                  <a {...link} className="inline-flex items-center gap-1 text-teal-300 hover:text-white focus-visible:underline transition-colors" data-testid={testId}>
+                    <span>{label}</span>
+                    <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                </li>
+              ))}
               <li><Link href="/tools/training-pace-calculator" className="hover:text-white transition-colors">Training Paces</Link></li>
               <li><Link href="/tools/race-split-calculator" className="hover:text-white transition-colors">Race Splits</Link></li>
               <li><Link href="/tools/shoes" className="hover:text-white transition-colors" data-testid="link-tool-shoes">Running Shoe Hub</Link></li>
