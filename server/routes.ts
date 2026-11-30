@@ -864,7 +864,7 @@ ${allPages.map(page => `  <url>
   // Middleware to handle crawler requests for SEO pages (static marketing/tool pages)
   Object.entries(SEO_PAGES).forEach(([route, meta]) => {
     // Skip homepage - it gets full SSG above
-    if (route === '/' || route === '/tools/shoes' || route === '/tools/shoes/compare') {
+    if (route === '/' || route === '/tools/shoes' || route === '/tools/shoes/compare' || route === '/ai-running-coach') {
       return;
     }
     // Skip blog posts - they get full SSR below

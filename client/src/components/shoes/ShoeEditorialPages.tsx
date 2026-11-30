@@ -2,6 +2,7 @@ import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
 import { Helmet } from "react-helmet";
+import { glycerin23Release, shoeUpgradeNote } from "@shared/shoeUpgradeNotes";
 import type { RunningShoe, ShoeComparison } from "@shared/schema";
 import {
   buildShoeGuide,
@@ -398,6 +399,12 @@ export function ShoeDetailPage() {
           {g.heading ?? shoeName(s)}
         </h1>
         <p className="text-lg leading-relaxed max-w-3xl">{g.summary}</p>
+        {s.slug === "brooks-glycerin-23" && <div className="mt-4 border-t border-orange-200 pt-4 text-sm">
+          <h2 className="font-semibold">Brooks Glycerin 23 U.S. release date</h2>
+          <p className="mt-1">{glycerin23Release.summary}</p>
+          <a href={glycerin23Release.source} className="mt-1 inline-block underline">Brooks Spring 2026 footwear catalogue</a>
+          {" "}· Checked {glycerin23Release.checkedOn}
+        </div>}
         <p className="mt-4 font-semibold">{shoeAvailability(s)}</p>
         <p className="mt-2 text-sm">
           {g.evidence.status === "source_checked"
@@ -532,7 +539,8 @@ export function ShoeComparisonPage() {
   if (!data?.shoe1 || !data.shoe2) return <LoadState error={!!error} />;
   const a = data.shoe1,
     b = data.shoe2,
-    g = buildComparisonGuide(a, b);
+    g = buildComparisonGuide(a, b),
+    upgrade = shoeUpgradeNote(a.slug, b.slug);
   return (
     <Shell>
       <Meta
@@ -558,6 +566,10 @@ export function ShoeComparisonPage() {
         <h1 className="text-3xl sm:text-4xl font-bold my-4">{g.heading ?? g.title}</h1>
         <p className="text-lg leading-relaxed">{g.verdict}</p>
       </header>
+      {upgrade && <Section title="What changed, and should you upgrade?">
+        <p>{upgrade.change}</p>
+        <p className="mt-2 text-sm"><a href={upgrade.source} className="underline">ASICS launch notes and construction details</a> · Checked November 29, 2026</p>
+      </Section>}
       <ShoeHeadToHead key={slug} a={a} b={b} />
       <div className="grid gap-5 md:grid-cols-2">
         {[a, b].map((s) => (

@@ -13,6 +13,7 @@ import {
 import { sanitizeShoeRecord } from "../mcp/shoePresentation";
 import { comparisonList, publicComparison, shoePayload, type ShoeStore } from "../shoeCatalogPresentation";
 import { shoeSeriesHistory } from "../shoeSeries";
+import { novablastMatchupSlug, novablastStackExamples } from "../../shared/shoeUpgradeNotes";
 
 (globalThis as typeof globalThis & { React: typeof React }).React = React;
 const a = {
@@ -105,6 +106,40 @@ const store = {
 } as unknown as ShoeStore;
 const template =
   '<!doctype html><html lang="en"><head><title>Generic</title><meta name="description" content="Generic"><meta property="og:title" content="Generic"><link rel="canonical" href="https://aitracker.run/"></head><body><div id="root"></div></body></html>';
+
+test("the Novablast matchup has one canonical route and links from both models and the directory", async () => {
+  const models = novablastStackExamples.map((model, index) => ({
+    ...a,
+    id: index + 10, brand: "ASICS", model: `Novablast ${index + 5}`,
+    slug: model.slug, seriesName: "Novablast", versionNumber: index + 5,
+    category: "daily_trainer" as const, weight: model.weight,
+    heelStackHeight: model.heel, forefootStackHeight: model.forefoot, heelToToeDrop: model.drop,
+    sourceUrl: model.source,
+  }));
+  const comparison = { ...c, slug: novablastMatchupSlug, shoe1Id: 11, shoe2Id: 10, comparisonType: "evolution" as const };
+  const checkedStore: ShoeStore = {
+    getShoes: async () => models,
+    getShoeBySlug: async slug => models.find(s => s.slug === slug),
+    getShoeById: async id => models.find(s => s.id === id),
+    getShoeComparisons: async () => [comparison],
+    getShoeComparisonBySlug: async slug => slug === comparison.slug ? comparison : undefined,
+    getShoeComparisonsByShoeId: async () => [comparison],
+  };
+  const { renderShoeDocument } = await import("./shoePages");
+  const comparisonPath = `/tools/shoes/compare/${novablastMatchupSlug}`;
+  const matchup = await renderShoeDocument(comparisonPath, checkedStore, template);
+  assert.equal(matchup.status, 200);
+  assert.equal((matchup.html!.match(/rel="canonical"/g) ?? []).length, 1);
+  assert.match(matchup.html!, /ASICS Novablast 5 vs 6: What Changed\?/);
+  assert.match(matchup.html!, /Running Warehouse reports 41\/33 mm for the 5 and 42\/34 mm for the 6/);
+  for (const path of ["/tools/shoes/compare", ...models.map(s => `/tools/shoes/${s.slug}`)]) {
+    const result = await renderShoeDocument(path, checkedStore, template);
+    assert.equal(result.status, 200);
+    assert.ok(result.html!.includes(`href="${comparisonPath}"`));
+  }
+  const catalogue = await renderShoeDocument("/tools/shoes", checkedStore, template);
+  assert.match(catalogue.html!, /Running shoe stack height and heel drop chart/);
+});
 
 test("mixed numbered and unnumbered runs use year order; case variants share a chart", async () => {
   const original = { ...a, model: "Sonicblast", slug: "sonicblast", seriesName: "Sonicblast", versionNumber: null, releaseYear: 2025, lastVerified: null };

@@ -651,7 +651,7 @@ export default function MarathonFuelingPlanner() {
               )}
               {plan && inputErrors.length === 0 && <section className="rounded-xl border bg-white p-5" aria-label="Practice this fueling schedule">
                 <h2 className="font-bold text-xl">Rehearse this schedule on a long run</h2>
-                <p className="my-3 text-sm">{plan.inRaceGels} in-race gels, plus {plan.totalGels - plan.inRaceGels} pre-start. Pre-start carbohydrate: {plan.preStartCarbs} g, excluded from the in-race hourly figures. Total caffeine in all gels: {plan.totalCaffeine} mg; other caffeine sources are not included.</p>
+                <p className="my-3 text-sm">In-race plan: <strong>{Math.round(plan.totalCarbs)} g total ({Math.round(plan.carbsPerHour)} g/h)</strong> from gels and your drink. {plan.inRaceGels} in-race gels. Pre-start: {plan.preStartCarbs} g, excluded from the hourly result. All gels together contain {plan.totalCaffeine} mg caffeine; other sources are not included.</p>
                 <Button disabled={!scheduleText} onClick={async () => { try { await navigator.clipboard.writeText(scheduleText); setReviewed(true); setCopyStatus("Practice schedule copied."); trackFunnelEvent("tool_action", { source: "marathon_fueling", capability: "fueling_plan", action: "copy_schedule" }, { dedupeParts: ["fueling", "copy"] }); } catch { setCopyStatus("Copy is unavailable. Use Print to keep the schedule."); } }}>Copy practice schedule</Button>
                 <Button variant="outline" className="ml-3" onClick={() => { setReviewed(true); trackFunnelEvent("tool_action", { source: "marathon_fueling", capability: "fueling_plan", action: "print_schedule" }, { dedupeParts: ["fueling", "print"] }); window.print(); }}>Print</Button>
                 <p role="status" className="text-sm mt-3">{copyStatus}</p>
@@ -699,7 +699,8 @@ export default function MarathonFuelingPlanner() {
               </ul>
 
               <h3>Common Strategies</h3>
-              <p><strong>Worked example: 4 hours, 60 g/h chosen target.</strong> The in-race target is 240 g. Seven 30 g gels at 30, 60, 90, 120, 150, 180 and 210 minutes supply 210 g. A drink providing 15 g/L at 500 ml/h adds 30 g over four hours, bringing the plan to 240 g, or 60 g/h. A pre-start gel is additional and does not close an in-race shortfall.</p>
+              <p><strong>Worked example: 4 hours, 60 g/h chosen target.</strong> Enter 4:00, start at 30 minutes, use a 30-minute interval and a 15-minute finish cutoff. Set drink carbs to 15 g/L at 500 mL/h. Choose a 30 g gel for each of the seven in-race events.</p>
+              <p><strong>Check the result:</strong> 210 g from gels + 30 g from drink = 240 g during the race, or 60 g/h. Any pre-start gel is counted separately. Copy the practice schedule to rehearse it in training.</p>
               <p>This is arithmetic, not a prescribed intake. Use familiar products, check the current labels and rehearse timing, water access and tolerance. <Link href="/blog/marathon-fueling-calculator-guide" className="underline text-orange-800">Read the full fueling guide</Link>.</p>
             </CardContent>
           </Card>

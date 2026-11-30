@@ -35,6 +35,7 @@ import { useStravaConnect } from "@/hooks/useStravaConnect";
 import { StarterActions } from "@/components/dashboard/StarterActions";
 import { STARTER_SOURCE } from "@shared/starterJourney";
 import { trackStarterAction } from "@/lib/starterJourney";
+import { publicCoachSource } from "@shared/publicCoach";
 
 function getLocalCalendarDateKey(date: Date = new Date()) {
   return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
@@ -53,6 +54,7 @@ export default function Dashboard() {
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [fromDayOne, setFromDayOne] = useState(false);
   const [fromStarter, setFromStarter] = useState(false);
+  const [publicEntry, setPublicEntry] = useState<ReturnType<typeof publicCoachSource>>();
   const [dashboardCalendarDate, setDashboardCalendarDate] = useState(getLocalCalendarDateKey);
   const [selectedConversationId, setSelectedConversationId] = useState<number | undefined>();
   const [syncProgress, setSyncProgress] = useState<{
@@ -71,6 +73,7 @@ export default function Dashboard() {
     const chatId = params.get('openChat');
     if (chatId) {
       setFromDayOne(chatId === "new" && params.get("source") === DAY_ONE_COACH_SOURCE);
+      setPublicEntry(chatId === "new" ? publicCoachSource(params.get("source")) : undefined);
       if (chatId === 'new' || chatId === 'true') {
         setSelectedConversationId(undefined);
       } else {
@@ -657,11 +660,11 @@ export default function Dashboard() {
         <FloatingAICoach
           userId={user.id}
           isOpen={isChatOpen}
-          onOpenChange={(open) => { setIsChatOpen(open); if (!open) setFromStarter(false); }}
+          onOpenChange={(open) => { setIsChatOpen(open); if (!open) { setFromStarter(false); setPublicEntry(undefined); } }}
           initialConversationId={selectedConversationId}
           pageContext={{
             pageName: "Dashboard",
-            ...(fromDayOne ? { entrySource: DAY_ONE_COACH_SOURCE } : fromStarter ? { entrySource: STARTER_SOURCE } : {}),
+            ...(fromDayOne ? { entrySource: DAY_ONE_COACH_SOURCE } : fromStarter ? { entrySource: STARTER_SOURCE } : publicEntry ? { entrySource: publicEntry } : {}),
             pageDescription: "Main dashboard showing running performance overview, charts, and quick stats",
             relevantData: {
               totalDistance: dashboardData?.stats?.totalDistance,

@@ -1,6 +1,7 @@
 import type { RunningShoe } from "./schema";
 import { safeShoeSource, shoeNumber, shoeAvailability } from "./shoeEvidence";
 import { bostonCheckedOn, bostonProfile } from "./shoeProfile";
+import { glycerin23Release, shoeUpgradeNote } from "./shoeUpgradeNotes";
 
 export const SHOE_EDITORIAL_VERSION = "2026-11-07.1";
 export const STRUCTURE_26_FIT_SOURCE = "https://www.nike.com/t/structure-26-mens-road-running-shoes-extra-wide-M4sx9fru/HQ2588-001";
@@ -15,6 +16,11 @@ export function withShoeEditorialCorrections(s: RunningShoe): RunningShoe {
     return { ...s, sourceUrl, weight, heelStackHeight, forefootStackHeight, heelToToeDrop,
       dataSource: "running_warehouse", lastVerified: new Date(bostonCheckedOn), price: null,
       description: null, availability: "unknown", availableFrom: null };
+  }
+  // The Novablast 5 refresh verified geometry but did not verify a price.
+  // Preserve the historical stored price; don't present it as part of this source check.
+  if (s.slug === "asics-novablast-5" && evidenceDate(s.lastVerified) === "2026-11-29") {
+    return { ...s, price: null, availability: "unknown" };
   }
   return s.slug === "nike-structure-26" ? { ...s, stability: "mild_stability" } : s;
 }
@@ -167,11 +173,13 @@ export function buildShoeGuide(s: RunningShoe): ShoeGuide {
   ];
   const structure = s.slug === "nike-structure-26";
   const vaporfly = s.slug === "nike-vaporfly-4";
+  const glycerin = s.slug === "brooks-glycerin-23";
   return {
     title: `${name}: Specs & Buying Guide`,
     ...(structure ? {searchTitle: "Nike Structure 26: Width, Fit & Specs", heading: "Nike Structure 26: Width Options and Fit"}
-      : vaporfly ? {searchTitle: "Nike Vaporfly 4: Fit, Specs & Race-Day Use", heading: "Nike Vaporfly 4: Fit and Specs"} : {}),
-    description: `${name} for ${categoryName(s.category)}: weight, stack, drop, recorded price, alternatives and buying guidance. ${evidence.status === "source_checked" ? "Dated source evidence." : "Historical data clearly labeled."}`,
+      : vaporfly ? {searchTitle: "Nike Vaporfly 4: Fit, Specs & Race-Day Use", heading: "Nike Vaporfly 4: Fit and Specs"}
+      : glycerin ? {searchTitle: glycerin23Release.title} : {}),
+    description: glycerin ? "Brooks Glycerin 23 U.S. release schedule, standard vs GTS fit, and checked weight, stack and drop. Historical release dates are separate from current stock." : `${name} for ${categoryName(s.category)}: weight, stack, drop, recorded price, alternatives and buying guidance. ${evidence.status === "source_checked" ? "Dated source evidence." : "Historical data clearly labeled."}`,
     summary: structure ? "The Structure 26 is a supportive daily trainer. Nike documents a midfoot support system and lists regular and wide fits for the US men's model. The specification table still identifies historical measurements that need rechecking." : summary,
     sections,
     questions: [
@@ -247,14 +255,15 @@ export function buildComparisonGuide(a: RunningShoe, b: RunningShoe) {
       }`,
     });
   }
-  const verdict = endorphinUpgrade
+  const upgrade = shoeUpgradeNote(a.slug, b.slug);
+  const verdict = upgrade?.verdict ?? (endorphinUpgrade
     ? "Keep a well-fitting Pro 4 that is still in good condition if you have already rehearsed in it, especially with a race approaching. If you need a replacement, try the Pro 5 for heel hold and toe room and compare actual prices in your size. Both have a carbon plate and use PWRRUN PB and HG foams; the specs do not establish a race-time gain."
     :
     a.availability === "upcoming" || b.availability === "upcoming"
       ? `At least one model is upcoming. Shortlist an available, well-fitting shoe for an imminent race; wait for the unreleased model’s confirmed stock and missing specifications before treating it as an upgrade.`
       : !comparable
         ? `There is not enough like-for-like measurement evidence to name a winner between ${an} and ${bn}. Check each linked source and try the fit before choosing.`
-        : `Choose between ${an} and ${bn} by the session you need it for, fit and current price—not by assuming that lighter, newer or more expensive means better.`;
+        : `Choose between ${an} and ${bn} by the session you need it for, fit and current price—not by assuming that lighter, newer or more expensive means better.`);
   const sections: Section[] = [
     ...(ambiguousTokyo ? [{ title: "Confirm the exact METASPEED Tokyo variant", text: "The historical catalogue label METASPEED Tokyo does not identify Sky Tokyo or Edge Tokyo. Treat its old measurements as unconfirmed family data. Confirm the complete model and SKU with the source before comparing geometry, weight or price with the Vaporfly; we cannot select a variant on your behalf." }] : []),
     ...([a, b].some(s => s.slug === "hoka-clifton-10") ? [{ title: "Clifton 10 evidence gap", text: "The older Clifton 10 record has unverified stack and weight values. On November 7, 2026 the former retailer product links were unavailable, while the retailer review left its specification table unpublished. Do not interpret the old 32/24 mm listing as a verified stack change to Clifton 11. Check the exact current source and try both uppers before making an upgrade decision." }] : []),
@@ -308,8 +317,8 @@ export function buildComparisonGuide(a: RunningShoe, b: RunningShoe) {
   ];
   return {
     title: `${an} vs ${bn}`,
-    searchTitle: endorphinUpgrade ? "Saucony Endorphin Pro 4 vs Pro 5: What's Changed?" : undefined,
-    heading: endorphinUpgrade ? "Saucony Endorphin Pro 4 vs Pro 5" : undefined,
+    searchTitle: upgrade?.title ?? (endorphinUpgrade ? "Saucony Endorphin Pro 4 vs Pro 5: What's Changed?" : undefined),
+    heading: upgrade?.heading ?? (endorphinUpgrade ? "Saucony Endorphin Pro 4 vs Pro 5" : undefined),
     description: comparable ? `${a.model} vs ${b.model}: compare drop, weight, stack, construction and recorded prices with dated sources and practical upgrade guidance.` : `${a.model} vs ${b.model}: compare specifications, source dates, missing evidence and buying considerations. Historical measurements are labeled.`,
     verdict,
     sections,

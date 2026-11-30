@@ -25,8 +25,9 @@ export function ToolJourneyTracker() {
     try {
       const intent = JSON.parse(localStorage.getItem(TOOL_OFFER_KEY) || "null");
       if (!intent || Date.now() - intent.at > 7 * 86400000) return;
-      trackFunnelEvent("tool_account_continued", { source: intent.source, capability: "training_history", experimentVariant: "contextual_v1" }, { oncePerSession: true, dedupeParts: [intent.source, intent.at] });
-      if ((user as any)?.stravaConnected) trackFunnelEvent("tool_history_connected", { source: intent.source, capability: "training_history", experimentVariant: "contextual_v1" }, { oncePerSession: true, dedupeParts: [intent.source, intent.at] });
+      const capability = intent.capability === "ai_coach" ? "ai_coach" : "training_history";
+      trackFunnelEvent("tool_account_continued", { source: intent.source, capability, experimentVariant: "contextual_v1" }, { oncePerSession: true, dedupeParts: [intent.source, intent.at] });
+      if (capability === "training_history" && (user as any)?.stravaConnected) trackFunnelEvent("tool_history_connected", { source: intent.source, capability, experimentVariant: "contextual_v1" }, { oncePerSession: true, dedupeParts: [intent.source, intent.at] });
     } catch { /* No valid attribution. */ }
   }, [isAuthenticated, user]);
   if (!saved || location.startsWith("/auth") || location.startsWith("/pricing")) return null;

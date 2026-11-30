@@ -18,6 +18,7 @@ const exactToolRoutes: Record<string, () => Promise<ToolModule>> = {
   "/garmin/setup": () => import("@/pages/garmin-guides").then(m => ({default:m.GarminSetupPage})),
   "/strava": () => import("@/pages/integrations").then(m => ({default:m.StravaLandingPage})),
   "/tools": () => import("@/pages/tools"),
+  "/ai-running-coach": () => import("@/pages/ai-running-coach"),
   "/tools/aerobic-decoupling-calculator": () => import("@/pages/tools/aerobic-decoupling-calculator"),
   "/tools/training-split-analyzer": () => import("@/pages/tools/training-split-analyzer"),
   "/tools/marathon-fueling": () => import("@/pages/tools/marathon-fueling"),

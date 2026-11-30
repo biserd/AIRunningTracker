@@ -20,6 +20,8 @@ import { DAY_ONE_COACH_QUESTION, DAY_ONE_COACH_SOURCE, DAY_ONE_COACH_TOOL } from
 import { SignupResultTrialOffer } from "@/components/SignupResultTrialOffer";
 import { STARTER_COACH_PROMPT, STARTER_SOURCE } from "@shared/starterJourney";
 import { trackStarterAction } from "@/lib/starterJourney";
+import { trackFunnelEvent } from "@/lib/analytics";
+import { publicCoachSource } from "@shared/publicCoach";
 import { buildUpgradeUrl } from "@shared/upgradeIntent";
 import { FREE_COACH_CHAT_LIMIT_REACHED, FREE_COACH_CHAT_MESSAGES, type CoachChatAllowance } from "@shared/coachChatAllowance";
 
@@ -337,6 +339,7 @@ function MessageContent({ content, onPlanCreated }: { content: string; onPlanCre
 export function ChatPanel({ userId, onClose, initialConversationId, activityContext, pageContext }: ChatPanelProps) {
   const fromDayOne = pageContext?.entrySource === DAY_ONE_COACH_SOURCE;
   const fromStarter = pageContext?.entrySource === STARTER_SOURCE;
+  const publicEntry = publicCoachSource(pageContext?.entrySource);
   const [currentConversationId, setCurrentConversationId] = useState<number | null>(initialConversationId || null);
   const [inputMessage, setInputMessage] = useState(fromStarter && !initialConversationId ? STARTER_COACH_PROMPT : "");
   const [isStreaming, setIsStreaming] = useState(false);
@@ -507,6 +510,7 @@ export function ChatPanel({ userId, onClose, initialConversationId, activityCont
         setChatError(current => current || "The reply was interrupted. Please try again.");
       }
       if (streamCompleted && gotReply && fromStarter) trackStarterAction(userId, "coach_replied");
+      if (streamCompleted && gotReply && publicEntry) trackFunnelEvent("tool_completed", { source: publicEntry, capability: "ai_coach" }, { oncePerSession: true, dedupeParts: [publicEntry, "ai_coach"] });
     } catch (error) {
       setInputMessage(message);
       setChatError(error instanceof Error ? error.message : "The message could not be sent.");
@@ -786,7 +790,7 @@ export function ChatPanel({ userId, onClose, initialConversationId, activityCont
               <p>You’ve used your free coach messages.</p>
               <Link className="mt-2 inline-flex font-semibold text-teal-800 underline" href={DAY_ONE_COACH_TOOL}>Get a free race prediction instead</Link>
             </div>
-          ) : <ChatUpgrade activityId={activityContext?.activityId} compact={pageContext?.pageName === "Dashboard"} />
+          ) : <ChatUpgrade activityId={activityContext?.activityId} compact={pageContext?.pageName === "Dashboard"} source={publicEntry} />
         ) : <div className="p-4 border-t border-slate-200 dark:border-slate-800">
           {typeof remaining === "number" && remaining > 0 && (
             <p role="status" className="mb-2 text-xs text-slate-600 dark:text-slate-400">
@@ -845,10 +849,10 @@ export function ChatPanel({ userId, onClose, initialConversationId, activityCont
   );
 }
 
-function ChatUpgrade({ activityId, compact }: { activityId?: number; compact?: boolean }) {
+function ChatUpgrade({ activityId, compact, source }: { activityId?: number; compact?: boolean; source?: ReturnType<typeof publicCoachSource> }) {
   const { data: trialOffer } = useTrialOffer();
   const upgradeUrl = buildUpgradeUrl({
-    source: activityId ? "activity_ask_coach" : "floating_ai_coach",
+    source: activityId ? "activity_ask_coach" : source ?? "floating_ai_coach",
     capability: "ai_coach",
     benefitKey: "ai_coach",
     activityId,

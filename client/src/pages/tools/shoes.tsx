@@ -10,6 +10,7 @@ import { ArrowRight, ShoppingBag, Zap, Scale, Ruler, DollarSign, Star, Filter, X
 import Footer from "@/components/Footer";
 import { useAuth } from "@/hooks/useAuth";
 import { Helmet } from "react-helmet";
+import { ShoeMeasurementReference } from "@/components/shoes/ShoeMeasurementReference";
 import AppHeader from "@/components/AppHeader";
 import PublicHeader from "@/components/PublicHeader";
 import type { RunningShoe } from "@shared/schema";
@@ -551,6 +552,9 @@ export default function ShoeDatabasePage() {
           </div>
         )}
 
+        <div className="mx-auto max-w-7xl px-4 pb-8 sm:px-6">
+          <ShoeMeasurementReference />
+        </div>
         <div className={compareList.length > 0 ? 'pb-24' : ''}>
           <Footer />
         </div>

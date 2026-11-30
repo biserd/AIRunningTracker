@@ -7,34 +7,35 @@ import { useEffect, useState } from "react";
 import { trackFunnelEvent } from "@/lib/analytics";
 import { useAuth } from "@/hooks/useAuth";
 import { saveToolResult, TOOL_OFFER_KEY } from "@/lib/toolJourney";
+import { publicCoachHref } from "@shared/publicCoach";
 
-export function ToolResultActions({ source, capability = "public_tool", title, summary }: { source: string; capability?: string; title?: string; summary?: string }) {
+export function ToolResultActions({ source, capability = "public_tool", title, summary, nextStep = "training_history" }: { source: string; capability?: string; title?: string; summary?: string; nextStep?: "training_history" | "ai_coach" }) {
   const { hasActiveSubscription } = useSubscription();
   const { isAuthenticated } = useAuth();
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState(false);
   useEffect(() => {
     trackFunnelEvent("tool_completed", { source, capability }, { oncePerSession: true, dedupeParts: [source, capability] });
-    if (title && summary) trackFunnelEvent("offer_viewed", { source, capability: "training_history", experimentVariant: "contextual_v1" }, { oncePerSession: true, dedupeParts: [source, "training_history"] });
-  }, [source, capability, title, summary]);
+    if (title && summary) trackFunnelEvent("offer_viewed", { source, capability: nextStep, experimentVariant: "contextual_v1" }, { oncePerSession: true, dedupeParts: [source, nextStep] });
+  }, [source, capability, title, summary, nextStep]);
   if (summary && title) return <section className="mt-6 rounded-xl border border-orange-200 bg-orange-50/70 p-5" aria-label="Save and use this result">
-    <h3 className="font-semibold text-charcoal">Keep this result for your next run</h3>
-    <p className="text-sm text-slate-700 mt-2 mb-4">Save a copy on this device, then compare your plan with your actual training. A free account lets you connect Strava; personalized Premium coaching is optional.</p>
+    <h3 className="font-semibold text-charcoal">{nextStep === "ai_coach" ? "Turn the estimate into a training decision" : "Keep this result for your next run"}</h3>
+    <p className="text-sm text-slate-700 mt-2 mb-4">{nextStep === "ai_coach" ? "If the range looks wide, ask the free coach how to pick a sensible target. You can save the estimate on this device without signing in." : "Save a copy on this device, then compare your plan with your actual training. A free account lets you connect Strava; personalized Premium coaching is optional."}</p>
     <div className="flex flex-wrap gap-3">
       <Button variant="outline" onClick={() => {
         const okay = saveToolResult({ source, title, summary, path: window.location.pathname + window.location.search });
         setSaved(okay); setSaveError(!okay);
       }}>{saved ? "Saved on this device" : "Save this result on this device"}</Button>
-      <a href={isAuthenticated ? "/dashboard" : `/auth?mode=signup&redirect=${encodeURIComponent(`/dashboard?fromTool=${source}`)}`} className="inline-flex items-center rounded-md bg-orange-700 px-4 py-2 font-semibold text-white" onClick={() => {
+      <a href={nextStep === "ai_coach" ? publicCoachHref(isAuthenticated, source) : isAuthenticated ? "/dashboard" : `/auth?mode=signup&redirect=${encodeURIComponent(`/dashboard?fromTool=${source}`)}`} className="inline-flex items-center rounded-md bg-orange-700 px-4 py-2 font-semibold text-white" onClick={() => {
         saveToolResult({ source, title, summary, path: window.location.pathname + window.location.search });
-        try { localStorage.setItem(TOOL_OFFER_KEY, JSON.stringify({ source, at: Date.now() })); } catch { /* Optional attribution. */ }
-        trackFunnelEvent("offer_clicked", { source, capability: "training_history", experimentVariant: "contextual_v1" }, { dedupeParts: [source, "training_history"] });
-      }}>{isAuthenticated ? "Use my training history" : "Create a free account & connect Strava"} →</a>
+        try { localStorage.setItem(TOOL_OFFER_KEY, JSON.stringify({ source, capability: nextStep, at: Date.now() })); } catch { /* Optional attribution. */ }
+        trackFunnelEvent("offer_clicked", { source, capability: nextStep, experimentVariant: "contextual_v1" }, { dedupeParts: [source, nextStep] });
+      }}>{nextStep === "ai_coach" ? (isAuthenticated ? "Ask the free coach" : "Sign in to ask the free coach") : isAuthenticated ? "Use my training history" : "Create a free account & connect Strava"} →</a>
     </div>
     {saved && <p role="status" className="mt-3 text-sm">Your saved copy will appear when you return in this browser.</p>}
     {saveError && <p role="alert" className="mt-3 text-sm">Browser storage is unavailable. Copy or print your result before leaving.</p>}
   </section>;
-  const coachHref = isAuthenticated ? "/dashboard?openChat=new" : "/auth?redirect=%2Fdashboard%3FopenChat%3Dnew";
+  const coachHref = publicCoachHref(isAuthenticated);
   const planHref = hasActiveSubscription
     ? "/training-plans"
     : buildUpgradeUrl({ source, capability: "training_plans", benefitKey: "training_plan", returnTo: "/training-plans" });

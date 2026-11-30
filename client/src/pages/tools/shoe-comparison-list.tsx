@@ -7,12 +7,13 @@ import Footer from "@/components/Footer";
 import { ShoeChooser } from "@/components/shoes/ShoeChooser";
 import { trackFunnelEvent } from "@/lib/analytics";
 import { comparisonHubCopy, type ShoeComparisonLink, type ShoePickerModel } from "@shared/searchPageCopy";
+import { nimbusMatchupSlug, novablastMatchupSlug } from "@shared/shoeUpgradeNotes";
 
 const featuredSlugs = [
+  nimbusMatchupSlug,
+  novablastMatchupSlug,
   "saucony-endorphin-pro-4-vs-saucony-endorphin-pro-5",
-  "asics-gel-slowcush-vs-asics-gel-nimbus-28",
-  "adidas-adizero-adios-pro-4-vs-saucony-endorphin-pro-5",
-  "asics-megablast-vs-adidas-adizero-evo-sl",
+  "nike-vaporfly-3-vs-nike-vaporfly-4",
 ];
 const filters = [
   ["all", "All"],
@@ -59,7 +60,7 @@ export default function ShoeComparisonList() {
       </header>
       <ShoeChooser models={data?.models ?? []} catalogLoading={isLoading} catalogError={isError} retryCatalog={() => { void refetch(); }} />
       {featured.length > 0 && !search.trim() && filter === "all" && <section aria-labelledby="featured-matchups">
-        <h2 id="featured-matchups" className="mb-3 text-xl font-semibold">Featured comparisons</h2>
+        <h2 id="featured-matchups" className="mb-3 text-xl font-semibold">Popular model upgrades</h2>
         <ul className="grid gap-3 sm:grid-cols-2">
           {featured.map(row => <li key={row.slug}><Link href={comparisonUrl(row.slug)} className="block h-full rounded-xl border bg-card p-4 font-semibold hover:border-orange-500">{row.title}</Link></li>)}
         </ul>

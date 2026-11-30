@@ -279,7 +279,7 @@ export default function RacePredictor() {
           "applicationCategory": "HealthApplication",
           "operatingSystem": "Web",
           "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-          "description": "Free AI race predictor that estimates your marathon, half marathon, 10K and 5K finish times from your last run, using VDOT models and your Strava or Garmin data."
+          "description": "Free race time predictor using a recent race or hard effort you enter manually. Signed-in runners can choose an eligible run already synced from Strava. Estimates use the Riegel formula and optional training and course adjustments."
         }}
       />
       <FAQSchema faqs={RACE_PREDICTOR_FAQS} />
@@ -305,9 +305,7 @@ export default function RacePredictor() {
           <Alert className="mb-8 bg-blue-50 border-blue-200">
             <Info className="h-4 w-4 text-blue-600" />
             <AlertDescription className="text-sm text-gray-700 ml-2">
-              <strong>Race Prediction</strong> uses the Riegel formula with personalized adjustments based on your training volume, 
-              consistency, and race-specific factors. The displayed range is a scenario band for normal performance variability, not a statistical confidence interval.
-              Want to run faster? Learn how to <Link href="/blog/how-to-improve-running-pace" className="text-blue-600 hover:text-blue-800 underline">improve your running pace</Link>.
+              Start with one recent race or hard effort. The calculator uses the Riegel formula. The range represents modeled scenarios, not a guarantee or a statistical confidence interval.
             </AlertDescription>
           </Alert>
 
@@ -845,7 +843,7 @@ export default function RacePredictor() {
                       </CardContent>
                     </Card>
                   )}
-                  {fromDayOne ? <SignupResultTrialOffer after="prediction" source={DAY_ONE_COACH_SOURCE} /> : !fromDaySeven && <ToolResultActions source="race_predictor_result" capability="race_prediction" title="My race prediction" summary={`${getDistanceLabel(resultDistance)}: ${formatTime(result.predictedTime)} at ${formatPace(result.predictedPace)}/km. Scenario range ${formatTime(result.confidenceLower)}–${formatTime(result.confidenceUpper)}. Modeled estimate, not a guaranteed finish time.`} />}
+                  {fromDayOne ? <SignupResultTrialOffer after="prediction" source={DAY_ONE_COACH_SOURCE} /> : !fromDaySeven && <ToolResultActions source="race_predictor_result" capability="race_prediction" nextStep="ai_coach" title="My race prediction" summary={`${getDistanceLabel(resultDistance)}: ${formatTime(result.predictedTime)} at ${formatPace(result.predictedPace)}/km. Scenario range ${formatTime(result.confidenceLower)}–${formatTime(result.confidenceUpper)}. Modeled estimate, not a guaranteed finish time.`} />}
                 </div>
               )}
             </CardContent>
@@ -854,7 +852,7 @@ export default function RacePredictor() {
 
         <section className="max-w-6xl mx-auto px-4 sm:px-6 py-8" aria-label="Race prediction example and next steps">
           <h2 className="text-2xl font-bold mb-3">From a recent result to a practical race target</h2>
-          <p className="mb-3">With the baseline Riegel exponent of 1.06, a 50-minute 10K gives about 1:50 for a half marathon and 3:50 for a marathon. Those are equivalent-performance estimates, not promises: this calculator’s training inputs can change the scenario.</p>
+          <p className="mb-3"><strong>Worked example:</strong> a recent 10K in 50:00 projects to about 1:50 for a half marathon or 3:50 for a marathon at the baseline Riegel exponent of 1.06. Use the displayed range for planning, and use the corresponding pace only if your training supports it. Your inputs can change the result.</p>
           <p className="mb-3">Use a recent hard effort on a comparable course. A short race alone cannot establish marathon readiness; your long runs, endurance, weather and fueling still matter.</p>
           <p>Next, turn the target into a <Link href="/tools/marathon-fueling" className="underline text-blue-700">marathon fueling schedule</Link>, check <Link href="/tools/aerobic-decoupling-calculator" className="underline text-blue-700">heart-rate drift on a steady run</Link>, and <Link href="/tools/rotation-planner" className="underline text-blue-700">plan shoes for training and race day</Link>.</p>
         </section>
