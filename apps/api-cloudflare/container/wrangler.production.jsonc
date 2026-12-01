@@ -54,7 +54,8 @@
   // App launch and Black Friday web banner (e128a34); no sends or schema changes.
   // Running resource footer links and App Store link attributes (ea15979; no schema changes).
   // Search entry points and Novablast comparison (4b0b80c).
-  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:4735c455bec60bd8f1ca6cca347c84b661bc5db70124fa7bf8d1599f574f65c2",
+  // December shoe catalogue, comparison pages, and model history (e5c7ead).
+  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:d4c13e75fa9f5e66395bf15d3ccbbcffe0d4fd069866695a19c4f634edf55a02",
     "instance_type":"standard-1","max_instances":2 }],
   "durable_objects": { "bindings": [{ "name":"WEB","class_name":"RunAnalyticsProduction" }] },
   "migrations": [{ "tag":"v1","new_sqlite_classes":["RunAnalyticsProduction"] }],
