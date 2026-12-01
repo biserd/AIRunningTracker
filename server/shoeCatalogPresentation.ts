@@ -45,20 +45,22 @@ export function publicComparison(
   const base = buildComparisonGuide(a, b);
   // Opt in only explicitly reviewed copy, not stored legacy/generated winners.
   const guide = (() => {
-    if (c.verdictReason !== reviewedComparisonSource || !c.verdict?.trim() ||
-      [a, b].some(s => s.availability === "upcoming")) return base;
+    if (c.verdictReason !== reviewedComparisonSource || !c.verdict?.trim()) return base;
     try {
       const notes: unknown = JSON.parse(c.keyDifferences ?? "null");
       if (!Array.isArray(notes) || notes.length === 0 || notes.length > 6 ||
         notes.some(note => typeof note !== "string" || !note.trim() || note.length > 400)) return base;
+      // A preview may describe confirmed construction differences, but never
+      // replace the availability warning with a buying verdict.
+      const verdict = [a, b].some(s => s.availability === "upcoming") ? base.verdict : c.verdict;
       return {
         ...base,
-        verdict: c.verdict,
+        verdict,
         sections: [
           ...notes.map((text, i) => ({ title: `Buying consideration ${i + 1}`, text })),
           ...base.sections,
         ],
-        questions: [{ ...base.questions[0], answer: c.verdict }, ...base.questions.slice(1)],
+        questions: [{ ...base.questions[0], answer: verdict }, ...base.questions.slice(1)],
       };
     } catch { return base; }
   })();

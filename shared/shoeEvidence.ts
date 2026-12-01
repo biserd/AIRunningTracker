@@ -31,3 +31,18 @@ export function safeShoeSource(url: string | null | undefined): string | undefin
     return parsed.protocol === "https:" && !parsed.username && !parsed.password ? parsed.href : undefined;
   } catch { return undefined; }
 }
+
+const manufacturerHosts: Readonly<Record<string, readonly string[]>> = {
+  adidas: ["www.adidas.com", "news.adidas.com"],
+  asics: ["www.asics.com"],
+  brooks: ["www.brooksrunning.com"],
+  lems: ["www.lemsshoes.com"],
+  nike: ["www.nike.com", "about.nike.com"],
+  nnormal: ["www.nnormal.com"],
+  reebok: ["www.reebok.com"],
+  saucony: ["www.saucony.com"],
+};
+
+export function isShoeManufacturerHost(brand: string, hostname: string | null): boolean {
+  return hostname !== null && (manufacturerHosts[brand.trim().toLowerCase()] ?? []).includes(hostname);
+}

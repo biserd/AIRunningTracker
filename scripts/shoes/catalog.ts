@@ -2,22 +2,16 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { validateShoeData } from '../../server/shoe-pipeline';
+import { isShoeManufacturerHost } from '../../shared/shoeEvidence';
 
 export type CatalogShoe = Record<string, any> & { slug: string; sourceUrl: string; brand: string; model: string };
 export type CatalogComparison = { pair: string[]; type: 'evolution' | 'category_rival' | 'popular'; differences: string[]; verdict: string };
-export type Catalog = { verifiedAt: string; policy: string; publishReviewedComparisons?: boolean; shoes: CatalogShoe[]; comparisons: (string[] | CatalogComparison)[] };
-const manufacturerHosts: Record<string,string> = {
-  asics: 'www.asics.com',
-  lems: 'www.lemsshoes.com',
-  nnormal: 'www.nnormal.com',
-  reebok: 'www.reebok.com',
-  saucony: 'www.saucony.com',
-};
+export type Catalog = { verifiedAt: string; policy: string; publishReviewedComparisons?: boolean; rejectExistingPairAliases?: boolean; shoes: CatalogShoe[]; comparisons: (string[] | CatalogComparison)[] };
 function hasPrimaryEvidence(shoe: CatalogShoe, url: URL): boolean {
   if (url.protocol !== 'https:' || url.username || url.password) return false;
   if (url.hostname === 'www.runningwarehouse.com') return shoe.dataSource === 'running_warehouse';
   if (url.hostname === 'www.doctorsofrunning.com') return shoe.dataSource === 'doctors_of_running';
-  return shoe.dataSource === 'manufacturer' && url.hostname === manufacturerHosts[shoe.brand.toLowerCase()];
+  return shoe.dataSource === 'manufacturer' && isShoeManufacturerHost(shoe.brand, url.hostname);
 }
 const fields = ['brand','model','slug','seriesName','versionNumber','category','weight','availability','availableFrom','heelStackHeight','forefootStackHeight','heelToToeDrop','cushioningLevel','stability','hasCarbonPlate','hasSuperFoam','price','bestFor','releaseYear','description','sourceUrl','dataSource','lastVerified','durabilityRating','responsivenessRating','comfortRating'];
 const sqlName = (name: string) => '"' + name.replace(/[A-Z]/g, c => '_' + c.toLowerCase()) + '"';
@@ -90,6 +84,9 @@ export function catalogStatements(catalog: Catalog): string[] {
     const title = `(SELECT brand || ' ' || model FROM running_shoes WHERE slug=${literal(a)}) || ' vs ' || (SELECT brand || ' ' || model FROM running_shoes WHERE slug=${literal(b)})`;
     sql.push(`INSERT INTO "_shoe_catalog_import_guard" SELECT CASE WHEN (SELECT count(*) FROM running_shoes WHERE slug IN (${literal(a)},${literal(b)}))=2 THEN 1 ELSE 0 END;`);
     sql.push(`INSERT INTO "_shoe_catalog_import_guard" SELECT CASE WHEN EXISTS(SELECT 1 FROM shoe_comparisons WHERE slug=${literal(slug)} AND (shoe1_id<>(SELECT id FROM running_shoes WHERE slug=${literal(a)}) OR shoe2_id<>(SELECT id FROM running_shoes WHERE slug=${literal(b)}))) THEN 0 ELSE 1 END;`);
+    if (catalog.rejectExistingPairAliases) {
+      sql.push(`INSERT INTO "_shoe_catalog_import_guard" SELECT CASE WHEN EXISTS(SELECT 1 FROM shoe_comparisons WHERE slug<>${literal(slug)} AND shoe1_id IN (SELECT id FROM running_shoes WHERE slug IN (${literal(a)},${literal(b)})) AND shoe2_id IN (SELECT id FROM running_shoes WHERE slug IN (${literal(a)},${literal(b)})) AND shoe1_id<>shoe2_id) THEN 0 ELSE 1 END;`);
+    }
     sql.push(`INSERT INTO shoe_comparisons (slug,shoe1_id,shoe2_id,comparison_type,title,meta_description,verdict,verdict_winner,verdict_reason,key_differences,best_for)
 SELECT ${literal(slug)},(SELECT id FROM running_shoes WHERE slug=${literal(a)}),(SELECT id FROM running_shoes WHERE slug=${literal(b)}),${literal(details.type)},${title},'Compare source-linked specifications, recorded US prices and intended use.',${literal(details.verdict)},NULL,${literal(verdictReason)},${literal(details.differences)},json_object('shoe1',(SELECT replace(category,'_',' ') FROM running_shoes WHERE slug=${literal(a)}),'shoe2',(SELECT replace(category,'_',' ') FROM running_shoes WHERE slug=${literal(b)})) WHERE true ON CONFLICT(slug) DO UPDATE SET comparison_type=excluded.comparison_type,title=excluded.title,meta_description=excluded.meta_description,verdict=excluded.verdict,verdict_winner=NULL,verdict_reason=excluded.verdict_reason,key_differences=excluded.key_differences,best_for=excluded.best_for;`);
   }

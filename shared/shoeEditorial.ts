@@ -1,5 +1,5 @@
 import type { RunningShoe } from "./schema";
-import { safeShoeSource, shoeNumber, shoeAvailability } from "./shoeEvidence";
+import { isShoeManufacturerHost, safeShoeSource, shoeNumber, shoeAvailability } from "./shoeEvidence";
 import { bostonCheckedOn, bostonProfile } from "./shoeProfile";
 import { glycerin23Release, shoeUpgradeNote } from "./shoeUpgradeNotes";
 
@@ -52,14 +52,8 @@ export function shoeEvidence(s: RunningShoe) {
   const sourceUrl = safeShoeSource(s.sourceUrl) || null;
   const checked = evidenceDate(s.lastVerified);
   const host = sourceUrl ? new URL(sourceUrl).hostname : null;
-  const manufacturerHosts: Record<string,string> = {
-    asics: "www.asics.com",
-    lems: "www.lemsshoes.com",
-    reebok: "www.reebok.com",
-    saucony: "www.saucony.com",
-  };
   const retailer = host === "www.runningwarehouse.com" && s.dataSource === "running_warehouse";
-  const manufacturer = host === manufacturerHosts[s.brand.toLowerCase()] && s.dataSource === "manufacturer";
+  const manufacturer = isShoeManufacturerHost(s.brand, host) && s.dataSource === "manufacturer";
   const specialist = host === "www.doctorsofrunning.com" && s.dataSource === "doctors_of_running";
   const primary = !!checked && (retailer || manufacturer || specialist);
   return {

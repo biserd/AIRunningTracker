@@ -21,8 +21,10 @@ const sameModelForHistory: Readonly<Record<string, string>> = {
 // A catalog version label does not always indicate chronological order. These
 // overrides are for ordering the chart only, never for displaying specifications.
 const historyOrder: Readonly<Record<string, number>> = {
+  "adidas-adizero-evo-sl": 1,
   "adidas-supernova-rise": 1,
   "adidas-ultraboost-light": 4, // Immediately before the 5; not a displayed version.
+  "brooks-glycerin-max": 1,
   "on-cloudsurfer-7": 1, // The prior Cloudsurfer in the CloudTec Phase line.
   "puma-fast-r-2-nitro-elite": 2,
 };

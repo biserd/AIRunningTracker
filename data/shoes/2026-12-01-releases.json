@@ -1,0 +1,570 @@
+{
+  "verifiedAt": "2026-12-01T00:00:00.000Z",
+  "policy": "New late-2026 releases, brand-confirmed U.S. announcements, and predecessors needed for the checked series. U.S. dates from listings, not live stock guarantees. Running Warehouse preferred for measurements. Manufacturer data shown with its own measurement basis; unpublished measurements remain null.",
+  "publishReviewedComparisons": true,
+  "rejectExistingPairAliases": true,
+  "shoes": [
+    {
+      "brand": "Adidas",
+      "model": "Adizero Evo SL 2",
+      "slug": "adidas-adizero-evo-sl-2",
+      "seriesName": "Adizero Evo SL",
+      "versionNumber": 2,
+      "category": "speed_training",
+      "weight": 7.76,
+      "heelStackHeight": 39,
+      "forefootStackHeight": null,
+      "heelToToeDrop": 6,
+      "price": 150,
+      "availability": "available",
+      "availableFrom": "2026-12-01",
+      "releaseYear": 2026,
+      "dataSource": "manufacturer",
+      "sourceUrl": "https://news.adidas.com/adizero-range/the-next-evolution-of-fast--adidas-introduces-adizero-evo-sl-2/s/2d388d22-06eb-437d-b651-2c28f8ad55ed",
+      "hasCarbonPlate": false,
+      "hasSuperFoam": true,
+      "cushioningLevel": "soft",
+      "stability": "neutral",
+      "bestFor": [
+        "tempo",
+        "speed_work",
+        "easy_runs"
+      ],
+      "description": "Adidas launched select colors on December 1 at $150. The lightweight road trainer keeps Lightstrike Pro and adds a revised foam design, a gusseted tongue, and a woven upper. Adidas reports 220 g in men's UK 8.5, a 39 mm heel and a 6 mm drop. Running Warehouse has not posted its own weight or stack measurements yet."
+    },
+    {
+      "brand": "Nike",
+      "model": "Apex",
+      "slug": "nike-apex",
+      "seriesName": "Apex",
+      "versionNumber": 1,
+      "category": "racing",
+      "weight": 6.21,
+      "heelStackHeight": 40,
+      "forefootStackHeight": 40,
+      "heelToToeDrop": 0,
+      "price": 350,
+      "availability": "upcoming",
+      "availableFrom": null,
+      "releaseYear": 2027,
+      "dataSource": "manufacturer",
+      "sourceUrl": "https://www.nike.com/a/nike-apex-release-info",
+      "hasCarbonPlate": true,
+      "hasSuperFoam": true,
+      "cushioningLevel": "soft",
+      "stability": "neutral",
+      "bestFor": [
+        "racing"
+      ],
+      "description": "Nike lists a January 2027 launch at $350, with no confirmed day. It pairs stacked forefoot Air Zoom units with ZoomX LT and a carbon Flyplate. Nike's 176 g figure is for men's US 8.5 / women's US 10, not the retailer's US 9 standard. This is a separate racer, not Alphafly 5."
+    },
+    {
+      "brand": "Nike",
+      "model": "Swooshfly",
+      "slug": "nike-swooshfly",
+      "seriesName": "Swooshfly",
+      "versionNumber": 1,
+      "category": "racing",
+      "weight": 6.7,
+      "heelStackHeight": 37,
+      "forefootStackHeight": 31,
+      "heelToToeDrop": 6,
+      "price": 145,
+      "availability": "upcoming",
+      "availableFrom": null,
+      "releaseYear": 2027,
+      "dataSource": "manufacturer",
+      "sourceUrl": "https://www.nike.com/a/nike-swooshfly-release-info",
+      "hasCarbonPlate": true,
+      "hasSuperFoam": true,
+      "cushioningLevel": "soft",
+      "stability": "neutral",
+      "bestFor": [
+        "racing"
+      ],
+      "description": "Nike lists a February 2027 launch in China and a wider release in spring 2027, without an exact U.S. day. This $145 road racer combines SkyX foam and a carbon Flyplate with a roomier fit by design. Nike's published stack and weight are for men's US 8.5."
+    },
+    {
+      "brand": "ASICS",
+      "model": "Gel Nimbus 29",
+      "slug": "asics-gel-nimbus-29",
+      "seriesName": "Gel Nimbus",
+      "versionNumber": 29,
+      "category": "long_run",
+      "weight": null,
+      "heelStackHeight": null,
+      "forefootStackHeight": null,
+      "heelToToeDrop": 8,
+      "price": 169.95,
+      "availability": "upcoming",
+      "availableFrom": "2026-12-10",
+      "releaseYear": 2026,
+      "dataSource": "running_warehouse",
+      "sourceUrl": "https://www.runningwarehouse.com/ASICS_Gel_Nimbus_29/descpage-AN29M3.html",
+      "hasCarbonPlate": null,
+      "hasSuperFoam": null,
+      "cushioningLevel": "soft",
+      "stability": "neutral",
+      "bestFor": [
+        "long_runs",
+        "easy_runs"
+      ],
+      "description": "ASICS gives December 1 as its U.S. launch; this Running Warehouse colorway showed expected stock December 10 when checked. The neutral cushioned road trainer adds FF LUXE PLUS foam, retains heel PureGEL and changes the outsole coverage. The retailer has not posted measured weight or stack."
+    },
+    {
+      "brand": "ASICS",
+      "model": "Gel Cumulus 28",
+      "slug": "asics-gel-cumulus-28",
+      "seriesName": "Gel Cumulus",
+      "versionNumber": 28,
+      "category": "daily_trainer",
+      "weight": 9,
+      "heelStackHeight": 42,
+      "forefootStackHeight": 34,
+      "heelToToeDrop": 8,
+      "price": 144.95,
+      "availability": "available",
+      "availableFrom": null,
+      "releaseYear": 2026,
+      "dataSource": "running_warehouse",
+      "sourceUrl": "https://www.runningwarehouse.com/ASICS_Gel_Cumulus_28/descpage-AGC28MB.html",
+      "hasCarbonPlate": false,
+      "hasSuperFoam": null,
+      "cushioningLevel": "soft",
+      "stability": "neutral",
+      "bestFor": [
+        "easy_runs",
+        "long_runs"
+      ],
+      "description": "A neutral everyday road trainer. Running Warehouse's men's listing records 9.0 oz and 42/34 mm. This entry is the predecessor to Gel Cumulus 29, not a Nimbus variant."
+    },
+    {
+      "brand": "ASICS",
+      "model": "Gel Cumulus 29",
+      "slug": "asics-gel-cumulus-29",
+      "seriesName": "Gel Cumulus",
+      "versionNumber": 29,
+      "category": "daily_trainer",
+      "weight": null,
+      "heelStackHeight": null,
+      "forefootStackHeight": null,
+      "heelToToeDrop": 8,
+      "price": 144.95,
+      "availability": "upcoming",
+      "availableFrom": "2027-01-12",
+      "releaseYear": 2027,
+      "dataSource": "running_warehouse",
+      "sourceUrl": "https://www.runningwarehouse.com/ASICS_Gel_Cumulus_29/descpage-AC29M4.html",
+      "hasCarbonPlate": null,
+      "hasSuperFoam": null,
+      "cushioningLevel": "soft",
+      "stability": "neutral",
+      "bestFor": [
+        "easy_runs",
+        "long_runs"
+      ],
+      "description": "ASICS announced the model November 26 and lists a January 1 global launch. The checked U.S. retailer colorway showed expected stock January 12. It adds FF LUXE cushioning and a rubber outsole. The retailer has not published weight or stack measurements yet."
+    },
+    {
+      "brand": "ASICS",
+      "model": "Trabuco Max 4",
+      "slug": "asics-trabuco-max-4",
+      "seriesName": "Trabuco Max",
+      "versionNumber": 4,
+      "category": "trail",
+      "weight": 11,
+      "heelStackHeight": 40,
+      "forefootStackHeight": 35,
+      "heelToToeDrop": 5,
+      "price": 119.96,
+      "availability": "available",
+      "availableFrom": null,
+      "releaseYear": 2025,
+      "dataSource": "running_warehouse",
+      "sourceUrl": "https://www.runningwarehouse.com/ASICS_Trabuco_Max_4/descpage-AST4MM3.html",
+      "hasCarbonPlate": null,
+      "hasSuperFoam": null,
+      "cushioningLevel": "soft",
+      "stability": "neutral",
+      "bestFor": [
+        "trails",
+        "long_runs"
+      ],
+      "description": "This high-cushion trail model has an ASICSGRIP outsole and a 5 mm listed offset. The listed price was for a clearance colorway, not its launch price. The standard Trabuco is a separate line."
+    },
+    {
+      "brand": "ASICS",
+      "model": "Trabuco Max 5",
+      "slug": "asics-trabuco-max-5",
+      "seriesName": "Trabuco Max",
+      "versionNumber": 5,
+      "category": "trail",
+      "weight": 10.5,
+      "heelStackHeight": 40,
+      "forefootStackHeight": 35,
+      "heelToToeDrop": 5,
+      "price": 169.95,
+      "availability": "available",
+      "availableFrom": null,
+      "releaseYear": 2026,
+      "dataSource": "running_warehouse",
+      "sourceUrl": "https://www.runningwarehouse.com/ASICS_Trabuco_Max_5/descpage-ATM5M1.html",
+      "hasCarbonPlate": null,
+      "hasSuperFoam": null,
+      "cushioningLevel": "soft",
+      "stability": "neutral",
+      "bestFor": [
+        "trails",
+        "long_runs"
+      ],
+      "description": "A high-stack trail trainer with a 5 mm listed offset. Running Warehouse measures the same stack as Max 4 at a lower weight in its men's listings. Use fit and trail conditions, not weight alone, when deciding between them."
+    },
+    {
+      "brand": "ASICS",
+      "model": "Trabuco Max 6",
+      "slug": "asics-trabuco-max-6",
+      "seriesName": "Trabuco Max",
+      "versionNumber": 6,
+      "category": "trail",
+      "weight": null,
+      "heelStackHeight": null,
+      "forefootStackHeight": null,
+      "heelToToeDrop": 6,
+      "price": 169.95,
+      "availability": "upcoming",
+      "availableFrom": "2026-12-15",
+      "releaseYear": 2026,
+      "dataSource": "running_warehouse",
+      "sourceUrl": "https://www.runningwarehouse.com/ASICS_Trabuco_Max_6/descpage-ATM6M0.html",
+      "hasCarbonPlate": null,
+      "hasSuperFoam": null,
+      "cushioningLevel": "soft",
+      "stability": "neutral",
+      "bestFor": [
+        "trails",
+        "long_runs"
+      ],
+      "description": "A cushioned trail trainer with a new dual-layer FF LUXE PLUS and FF BLAST MAX midsole and 3.5 mm ASICSGRIP lugs. ASICS announced it November 17; the checked U.S. retailer colorway showed expected stock December 15. Running Warehouse published the offset, not measured stack or weight."
+    },
+    {
+      "brand": "ASICS",
+      "model": "Trabuco 14",
+      "slug": "asics-trabuco-14",
+      "seriesName": "Trabuco",
+      "versionNumber": 14,
+      "category": "trail",
+      "weight": 9.8,
+      "heelStackHeight": 36,
+      "forefootStackHeight": 28,
+      "heelToToeDrop": 8,
+      "price": 144.95,
+      "availability": "available",
+      "availableFrom": null,
+      "releaseYear": 2026,
+      "dataSource": "running_warehouse",
+      "sourceUrl": "https://www.runningwarehouse.com/ASICS_Trabuco_14/descpage-AT14M5.html",
+      "hasCarbonPlate": null,
+      "hasSuperFoam": null,
+      "cushioningLevel": "soft",
+      "stability": "neutral",
+      "bestFor": [
+        "trails",
+        "long_runs"
+      ],
+      "description": "The standard Trabuco is a versatile trail trainer. Running Warehouse measures 36/28 mm and 9.8 oz for the men's model. Do not confuse it with the higher-stack Trabuco Max family or the waterproof GTX version."
+    },
+    {
+      "brand": "ASICS",
+      "model": "Trabuco 15",
+      "slug": "asics-trabuco-15",
+      "seriesName": "Trabuco",
+      "versionNumber": 15,
+      "category": "trail",
+      "weight": null,
+      "heelStackHeight": null,
+      "forefootStackHeight": null,
+      "heelToToeDrop": 8,
+      "price": 149.95,
+      "availability": "upcoming",
+      "availableFrom": "2026-12-10",
+      "releaseYear": 2026,
+      "dataSource": "running_warehouse",
+      "sourceUrl": "https://www.runningwarehouse.com/ASICS_Trabuco_15/descpage-AT15M0.html",
+      "hasCarbonPlate": null,
+      "hasSuperFoam": null,
+      "cushioningLevel": "soft",
+      "stability": "neutral",
+      "bestFor": [
+        "trails",
+        "long_runs"
+      ],
+      "description": "ASICS announced this standard trail model alongside the Trabuco Max 6. The retailer lists a redesigned upper, FF BLAST MAX foam, a rock plate and 8 mm offset. The source-listed December 10 stock date is specific to this U.S. listing. Weight and stack are not yet published by the retailer."
+    },
+    {
+      "brand": "Brooks",
+      "model": "Glycerin Max 2",
+      "slug": "brooks-glycerin-max-2",
+      "seriesName": "Glycerin Max",
+      "versionNumber": 2,
+      "category": "long_run",
+      "weight": 11.1,
+      "heelStackHeight": 48,
+      "forefootStackHeight": 42,
+      "heelToToeDrop": 6,
+      "price": 199.95,
+      "availability": "available",
+      "availableFrom": null,
+      "releaseYear": 2025,
+      "dataSource": "running_warehouse",
+      "sourceUrl": "https://www.runningwarehouse.com/Brooks_Glycerin_Max_2/descpage-BGM2M02.html",
+      "hasCarbonPlate": null,
+      "hasSuperFoam": null,
+      "cushioningLevel": "soft",
+      "stability": "neutral",
+      "bestFor": [
+        "long_runs",
+        "easy_runs"
+      ],
+      "description": "A high-cushion road trainer with DNA Tuned foam, a GlideRoll rocker and a jacquard mesh upper. Running Warehouse measures 48/42 mm. This generation was listed for December 2025 and is not the standard Glycerin or the GTS."
+    },
+    {
+      "brand": "Brooks",
+      "model": "Glycerin Max 3",
+      "slug": "brooks-glycerin-max-3",
+      "seriesName": "Glycerin Max",
+      "versionNumber": 3,
+      "category": "long_run",
+      "weight": 10.7,
+      "heelStackHeight": null,
+      "forefootStackHeight": null,
+      "heelToToeDrop": 6,
+      "price": 200,
+      "availability": "upcoming",
+      "availableFrom": "2026-12-01",
+      "releaseYear": 2026,
+      "dataSource": "manufacturer",
+      "sourceUrl": "https://www.brooksrunning.com/en_us/mens/shoes/road-running-shoes/glycerin-max-3/110516.html",
+      "hasCarbonPlate": null,
+      "hasSuperFoam": null,
+      "cushioningLevel": "soft",
+      "stability": "neutral",
+      "bestFor": [
+        "long_runs",
+        "easy_runs"
+      ],
+      "description": "Brooks lists 10.7 oz and a 6 mm drop. It describes a lighter nitrogen-infused foam and a flat-knit collar and tongue. Listed December 1; launch-day listings still included preorder messaging when checked. Running Warehouse had not published measured weight or stack."
+    }
+  ],
+  "comparisons": [
+    {
+      "pair": [
+        "adidas-adizero-evo-sl-2",
+        "adidas-adizero-evo-sl"
+      ],
+      "type": "evolution",
+      "differences": [
+        "The original uses Lightstrike Pro and a nylon shank. The second shoe retains Lightstrike Pro with an updated foam design and revised tongue and upper.",
+        "The Evo SL 2 launch measurements are from adidas. Running Warehouse had not published its own stack or weight; do not subtract them from its original Evo SL figures."
+      ],
+      "verdict": "Keep the original if it fits well. Try the Evo SL 2 if you want a gusseted tongue or want to feel how the revised midsole handles your faster sessions."
+    },
+    {
+      "pair": [
+        "adidas-adizero-evo-sl-2",
+        "nike-pegasus-plus-2"
+      ],
+      "type": "category_rival",
+      "differences": [
+        "The listed drops are 6 mm for Evo SL 2 and 10 mm for Pegasus Plus 2. Measurements from different sources are not a controlled weight or stack comparison."
+      ],
+      "verdict": "Try the Evo SL 2 if a lower listed offset is your priority. Use the Pegasus Plus 2 as a comparison if you already prefer a 10 mm offset and want a versatile road trainer."
+    },
+    {
+      "pair": [
+        "adidas-adizero-evo-sl-2",
+        "saucony-endorphin-speed-6"
+      ],
+      "type": "category_rival",
+      "differences": [
+        "Endorphin Speed 6 uses a nylon plate and PWRRUN PBX. Evo SL 2 uses Lightstrike Pro and targets workouts as well as regular running."
+      ],
+      "verdict": "Choose which construction you prefer: try the Evo SL 2 for its flexible trainer design or the Endorphin Speed 6 if you want a full nylon-plate feel."
+    },
+    {
+      "pair": [
+        "adidas-adizero-evo-sl-2",
+        "asics-novablast-6"
+      ],
+      "type": "category_rival",
+      "differences": [
+        "The Evo SL 2 has a 6 mm listed drop; Novablast 6 lists 8 mm and uses a different forefoot construction. That difference does not predict which feels softer."
+      ],
+      "verdict": "Compare the Evo SL 2 as a lightweight trainer for varied paces with Novablast 6 for ordinary daily mileage. Check both at easy pace before choosing a single-shoe rotation."
+    },
+    {
+      "pair": [
+        "nike-apex",
+        "nike-alphafly-4"
+      ],
+      "type": "category_rival",
+      "differences": [
+        "Apex is a new Nike racer with a 0 mm drop and stacked forefoot Air Zoom. Alphafly 4 has an 8 mm drop and a different Air Zoom construction. These are separate products, not consecutive versions."
+      ],
+      "verdict": "Rehearse in an available shoe if your race comes before January."
+    },
+    {
+      "pair": [
+        "nike-swooshfly",
+        "nike-alphafly-4"
+      ],
+      "type": "category_rival",
+      "differences": [
+        "Nike designed Swooshfly around a roomier fit, a tuned Flyplate and SkyX foam. Alphafly 4 uses an Air Zoom and ZoomX LT platform. Pricing and fit priorities differ; there is no proven faster shoe for every runner."
+      ],
+      "verdict": "Do not plan an imminent race around the announced Swooshfly."
+    },
+    {
+      "pair": [
+        "nike-apex",
+        "nike-swooshfly"
+      ],
+      "type": "category_rival",
+      "differences": [
+        "Nike lists Apex for January 2027 at $350, with a 0 mm drop. It lists Swooshfly at $145, 6 mm drop and spring 2027 global availability after its February China launch. Both weights come from Nike for men's US 8.5."
+      ],
+      "verdict": "Compare the two before buying, and wait for each market's actual availability."
+    },
+    {
+      "pair": [
+        "nike-swooshfly",
+        "nike-vaporfly-4"
+      ],
+      "type": "category_rival",
+      "differences": [
+        "Both list a 6 mm drop. Swooshfly has a roomier fit by design and uses SkyX. Vaporfly 4 is a race-specific ZoomX design. Neither specifications nor a shared drop establishes the same fit."
+      ],
+      "verdict": "If your race is soon, try an available shoe first rather than relying on the Swooshfly release window."
+    },
+    {
+      "pair": [
+        "asics-gel-nimbus-29",
+        "asics-gel-nimbus-28"
+      ],
+      "type": "evolution",
+      "differences": [
+        "The 29 introduces FF LUXE PLUS, updates the outsole and keeps an 8 mm listed offset. The retailer has not published stack or weight for this listing, so its geometry and mass differences are not confirmed on the same basis."
+      ],
+      "verdict": "Keep the 28 if its fit and ride already work; try the 29 when it reaches your retailer."
+    },
+    {
+      "pair": [
+        "asics-gel-cumulus-29",
+        "asics-gel-cumulus-28"
+      ],
+      "type": "evolution",
+      "differences": [
+        "The 29 adds FF LUXE and changes the outsole to rubber. Both list an 8 mm offset. The retailer has not published the 29's measured weight or stack."
+      ],
+      "verdict": "Keep the Cumulus 28 if it already works on easy runs; check the 29 after stock arrives."
+    },
+    {
+      "pair": [
+        "asics-gel-nimbus-29",
+        "asics-gel-cumulus-29"
+      ],
+      "type": "category_rival",
+      "differences": [
+        "Both list an 8 mm offset. The Nimbus 29 uses FF LUXE PLUS with heel PureGEL, while Cumulus 29 uses FF LUXE. Treat their listed retailer dates as colorway-specific, not interchangeable launch dates."
+      ],
+      "verdict": "Compare the more cushioned Nimbus line with the everyday Cumulus line when both are on shelves."
+    },
+    {
+      "pair": [
+        "asics-trabuco-max-6",
+        "asics-trabuco-max-5"
+      ],
+      "type": "evolution",
+      "differences": [
+        "Max 6 adds two layers of foam and moves from a 5 to a 6 mm listed offset. Running Warehouse has not yet published weight or stack for the Max 6."
+      ],
+      "verdict": "If the Max 5 works over long trail outings, keep it until you can try the new construction."
+    },
+    {
+      "pair": [
+        "asics-trabuco-max-5",
+        "asics-trabuco-max-4"
+      ],
+      "type": "evolution",
+      "differences": [
+        "Running Warehouse lists 40/35 mm for both. The checked men's Max 5 is 10.5 oz versus 11.0 oz for the checked Max 4."
+      ],
+      "verdict": "Both have an identical measured stack at the retailer. Choose on local stock, fit and grip rather than expecting a taller platform in the Max 5."
+    },
+    {
+      "pair": [
+        "asics-trabuco-max-4",
+        "asics-trabuco-max-3"
+      ],
+      "type": "evolution",
+      "differences": [
+        "Max 4 has a 5 mm published offset and an ASICSGRIP outsole. Max 3's historical values are not treated as a measurement of how much the new platform changed."
+      ],
+      "verdict": "If you know Max 3, compare actual fit and underfoot feel before switching. Published measurements for the older catalogue entry are not directly comparable."
+    },
+    {
+      "pair": [
+        "asics-trabuco-15",
+        "asics-trabuco-14"
+      ],
+      "type": "evolution",
+      "differences": [
+        "Both list 8 mm of drop. The 15 revises the upper and lists FF BLAST MAX and a rock plate. Same-basis weight and stack for the 15 were not available."
+      ],
+      "verdict": "Keep a familiar Trabuco 14 for an imminent trail race. Compare the 15 after U.S. stock arrives."
+    },
+    {
+      "pair": [
+        "asics-trabuco-15",
+        "asics-trabuco-max-6"
+      ],
+      "type": "category_rival",
+      "differences": [
+        "Trabuco 15 lists an 8 mm drop and a rock plate. Trabuco Max 6 lists a 6 mm drop and a dual-layer midsole. Neither stack height is confirmed on the retailer's measurement basis yet."
+      ],
+      "verdict": "Choose by terrain and fit: the standard Trabuco is the versatile option; the Max is designed around cushioning for longer outings."
+    },
+    {
+      "pair": [
+        "brooks-glycerin-max-3",
+        "brooks-glycerin-max-2"
+      ],
+      "type": "evolution",
+      "differences": [
+        "Both list a 6 mm drop. Brooks' Max 3 weight and the retailer's Max 2 weight use different stated measurement bases, and there is no verified stack delta."
+      ],
+      "verdict": "Keep the Max 2 if the fit works. Try the Max 3 for the new collar, tongue and foam after you verify stock."
+    },
+    {
+      "pair": [
+        "brooks-glycerin-max-2",
+        "brooks-glycerin-max"
+      ],
+      "type": "evolution",
+      "differences": [
+        "The Max 2 has a verified 48/42 mm retailer stack. The original catalogue entry has historical specifications and does not support a like-for-like stack difference."
+      ],
+      "verdict": "Keep the original if it already fits well. Compare the Max 2's jacquard upper and rocker at your easy pace."
+    },
+    {
+      "pair": [
+        "brooks-glycerin-max-3",
+        "asics-gel-nimbus-29"
+      ],
+      "type": "category_rival",
+      "differences": [
+        "Glycerin Max 3 lists 6 mm and a revised nitrogen-infused foam. Nimbus 29 lists 8 mm and uses FF LUXE PLUS plus heel PureGEL. Published measurements currently use different sources."
+      ],
+      "verdict": "For easy and long road miles, compare fit, width options and how each rocker feels at your pace rather than picking by foam name."
+    }
+  ]
+}
