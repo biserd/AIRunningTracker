@@ -15,6 +15,7 @@ enum NativeRunRoute: Hashable {
 }
 
 enum ProgressRoute: Hashable {
+    case yearInReview
     case insights
     case history
     case run(RunHistoryItem<RunSummary>)
@@ -151,8 +152,11 @@ struct ProgressNavigation: View {
             NavigationStack(path: stackPath(split: split)) {
                 AllSourceProgress()
                     .navigationDestination(for: ProgressRoute.self) { route in
-                        if canOpenCoachHistory {
+                        if route == .yearInReview {
+                            YearInReviewView()
+                        } else if canOpenCoachHistory {
                             switch route {
+                            case .yearInReview: EmptyView()
                             case .insights: RunningProgressView()
                             case .history:
                                 if split { wideHistory(width: width) }
@@ -164,7 +168,7 @@ struct ProgressNavigation: View {
             }
         }
         .onChange(of: canOpenCoachHistory) { _, canOpen in
-            if !canOpen { path = [] }
+            if !canOpen && !path.contains(.yearInReview) { path = [] }
         }
     }
 

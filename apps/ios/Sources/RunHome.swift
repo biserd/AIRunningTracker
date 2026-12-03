@@ -479,6 +479,14 @@ struct AllSourceProgress: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         List {
+            Section {
+                NavigationLink(value: ProgressRoute.yearInReview) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label("Year in Review", systemImage: "calendar.badge.clock").font(.headline)
+                        Text("Your running highlights. Free with your account.").font(.footnote).foregroundStyle(.secondary)
+                    }.frame(minHeight: 44, alignment: .leading)
+                }.accessibilityIdentifier("year-in-review-link")
+            }
             if let overview = store.runOverview {
                 let unit = overview.unitPreference == "miles" ? "mi" : "km"
                 let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: RunDesign.gap)) : AnyLayout(HStackLayout(spacing: RunDesign.gap))
