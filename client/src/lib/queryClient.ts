@@ -20,6 +20,7 @@ export async function apiRequest(
   url: string,
   method: string = "GET",
   data?: unknown | undefined,
+  signal?: AbortSignal,
 ): Promise<any> {
   const permitted = ['/api/auth/login', '/api/auth/logout', '/api/auth/magic-link/request', '/api/auth/magic-link/verify', '/api/admin/migration/test-email'];
   if (isReadOnlyStaging && !['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && !permitted.includes(url)) {
@@ -39,6 +40,7 @@ export async function apiRequest(
     method,
     headers,
     body: data ? JSON.stringify(data) : undefined,
+    signal,
     credentials: "include",
   });
 

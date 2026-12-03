@@ -1,0 +1,11 @@
+.recap-cover {
+  background-image: repeating-linear-gradient(151deg, transparent 0 24px, rgba(251, 146, 60, .085) 25px 26px, transparent 27px 42px);
+}
+.recap-swipe { touch-action: pan-y pinch-zoom; }
+.recap-bar { display: flex; align-items: flex-end; justify-content: center; }
+.recap-bar > span { display: block; width: 88%; }
+details[open] > summary .recap-disclosure { transform: rotate(45deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .recap-chapter { animation: recap-in 160ms ease-out both; }
+  @keyframes recap-in { from { opacity: .55; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+}

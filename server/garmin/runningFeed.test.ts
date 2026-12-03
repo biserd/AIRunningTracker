@@ -102,6 +102,8 @@ test('free Year in Review includes older saved and locked runs only as private, 
   f.addG(1,g('duplicate'));
   f.addG(1,g('distinct',{startDate:'2026-11-07T14:00:00Z',distance:6500}));
   f.addG(1,g('future',{startDate:'2026-12-01T12:00:00Z'}));
+  f.addG(1,g('prior',{startDate:'2025-11-06T12:00:00Z',distance:3400}));
+  f.addG(1,g('prior-after-cutoff',{startDate:'2025-11-25T12:00:00Z',distance:5800}));
   f.addG(2,g('another-owner',{distance:12000}));
   registerRunningFeed(app,{authenticate(req,res,next){
     const owner=req.get('authorization'); if(!['Bearer 1','Bearer 2'].includes(owner??''))return res.sendStatus(401);
@@ -123,9 +125,12 @@ test('free Year in Review includes older saved and locked runs only as private, 
     assert.equal(review.distanceMeters,(FREE_ACTIVITY_LIMIT+3)*5000+6500);
     assert.equal(review.months.length,12);
     assert.equal(review.months.reduce((sum:number,month:{runCount:number})=>sum+month.runCount,0),review.runCount);
+    assert.equal(review.story.previous.runCount,1);
+    assert.equal(review.story.previous.distanceMeters,3400);
+    assert.equal(review.story.previous.asOfDate,'2025-11-07');
     const other=await(await get('',2)).json();
     assert.equal(other.runCount,1);assert.equal(other.distanceMeters,12000);assert.equal(other.unitPreference,'miles');
-    const empty=await(await get('?year=2025')).json();
+    const empty=await(await get('?year=2024')).json();
     assert.equal(empty.runCount,0);assert.equal(empty.biggestMonth,null);assert.equal(empty.inProgress,false);
   }finally{server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));f.sqlite.close();}
 });
