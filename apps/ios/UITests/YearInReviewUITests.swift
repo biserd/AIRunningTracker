@@ -27,9 +27,26 @@ final class YearInReviewUITests: XCTestCase {
         XCTAssertTrue(total.label.contains("mi"))
         XCTAssertEqual(app.webViews.count, 0)
         XCTAssertFalse(app.buttons["See Premium options"].exists)
-        let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        capture.name = dark ? "Free recap — dark, accessibility type" : "Free recap — default appearance"
-        capture.lifetime = .keepAlways
-        add(capture)
+        capture(dark ? "Recap overview — dark, accessibility type" : "Recap overview — default appearance")
+        let next = app.buttons["year-in-review-next"], previous = app.buttons["year-in-review-previous"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        XCTAssertFalse(previous.isEnabled)
+        for chapter in 1...5 {
+            next.tap()
+            let title = app.staticTexts["year-in-review-chapter-\(chapter)"]
+            XCTAssertTrue(title.waitForExistence(timeout: 6), "Chapter \(chapter + 1) should open")
+            if !dark && [1, 2, 5].contains(chapter) { capture("Recap chapter \(chapter + 1)") }
+        }
+        XCTAssertFalse(next.isEnabled)
+        previous.tap()
+        XCTAssertTrue(app.staticTexts["year-in-review-chapter-4"].waitForExistence(timeout: 6))
+        XCTAssertFalse(app.buttons["See Premium options"].exists)
+    }
+
+    private func capture(_ name: String) {
+        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
     }
 }
