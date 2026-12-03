@@ -10,7 +10,8 @@ import { ToolJourneyTracker } from "@/components/ToolJourneyTracker";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { MigrationNotice } from '@/components/MigrationNotice';
-import { PublicLaunchAnnouncement } from '@/components/PublicLaunchAnnouncement';
+import { PublicYearInReviewAnnouncement } from '@/components/PublicYearInReviewAnnouncement';
+import { yearInReviewPagePath } from '@shared/yearInReview';
 
 // Code-split every route into its own chunk so visiting any single page
 // no longer downloads/parses code for every other page. Huge LCP win on
@@ -127,7 +128,7 @@ function RouteFallback() {
   return <div className="min-h-screen bg-light-grey" aria-hidden="true" />;
 }
 
-function ProtectedRoute({ component: Component, requiresSubscription = false }: { component: React.ComponentType; requiresSubscription?: boolean }) {
+function ProtectedRoute({ component: Component, signInRedirect }: { component: React.ComponentType; signInRedirect?: string; requiresSubscription?: boolean }) {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
@@ -142,7 +143,8 @@ function ProtectedRoute({ component: Component, requiresSubscription = false }: 
   }
 
   if (!isAuthenticated) {
-    window.location.href = "/auth";
+    if (signInRedirect) window.location.replace(`/auth?redirect=${encodeURIComponent(signInRedirect)}`);
+    else window.location.href = "/auth";
     return null;
   }
 
@@ -256,7 +258,7 @@ function Router() {
         <Route path="/dashboard">
           <ProtectedRoute component={Dashboard} />
         </Route>
-        <Route path="/year-in-review"><ProtectedRoute component={YearInReviewPage} /></Route>
+        <Route path={yearInReviewPagePath}><ProtectedRoute component={YearInReviewPage} signInRedirect={yearInReviewPagePath} /></Route>
         <Route path="/recovery"><ProtectedRoute component={RecoveryPage}/></Route>
         <Route path="/migration-checks"><ProtectedRoute component={MigrationChecks} /></Route>
         <Route path="/coach-insights">
@@ -355,7 +357,7 @@ function App() {
         <ToolJourneyTracker />
         <MigrationNotice />
         <Toaster />
-        <PublicLaunchAnnouncement />
+        <PublicYearInReviewAnnouncement />
         <Router />
         <PWAInstallPrompt />
       </TooltipProvider>

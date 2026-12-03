@@ -2,10 +2,10 @@ import {SEO} from '@/components/SEO';
 import {IosAppContent} from '@shared/iosAppView';
 import {getIosAppSchema,iosAppMeta,iosWebOfferFromQuotes} from '@shared/iosAppContent';
 import {useQuery} from '@tanstack/react-query';
-import {useLaunchWindow} from '@/components/PublicLaunchAnnouncement';
+import {useWebIntroOfferWindow} from '@/hooks/useWebIntroOfferWindow';
 
 export default function IosAppPage(){
- const launchWindow = useLaunchWindow();
+ const launchWindow = useWebIntroOfferWindow();
  const {data} = useQuery({
   queryKey: ['/api/stripe/web-intro-offer', 'monthly'], enabled: launchWindow,
   queryFn: async () => {

@@ -44,6 +44,7 @@ test("private route matching covers account data without blocking public marketi
     "/runner-score/17",
     "/mcp/oauth/authorize",
     "/checkout/complete",
+    "/year-in-review",
   ]) {
     assert.equal(isPrivateCrawlerPath(path), true, `${path} is private`);
   }

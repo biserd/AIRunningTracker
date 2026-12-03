@@ -53,6 +53,7 @@ export const PRIVATE_CRAWLER_PATHS = [
   "/ml-insights",
   "/chat-history",
   "/year-recap",
+  "/year-in-review",
   "/training-plans",
   "/garmin-send",
   "/coach/",

@@ -13,7 +13,7 @@ import RunningSources from "@/components/RunningSources";
 import { SEO } from "@/components/SEO";
 import { useQuery } from "@tanstack/react-query";
 import { trackFunnelEvent } from "@/lib/analytics";
-import { useLaunchWindow } from "@/components/PublicLaunchAnnouncement";
+import { useWebIntroOfferWindow } from "@/hooks/useWebIntroOfferWindow";
 import { WEB_INTRO_DEADLINE_LABEL } from "@shared/webIntroDeadline";
 
 // Public evidence should be readable immediately, without hundreds of
@@ -23,7 +23,7 @@ function PublicStatistic({ end, suffix = '', className = '' }: { end: number; su
 }
 
 export default function LandingPage() {
-  const launchWindow = useLaunchWindow();
+  const launchWindow = useWebIntroOfferWindow();
   const [showAllFeatures, setShowAllFeatures] = useState(false);
   const toolsCarouselRef = useRef<HTMLDivElement>(null);
   

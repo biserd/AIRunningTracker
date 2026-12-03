@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { WEB_INTRO_DEADLINE_LABEL } from "@shared/webIntroDeadline";
-import { useLaunchWindow } from "@/components/PublicLaunchAnnouncement";
+import { useWebIntroOfferWindow } from "@/hooks/useWebIntroOfferWindow";
 
 export interface TrialOffer {
   billingPeriod: "monthly" | "annual";
@@ -51,7 +51,7 @@ export function TrialOfferDetails({
   className?: string;
 }) {
   const { isAuthenticated } = useAuth();
-  const launchWindow = useLaunchWindow();
+  const launchWindow = useWebIntroOfferWindow();
   const { data: offer, isLoading } = useTrialOffer(billingPeriod);
   const { data: publicOffer } = useQuery<{ active: boolean; introductoryUnitAmount?: number; regularUnitAmount?: number; currency?: string }>({
     queryKey: ['/api/stripe/web-intro-offer', billingPeriod],

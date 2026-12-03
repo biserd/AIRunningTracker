@@ -1,6 +1,7 @@
 import type { FeedRun } from "./runningFeed";
 
 export const yearInReviewPath = "/api/runs/year-in-review";
+export const yearInReviewPagePath = "/year-in-review";
 
 export function defaultReviewYear(now: Date) {
   const year = now.getUTCFullYear();

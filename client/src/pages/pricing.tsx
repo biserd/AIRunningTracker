@@ -17,7 +17,7 @@ import { TrialOfferDetails, formatTrialAmount, useTrialOffer } from "@/component
 import { DAY_SEVEN_RACE_SOURCE } from "@shared/dayOneCoach";
 import { DAY_SEVEN_RACE_REVIEW, daySevenPlanGoal, RACE_GOALS } from "@shared/daySevenRace";
 import { APP_STORE_LINK_REL, APP_STORE_URL } from "@shared/iosAppContent";
-import { useLaunchWindow } from '@/components/PublicLaunchAnnouncement';
+import { useWebIntroOfferWindow } from '@/hooks/useWebIntroOfferWindow';
 
 
 interface PublicWebIntroOffer {
@@ -82,7 +82,7 @@ const premiumFeatures: FeatureSection[] = [
 ];
 
 export default function PricingPage() {
-  const launchWindow = useLaunchWindow();
+  const launchWindow = useWebIntroOfferWindow();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const { isPremium } = useSubscription();
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
