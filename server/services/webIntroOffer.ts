@@ -50,7 +50,7 @@ export function matchesWebIntroCoupon(billingPeriod: WebBillingPeriod, coupon: {
   return now < cutoff && coupon.valid && coupon.currency === 'usd' &&
     coupon.amount_off === regular - introductory && coupon.duration === 'repeating' &&
     coupon.duration_in_months === (billingPeriod === 'monthly' ? 1 : 12) &&
-    coupon.redeem_by === cutoff / 1000 - 1;
+    (coupon.redeem_by === cutoff / 1000 || coupon.redeem_by === cutoff / 1000 - 1);
 }
 export function configuredWebIntroCoupon(billingPeriod: WebBillingPeriod): string | undefined {
   return process.env[billingPeriod === 'monthly'

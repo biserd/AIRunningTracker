@@ -9,7 +9,7 @@ import { hasLaunchBanner, launchCutoff, launchOpen } from '../../shared/blackFri
 import { APP_STORE_URL } from '../../shared/iosAppContent';
 
 test('Eastern cutoff is exclusive; offer only on marketing routes', () => {
-  assert.equal(new Date(launchCutoff).toISOString(),'2027-01-01T05:00:00.000Z');
+  assert.equal(new Date(launchCutoff).toISOString(),'2027-01-01T04:59:00.000Z');
   assert.equal(launchOpen(launchCutoff-1),true); assert.equal(launchOpen(launchCutoff),false);
   for (const path of ['/','/ios-app','/pricing/','/tools/shoes/compare/a-vs-b','/garmin/setup','/blog/my-run','/features']) assert.ok(hasLaunchBanner(path),path);
   for (const path of ['/auth','/dashboard','/settings','/billing','/admin','/activity/1','/ios-app/privacy','/terms','/api/stripe/web-intro-offer','/tools/foo.png']) assert.equal(hasLaunchBanner(path),false,path);

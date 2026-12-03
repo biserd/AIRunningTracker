@@ -61,7 +61,7 @@ test('pricing is visible without JavaScript, with trial eligibility and renewal 
  assert.doesNotMatch(css,/#faf7f0|#252e28|#263c33/);
 });
 test('website promotion has its own checkout and is absent when expired or unavailable',()=>{
- const offerEndsAt='2027-01-01T05:00:00.000Z', cutoff=Date.parse(offerEndsAt);
+ const offerEndsAt='2027-01-01T04:59:00.000Z', cutoff=Date.parse(offerEndsAt);
  const terms={active:true,currency:'usd',introductoryPayments:1,offerEndsAt};
  const monthly={...terms,billingPeriod:'monthly',introductoryUnitAmount:399,regularUnitAmount:799};
  const offer=iosWebOfferFromQuotes(monthly,cutoff-1);
