@@ -1,7 +1,6 @@
 import { getBlogPostBySlug, BlogPostContent } from './blogContent';
 import { homepageContent, HomepageContent } from './homepageContent';
 import { getToolBySlug, ToolContent } from './toolsContent';
-import { configuredWebIntroCoupon, webIntroOfferForPrice } from '../services/webIntroOffer';
 import { runningSources } from '../../shared/runningSources';
 import { blogIndexTitle } from '../../shared/searchPageCopy';
 import { strideReplay, strideReplayLink } from '../../shared/strideReplay';
@@ -783,15 +782,7 @@ export function renderComparisonPage(slug: string, comparison: ComparisonData): 
 }
 
 export function renderHomepage(): string {
-  const introductoryOffer = configuredWebIntroCoupon('annual') && webIntroOfferForPrice({ billingPeriod: 'monthly', regularUnitAmount: 799,
-    currency: 'usd', firstTimeSubscriber: true, couponId: configuredWebIntroCoupon('monthly') });
-  const content = introductoryOffer ? {
-    ...homepageContent,
-    pricing: { ...homepageContent.pricing,
-      plans: homepageContent.pricing.plans.map(plan => ({ ...plan,
-        price: '$3.99 first month',
-        description: 'Limited-time web offer for new subscribers: 7 days free, then $3.99 for the first month or $39.99 for the first year. Renews at $7.99/month or $79.99/year. Sign up by November 30. Cancel anytime.' })) },
-  } : homepageContent;
+  const content = homepageContent;
   const meta: PageMeta = {
     title: "RunAnalytics - AI Running Coach & Performance Analytics",
     description: "Track GPS runs on iPhone, sync Garmin or Strava, and get optional coaching. RunAnalytics is available on the web, iPhone and iPad.",
@@ -1286,8 +1277,6 @@ ${listSchema}
 
 export function renderPricingPage(): string {
   const url = '/pricing';
-  const introductoryOffer = configuredWebIntroCoupon('annual') && webIntroOfferForPrice({ billingPeriod: 'monthly', regularUnitAmount: 799,
-    currency: 'usd', firstTimeSubscriber: true, couponId: configuredWebIntroCoupon('monthly') });
   const meta: PageMeta = {
     title: "Pricing | Free & Premium Plans | RunAnalytics",
     description: "Start free with basic analytics. Upgrade to Premium for AI insights, training plans, Coach Chat, and unlimited features.",
@@ -1317,8 +1306,7 @@ export function renderPricingPage(): string {
           </ul>
         </section>
         <section>
-          <h2>${introductoryOffer ? 'Premium web offer: $3.99 first month or $39.99 first year' : 'Premium: $7.99/month or $79.99/year'}</h2>
-          ${introductoryOffer ? '<p>For new web subscribers through November 30. After the first paid period, renews at $7.99/month or $79.99/year. Eligible new accounts can try Premium free for 7 days first; card required, $0 today, cancel anytime.</p>' : ''}
+          <h2>Premium: $7.99/month or $79.99/year</h2>
           <p>Everything in Free, plus the full AI coaching suite:</p>
           <h3>Activity Analysis</h3>
           <ul>

@@ -13,6 +13,8 @@ import RunningSources from "@/components/RunningSources";
 import { SEO } from "@/components/SEO";
 import { useQuery } from "@tanstack/react-query";
 import { trackFunnelEvent } from "@/lib/analytics";
+import { useLaunchWindow } from "@/components/PublicLaunchAnnouncement";
+import { WEB_INTRO_DEADLINE_LABEL } from "@shared/webIntroDeadline";
 
 // Public evidence should be readable immediately, without hundreds of
 // count-up renders on a throttled mobile CPU.
@@ -21,6 +23,7 @@ function PublicStatistic({ end, suffix = '', className = '' }: { end: number; su
 }
 
 export default function LandingPage() {
+  const launchWindow = useLaunchWindow();
   const [showAllFeatures, setShowAllFeatures] = useState(false);
   const toolsCarouselRef = useRef<HTMLDivElement>(null);
   
@@ -35,12 +38,14 @@ export default function LandingPage() {
   });
   const { data: webIntroOffer } = useQuery<{ active: boolean }>({
     queryKey: ['/api/stripe/web-intro-offer', 'monthly'],
+    enabled: launchWindow,
     queryFn: async () => {
       const response = await fetch('/api/stripe/web-intro-offer?billingPeriod=monthly');
       return response.ok ? response.json() : { active: false };
     },
     staleTime: 60_000,
   });
+  const hasMonthlyOffer = launchWindow && webIntroOffer?.active;
 
   const scrollTools = (direction: 'left' | 'right') => {
     if (toolsCarouselRef.current) {
@@ -65,11 +70,9 @@ export default function LandingPage() {
         "operatingSystem": "Web",
         "offers": {
           "@type": "Offer",
-          "price": webIntroOffer?.active ? "3.99" : "7.99",
+          "price": "7.99",
           "priceCurrency": "USD",
-          "description": webIntroOffer?.active
-            ? "Limited-time web offer for new subscribers: 7 days free, then $3.99 for the first month or $39.99 for the first year; renews at $7.99/month or $79.99/year. Cancel anytime."
-            : "7-day free trial, then $7.99/month or $79.99/year. Cancel anytime."
+          "description": "7-day free trial for eligible subscribers, then $7.99/month or $79.99/year. Cancel anytime."
         },
         "description": "Connect Garmin for private run summaries and optional recovery trends, or Strava for running analytics and eligible AI voice, chat and WhatsApp coaching."
       },
@@ -125,10 +128,10 @@ export default function LandingPage() {
             </a>
             <Link href="/ios-app" className="text-sm font-semibold text-orange-800 underline-offset-4 hover:underline">Explore the app</Link>
           </div>
-            <Link href="/pricing" className="mx-4 mb-7 block min-h-[184px] sm:min-h-[140px] rounded-2xl border border-orange-200 bg-orange-50 px-5 py-4 text-left shadow-sm transition hover:border-orange-400 hover:shadow-md" data-testid="home-web-intro-offer">
-              <span className="block text-sm font-bold text-orange-800">{webIntroOffer?.active ? 'Limited-time web offer · sign up by November 30' : 'Try your personal running coach · $0 today'}</span>
-              <span className="mt-1 block text-base font-semibold text-gray-900">{webIntroOffer?.active ? '7 days free, then $3.99 for your first month or $39.99 for your first year.' : '7 days free, then $7.99 per month or $79.99 per year.'}</span>
-              <span className="mt-1 block text-xs text-gray-600">For new web subscribers. Renews at $7.99/month or $79.99/year. Card required; cancel anytime. See full terms →</span>
+            <Link href={hasMonthlyOffer ? "/pricing#web-offer" : "/pricing"} className="mx-4 mb-7 block min-h-[164px] sm:min-h-[128px] rounded-2xl border border-orange-200 bg-orange-50 px-5 py-4 text-left shadow-sm transition hover:border-orange-400 hover:shadow-md" data-testid="home-web-intro-offer">
+              <span className="block text-sm font-bold text-orange-800">{hasMonthlyOffer ? `December web exclusive · Ends ${WEB_INTRO_DEADLINE_LABEL}` : 'Try your personal running coach'}</span>
+              <span className="mt-1 block text-base font-semibold text-gray-900">{hasMonthlyOffer ? '$3.99 for your first paid month, then $7.99/month.' : '7 days free for eligible subscribers, then $7.99 per month or $79.99 per year.'}</span>
+              <span className="mt-1 block text-xs text-gray-600">{hasMonthlyOffer ? 'For first-time monthly web subscribers. Sign in to check eligibility. ' : ''}Card required; cancel anytime. See full terms →</span>
             </Link>
 
           {/* Social Proof with Real Stats */}

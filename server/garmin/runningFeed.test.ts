@@ -95,3 +95,37 @@ test('feed routes authenticate, ignore a supplied owner, filter and paginate aft
     assert.equal(f.sqlite.prepare('SELECT count(*) n FROM activities').get()!.n,1);assert.equal(f.sqlite.prepare('SELECT count(*) n FROM garmin_activity_summaries').get()!.n,3);
   }finally{await new Promise<void>(resolve=>server.close(()=>resolve()));f.sqlite.close();}
 });
+test('free Year in Review includes older saved and locked runs only as private, deduplicated totals',async()=>{
+  const f=fixture(),app=express();
+  f.sqlite.exec("UPDATE users SET subscription_plan='free' WHERE id=1");
+  for(let i=0;i<FREE_ACTIVITY_LIMIT+3;i++)f.addS(1,100+i,g('private-title',{startDate:new Date(Date.parse('2026-11-07T12:00:00Z')-i*86400000).toISOString()}),i===0?1:0);
+  f.addG(1,g('duplicate'));
+  f.addG(1,g('distinct',{startDate:'2026-11-07T14:00:00Z',distance:6500}));
+  f.addG(1,g('future',{startDate:'2026-12-01T12:00:00Z'}));
+  f.addG(2,g('another-owner',{distance:12000}));
+  registerRunningFeed(app,{authenticate(req,res,next){
+    const owner=req.get('authorization'); if(!['Bearer 1','Bearer 2'].includes(owner??''))return res.sendStatus(401);
+    (req as any).user={id:owner==='Bearer 1'?1:2};next();
+  },db:async()=>f.db,now:()=>new Date('2026-11-07T21:00:00Z')});
+  const server=app.listen(0,'127.0.0.1');await new Promise<void>(resolve=>server.once('listening',resolve));
+  const origin='http://127.0.0.1:'+(server.address() as AddressInfo).port;
+  const get=(query='',owner=1)=>fetch(origin+'/api/runs/year-in-review'+query,{headers:owner?{Authorization:'Bearer '+owner}:{}});
+  try{
+    assert.equal((await get('',0)).status,401);
+    for(const query of ['?year=2027','?year=2026.0','?year=2026&year=2025'])assert.equal((await get(query)).status,400);
+    const response=await get('?year=2026&userId=2');
+    assert.equal(response.status,200);
+    assert.match(response.headers.get('cache-control')??'',/private, no-store/);
+    const body=await response.text(), review=JSON.parse(body);
+    assert.doesNotMatch(body,/private-title|another-owner|stravaRecordId|garminActivityId|detailUrl/);
+    assert.equal(review.runCount,FREE_ACTIVITY_LIMIT+4);
+    assert.equal(review.longestRunMeters,6500);
+    assert.equal(review.distanceMeters,(FREE_ACTIVITY_LIMIT+3)*5000+6500);
+    assert.equal(review.months.length,12);
+    assert.equal(review.months.reduce((sum:number,month:{runCount:number})=>sum+month.runCount,0),review.runCount);
+    const other=await(await get('',2)).json();
+    assert.equal(other.runCount,1);assert.equal(other.distanceMeters,12000);assert.equal(other.unitPreference,'miles');
+    const empty=await(await get('?year=2025')).json();
+    assert.equal(empty.runCount,0);assert.equal(empty.biggestMonth,null);assert.equal(empty.inProgress,false);
+  }finally{server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));f.sqlite.close();}
+});

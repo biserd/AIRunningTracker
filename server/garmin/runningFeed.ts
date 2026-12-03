@@ -5,41 +5,51 @@ import {phoneFeedRun,type PhoneRunRow} from '../services/phoneRuns';
 import type {GarminRun} from '../../shared/garmin';
 import {FREE_ACTIVITY_LIMIT,hasPremiumAccess} from '../../shared/entitlements';
 import {getDashboardCalendarPeriods,getLastMonthComparisonEnd,partitionDashboardActivities} from '../services/dashboardPeriods';
+import {defaultReviewYear,summarizeYear,yearInReviewPath} from '../../shared/yearInReview';
 interface StravaRow {id:number;name:string;start_date:string;type:string;distance:number;moving_time:number;elapsed_time:number|null;average_speed:number;average_heartrate:number|null;total_elevation_gain:number|null;cached_grade:string|null;locked_for_free:number|null;}
 function stravaRun(row:StravaRow):FeedRun {
   return {id:'strava:'+row.id,source:'strava',sources:['strava'],stravaRecordId:row.id,garminActivityId:null,name:row.name,startDate:row.start_date,type:row.type,distance:row.distance,movingTime:row.moving_time,elapsedTime:row.elapsed_time,averageSpeed:row.average_speed,averageHeartrate:row.average_heartrate,totalElevationGain:row.total_elevation_gain,grade:row.cached_grade,detailUrl:'/activity/'+row.id,deleteUrl:'/api/activities/'+row.id};
 }
 export class RunningFeed {
   constructor(private db:AtomicSqlDatabase){}
-  async read(userId:number){
+  async read(userId:number, recapYear?: number){
     const user=await this.db.prepare('SELECT unit_preference,subscription_plan,subscription_status,strava_connected FROM users WHERE id=?').bind(userId).first<{unit_preference:string;subscription_plan:string|null;subscription_status:string|null;strava_connected:number}>();
     if(!user)throw new Error('RUNNER_NOT_FOUND');
-    const cap=hasPremiumAccess({subscriptionPlan:user.subscription_plan,subscriptionStatus:user.subscription_status})?null:FREE_ACTIVITY_LIMIT;
+    const cap=recapYear!==undefined||hasPremiumAccess({subscriptionPlan:user.subscription_plan,subscriptionStatus:user.subscription_status})?null:FREE_ACTIVITY_LIMIT;
+    // Pad the query for historic timestamps with explicit offsets; summarizeYear
+    // owns the precise UTC cutoff. Match possible cross-boundary duplicate runs.
+    const window = recapYear===undefined ? [] : [
+      new Date(Date.UTC(recapYear,0,1)-86400000).toISOString(),
+      new Date(Date.UTC(recapYear+1,0,2)).toISOString(),
+    ];
+    const within = window.length ? ' AND start_date >= ? AND start_date < ?' : '';
     const strava:FeedRun[]=[];
     // Fetch bounded transport pages, not a truncated history. Deduplicate before
     // distance/date filtering or pagination so page boundaries cannot double-count.
-    for(let offset=0;;offset+=1000){
+    for(let offset=0;recapYear===undefined||user.strava_connected;offset+=1000){
       const rows=await this.db.prepare(`SELECT id,name,start_date,type,distance,moving_time,elapsed_time,average_speed,average_heartrate,total_elevation_gain,cached_grade,locked_for_free FROM activities
-        WHERE user_id=? AND type IN ('Run','TrailRun','VirtualRun') AND (?=0 OR coalesce(locked_for_free,0)=0) ORDER BY start_date DESC,id DESC LIMIT 1000 OFFSET ?`).bind(userId,cap===null?0:1,offset).all<StravaRow>();
+        WHERE user_id=? AND type IN ('Run','TrailRun','VirtualRun') AND (?=0 OR coalesce(locked_for_free,0)=0)${within} ORDER BY start_date DESC,id DESC LIMIT 1000 OFFSET ?`).bind(userId,cap===null?0:1,...window,offset).all<StravaRow>();
       strava.push(...rows.results.map(stravaRun));if(rows.results.length<1000)break;
     }
     const connection=await this.db.prepare('SELECT status FROM garmin_connections WHERE user_id=?').bind(userId).first<{status:string}>();
     const garmin:FeedRun[]=[];
     if(connection&&!['not_connected','disconnect_pending'].includes(connection.status)){
       for(let offset=0;;offset+=1000){
-        const rows=await this.db.prepare('SELECT summary FROM garmin_activity_summaries WHERE user_id=? ORDER BY start_date DESC,activity_id DESC LIMIT 1000 OFFSET ?').bind(userId,offset).all<{summary:string}>();
+        const rows=await this.db.prepare(`SELECT summary FROM garmin_activity_summaries WHERE user_id=?${within} ORDER BY start_date DESC,activity_id DESC LIMIT 1000 OFFSET ?`).bind(userId,...window,offset).all<{summary:string}>();
         garmin.push(...rows.results.map(row=>garminFeedRun(JSON.parse(row.summary) as GarminRun)));if(rows.results.length<1000)break;
       }
     }
     const phone:FeedRun[]=[];
     for(let offset=0;;offset+=1000){
-      const rows=await this.db.prepare('SELECT * FROM phone_runs WHERE user_id=? ORDER BY start_date DESC,id DESC LIMIT 1000 OFFSET ?').bind(userId,offset).all<PhoneRunRow>();
+      const columns = window.length ? "id,'' AS name,start_date,distance,moving_time,elapsed_time" : "*";
+      const rows=await this.db.prepare(`SELECT ${columns} FROM phone_runs WHERE user_id=?${within} ORDER BY start_date DESC,id DESC LIMIT 1000 OFFSET ?`).bind(userId,...window,offset).all<PhoneRunRow>();
       phone.push(...rows.results.map(phoneFeedRun));if(rows.results.length<1000)break;
     }
     const combine=(rows:FeedRun[])=>[...rows,...phone].sort((a,b)=>Date.parse(b.startDate)-Date.parse(a.startDate)||a.id.localeCompare(b.id));
     const exclusions=await this.db.prepare('SELECT strava_record_id,garmin_activity_id FROM garmin_run_match_exclusions WHERE user_id=?').bind(userId).all<{strava_record_id:number;garmin_activity_id:string}>();
+    const all=combine(mergeRunningFeed(strava,garmin,exclusions.results));
     return {unitPreference:user.unit_preference||'km',garminConnected:connection?.status==='connected',stravaConnected:!!user.strava_connected,
-      all:combine(mergeRunningFeed(strava,garmin,exclusions.results)),visible:combine(mergeRunningFeed(cap===null?strava:strava.slice(0,cap),garmin,exclusions.results)),freeTier:cap!==null&&strava.length>cap?{capped:true as const,limit:cap,source:'strava'}:undefined};
+      all,visible:cap===null?all:combine(mergeRunningFeed(strava.slice(0,cap),garmin,exclusions.results)),freeTier:cap!==null&&strava.length>cap?{capped:true as const,limit:cap,source:'strava'}:undefined};
   }
 }
 const distance=(rows:FeedRun[])=>rows.reduce((sum,row)=>sum+row.distance,0);
@@ -68,6 +78,17 @@ export function runningOverview(rows:FeedRun[],units:string,range:string,now=new
 }
 export function registerRunningFeed(app:Express,deps:{authenticate:RequestHandler;db:()=>Promise<AtomicSqlDatabase>;now?:()=>Date}){
   const read=async(userId:number)=>new RunningFeed(await deps.db()).read(userId);
+  app.get(yearInReviewPath,deps.authenticate,async(req,res)=>{
+    res.set({'Cache-Control':'private, no-store','X-Robots-Tag':'noindex'});
+    const now=deps.now?.()||new Date(), requested=req.query.year;
+    const year=requested===undefined?defaultReviewYear(now):
+      typeof requested==='string'&&/^\d{4}$/.test(requested)?Number(requested):NaN;
+    if(!Number.isInteger(year)||year<2000||year>now.getUTCFullYear())return res.status(400).json({message:'Invalid recap year.'});
+    try{
+      const feed=await new RunningFeed(await deps.db()).read((req as any).user.id,year);
+      return res.json(summarizeYear(feed.all,year,feed.unitPreference,now));
+    }catch{return res.status(503).json({message:'Your Year in Review is temporarily unavailable.'});}
+  });
   app.get('/api/runs/overview',deps.authenticate,async(req,res)=>{
     res.set('Cache-Control','private, no-store');const range=String(req.query.range||'30days');
     if(!['7days','30days','3months','6months','year','1year'].includes(range))return res.status(400).json({message:'Invalid date range.'});

@@ -3,10 +3,10 @@ export const APP_STORE_URL = 'https://apps.apple.com/us/app/run-analytics-runnin
 export const APP_STORE_CTA = 'Download on the App Store';
 export const APP_STORE_LINK_REL = 'nofollow noopener noreferrer';
 
-export type IosWebOffer = { firstMonth: string; firstYear: string; renewalMonth: string; renewalYear: string; deadline: string };
+export type IosWebOffer = { firstMonth: string; renewalMonth: string; deadline: string };
 
 // Consume the same public Stripe-backed quotes as the main pricing page.
-export function iosWebOfferFromQuotes(monthly: unknown, annual: unknown, now = Date.now()): IosWebOffer | null {
+export function iosWebOfferFromQuotes(monthly: unknown, now = Date.now()): IosWebOffer | null {
   function quote(value: unknown, period: 'monthly' | 'annual') {
     if (!value || typeof value !== 'object') return null;
     const q = value as Record<string, unknown>;
@@ -17,17 +17,17 @@ export function iosWebOfferFromQuotes(monthly: unknown, annual: unknown, now = D
         typeof offerEndsAt !== 'string' || !(Date.parse(offerEndsAt) > now)) return null;
     return { first, regular, expires: Date.parse(offerEndsAt) };
   }
-  const month = quote(monthly, 'monthly'), year = quote(annual, 'annual');
-  if (!month || !year || month.expires !== year.expires) return null;
+  const month = quote(monthly, 'monthly');
+  if (!month) return null;
   const usd = (cents: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
   return {
-    firstMonth: usd(month.first), firstYear: usd(year.first), renewalMonth: usd(month.regular), renewalYear: usd(year.regular),
+    firstMonth: usd(month.first), renewalMonth: usd(month.regular),
     deadline: new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'America/New_York' }).format(month.expires - 1),
   };
 }
 
 export function iosWebOfferTerms(offer: IosWebOffer) {
-  return `7 days free for eligible new web subscribers, then ${offer.firstMonth} for the first month or ${offer.firstYear} for the first year. Renews at ${offer.renewalMonth}/month or ${offer.renewalYear}/year. Sign up by ${offer.deadline}. Card required; cancel anytime.`;
+  return `First-time monthly web subscribers pay ${offer.firstMonth} for the first paid month, then ${offer.renewalMonth}/month. Sign in to check eligibility. Ends ${offer.deadline} at 11:59 p.m. ET. Eligible accounts can try 7 days free. Card required; cancel anytime.`;
 }
 
 export const iosAppMeta = {

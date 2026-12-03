@@ -18,6 +18,7 @@ import { PublicLaunchAnnouncement } from '@/components/PublicLaunchAnnouncement'
 // per-route chunk).
 const MaintenancePage = lazy(() => import("@/pages/maintenance"));
 const Dashboard = lazy(() => import("@/pages/dashboard"));
+const YearInReviewPage = lazy(() => import("@/pages/year-in-review"));
 const SettingsPage = lazy(() => import("@/pages/settings"));
 const RecoveryPage = lazy(() => import('@/pages/recovery'));
 const MigrationChecks = lazy(() => import("@/pages/migration-checks"));
@@ -255,6 +256,7 @@ function Router() {
         <Route path="/dashboard">
           <ProtectedRoute component={Dashboard} />
         </Route>
+        <Route path="/year-in-review"><ProtectedRoute component={YearInReviewPage} /></Route>
         <Route path="/recovery"><ProtectedRoute component={RecoveryPage}/></Route>
         <Route path="/migration-checks"><ProtectedRoute component={MigrationChecks} /></Route>
         <Route path="/coach-insights">

@@ -53,7 +53,7 @@ import { validateAllShoes, getPipelineStats, findDuplicates, getShoeDataWithMeta
 import { z } from "zod";
 import { getUncachableStripeClient, getStripePublishableKey } from "./stripeClient";
 import { BillingCatalog } from './services/billingCatalog';
-import { checkoutDiscountOptions, configuredWebIntroCoupon, webIntroOfferForPrice, WEB_INTRO_OFFER_ENDS_AT } from './services/webIntroOffer';
+import { checkoutDiscountOptions, configuredWebIntroCoupon, introOfferDeadline, matchesWebIntroCoupon, webIntroOfferForPrice } from './services/webIntroOffer';
 import { iosWebOfferFromQuotes, type IosWebOffer } from '@shared/iosAppContent';
 import { completedGuestCheckout, emailGuestCheckoutClaim } from './services/guestCheckout';
 import { resolvePlan } from "./webhookHandlers";
@@ -284,14 +284,31 @@ async function resolvePremiumPriceId(billing: 'monthly' | 'annual'): Promise<str
   }
 }
 
+const validIntroCoupons = new Map<string, number>();
+async function liveIntroCoupon(billingPeriod: 'monthly' | 'annual',
+  stripe?: Awaited<ReturnType<typeof getUncachableStripeClient>>) {
+  const id = configuredWebIntroCoupon(billingPeriod);
+  if (!id || Date.now() >= Date.parse(introOfferDeadline(billingPeriod))) return;
+  const key = billingPeriod + ':' + id;
+  if ((validIntroCoupons.get(key) ?? 0) > Date.now()) return id;
+  try {
+    const coupon = await (stripe ?? await getUncachableStripeClient()).coupons.retrieve(id);
+    if (!matchesWebIntroCoupon(billingPeriod, coupon)) return;
+    validIntroCoupons.set(key, Date.now() + 60_000);
+    return id;
+  } catch {
+    return; // Never advertise or apply an unverified discount.
+  }
+}
+
 async function publicWebIntroQuote(billingPeriod: 'monthly' | 'annual') {
-  if (Date.now() >= Date.parse(WEB_INTRO_OFFER_ENDS_AT) ||
-      !configuredWebIntroCoupon('monthly') || !configuredWebIntroCoupon('annual')) return { active: false, billingPeriod };
+  const couponId = await liveIntroCoupon(billingPeriod);
+  if (!couponId) return { active: false, billingPeriod };
   const [priceId, products] = await Promise.all([resolvePremiumPriceId(billingPeriod), billingCatalog.publicProducts()]);
   const price = products.flatMap(product => product.prices).find(candidate => candidate.id === priceId);
   const offer = price?.unit_amount != null
     ? webIntroOfferForPrice({ billingPeriod, regularUnitAmount: price.unit_amount, currency: price.currency,
-      firstTimeSubscriber: true, couponId: configuredWebIntroCoupon(billingPeriod) })
+      firstTimeSubscriber: true, couponId })
     : null;
   return { active: Boolean(offer), billingPeriod,
     ...(offer ? { introductoryUnitAmount: offer.introductoryUnitAmount, regularUnitAmount: offer.regularUnitAmount,
@@ -303,8 +320,7 @@ async function iosPageOffer(): Promise<IosWebOffer | null> {
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      Promise.all([publicWebIntroQuote('monthly'), publicWebIntroQuote('annual')])
-        .then(([month, year]) => iosWebOfferFromQuotes(month, year)),
+      publicWebIntroQuote('monthly').then(month => iosWebOfferFromQuotes(month)),
       new Promise<null>(resolve => { timeout = setTimeout(() => resolve(null), 1800); }),
     ]);
   } catch { return null; } finally { clearTimeout(timeout); }
@@ -336,6 +352,33 @@ async function isStripeTrialEligible(
     // Keep the offer and Checkout consistent during a transient Stripe lookup failure.
     console.warn('[checkout] trial-eligibility lookup unavailable; defaulting to new-user trial', error);
     return true;
+  }
+}
+
+// Guest Checkout cannot verify a buyer's history before applying a discount.
+// Only authenticated web accounts can claim the introductory offer.
+async function isFirstTimeWebSubscriber(
+  user: { id: number; email?: string | null; stripeCustomerId?: string | null; stripeSubscriptionId?: string | null },
+  stripe: Awaited<ReturnType<typeof getUncachableStripeClient>>,
+) {
+  if (!user.email || user.email.endsWith('@garmin.invalid') || user.stripeSubscriptionId) return false;
+  try {
+    if (process.env.D1_TRANSPORT_SECRET) {
+      const { applicationSqlDatabase } = await import('./d1/runtimeDatabase');
+      const prior = await applicationSqlDatabase
+        .prepare("SELECT 1 FROM apple_subscriptions WHERE user_id=? AND environment='Production' LIMIT 1")
+        .bind(user.id).first();
+      if (prior) return false;
+    }
+    const customers = await stripe.customers.list({ email: user.email.trim().toLowerCase(), limit: 20 });
+    if (customers.has_more) return false;
+    const ids = new Set(customers.data.map(customer => customer.id));
+    if (user.stripeCustomerId) ids.add(user.stripeCustomerId);
+    const histories = await Promise.all([...ids].map(customer =>
+      stripe.subscriptions.list({ customer, status: 'all', limit: 1 })));
+    return histories.every(history => history.data.length === 0);
+  } catch {
+    return false;
   }
 }
 
@@ -1051,9 +1094,10 @@ ${allPages.map(page => `  <url>
         return res.status(503).json({ message: "Premium pricing is temporarily unavailable" });
       }
       const trialEligible = await isStripeTrialEligible(user, stripe);
+      const couponId = await liveIntroCoupon(billingPeriod, stripe);
       const introOffer = webIntroOfferForPrice({ billingPeriod, regularUnitAmount: price.unit_amount,
-        currency: price.currency, firstTimeSubscriber: trialEligible,
-        couponId: configuredWebIntroCoupon(billingPeriod) });
+        currency: price.currency, firstTimeSubscriber: Boolean(couponId && trialEligible && await isFirstTimeWebSubscriber(user, stripe)),
+        couponId });
       return res.json({
         billingPeriod,
         trialEligible,
@@ -1222,36 +1266,31 @@ ${allPages.map(page => `  <url>
         return res.status(503).json({ message: 'Premium checkout is temporarily unavailable.' });
       }
       const stripe = await getUncachableStripeClient();
-      const price = await stripe.prices.retrieve(priceId);
-      const offer = price.unit_amount == null ? null : webIntroOfferForPrice({
-        billingPeriod, regularUnitAmount: price.unit_amount, currency: price.currency,
-        firstTimeSubscriber: true, couponId: configuredWebIntroCoupon(billingPeriod),
-      });
       const signupEmail = signupEmailStripeMetadata(await signupEmailFromCookie(req.headers.cookie, source), source);
       const session = await stripe.checkout.sessions.create({
         mode: 'subscription',
         line_items: [{ price: priceId, quantity: 1 }],
         payment_method_collection: 'always',
-        ...checkoutDiscountOptions(offer?.couponId),
+        ...checkoutDiscountOptions(),
         success_url: 'https://aitracker.run/checkout/complete?session_id={CHECKOUT_SESSION_ID}',
         cancel_url: 'https://aitracker.run/pricing?canceled=true',
         metadata: {
           app: process.env.APP_SLUG || 'aitracker', guestCheckout: 'true',
-          source: source || 'pricing', ...(offer ? { webIntroCampaign: 'web_intro_2026' } : {}),
+          source: source || 'pricing',
           ...(sanitizeReturnTo(returnTo) ? { returnTo: sanitizeReturnTo(returnTo)! } : {}),
         },
         subscription_data: {
           trial_period_days: 7,
           metadata: {
             app: process.env.APP_SLUG || 'aitracker', guestCheckout: 'true', ...signupEmail,
-            source: source || 'pricing', ...(offer ? { webIntroCampaign: 'web_intro_2026' } : {}),
+            source: source || 'pricing',
           },
         },
       });
       await recordFunnelEvent({
         event: 'checkout_session_created',
         dedupeKey: buildFunnelDedupeKey('checkout_session_created', [session.id]),
-        props: { billingPeriod, priceId, trialEligible: true, introOfferApplied: Boolean(offer),
+        props: { billingPeriod, priceId, trialEligible: true, introOfferApplied: false,
           source: source || 'pricing', capability: 'premium', checkoutSessionId: session.id },
       });
       return res.json({ url: session.url });
@@ -1350,7 +1389,7 @@ ${allPages.map(page => `  <url>
   // Create checkout session
   app.post("/api/stripe/create-checkout-session", authenticateJWT, async (req: any, res) => {
     try {
-      const { priceId, billingPeriod: requestedBillingPeriod, returnTo, source, capability, activityId, benefitKey, pendingResourceId, experimentVariant } = req.body;
+      const { priceId, billingPeriod: requestedBillingPeriod, returnTo, source, capability, activityId, benefitKey, pendingResourceId, experimentVariant, requireIntroOffer } = req.body;
       const userId = req.user.id;
       const user = await storage.getUser(userId);
       
@@ -1400,12 +1439,16 @@ ${allPages.map(page => `  <url>
       // Quote and Checkout share the same first-time trial rule.
       const trialEligible = await isStripeTrialEligible({ ...user, stripeCustomerId: customerId }, stripe);
       const checkoutPrice = await stripe.prices.retrieve(resolvedPriceId!);
+      const couponId = resolvedPriceId === canonicalPriceId ? await liveIntroCoupon(safeBillingPeriod, stripe) : undefined;
       const introOffer = resolvedPriceId === canonicalPriceId && checkoutPrice.unit_amount != null
         ? webIntroOfferForPrice({ billingPeriod: safeBillingPeriod,
           regularUnitAmount: checkoutPrice.unit_amount, currency: checkoutPrice.currency,
-          firstTimeSubscriber: trialEligible,
-          couponId: configuredWebIntroCoupon(safeBillingPeriod) })
+          firstTimeSubscriber: Boolean(couponId && trialEligible && await isFirstTimeWebSubscriber({ ...user, stripeCustomerId: customerId }, stripe)),
+          couponId })
         : null;
+      if (requireIntroOffer === true && !introOffer) {
+        return res.status(409).json({ message: 'The introductory offer is no longer available for this account. Refresh pricing to review the regular plan.' });
+      }
 
       // Preserve the user's upgrade intent: a sanitized relative returnTo
       // path rides along on the success URL so the billing page can send

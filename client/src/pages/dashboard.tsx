@@ -522,6 +522,10 @@ export default function Dashboard() {
           <p className="mt-1 text-sm text-gray-500">{!dashboardData?.user?.stravaConnected?'Your run summaries, totals and recent progress.':isFree ? "A personal comparison, one next step, and your recent progress." : "One next step, your latest evidence, and this week’s progress."}</p>
         </div>
 
+        <a href="/year-in-review" className="mb-5 flex min-h-11 items-center justify-between gap-3 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm font-semibold text-orange-950">
+          <span>Year in Review <span className="ml-2 font-normal">Your distance, milestones and biggest month</span></span>
+          <span aria-hidden>→</span>
+        </a>
         {isFree && showSyncingScreen && <p className="mb-4 rounded-lg border bg-white p-3 text-sm text-gray-600" role="status">We’re importing your first Strava runs. You can explore the free tools while we sync.</p>}
         {isFree && !subscriptionLoading && !fromDayOne && <StarterActions
           runs={runningFeed.data?.recent ?? []}

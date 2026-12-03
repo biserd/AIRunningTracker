@@ -3,6 +3,7 @@ import PublicHeader from "@/components/PublicHeader";
 import AppHeader from "@/components/AppHeader";
 import { Check, Crown, Trophy, MapPin, Sparkles, ArrowLeft, MessageCircle, ArrowRight } from "lucide-react";
 import { Link, useSearch } from "wouter";
+import { WEB_INTRO_DEADLINE_LABEL } from "@shared/webIntroDeadline";
 import { parseUpgradeIntent, capabilityLabel } from "@shared/upgradeIntent";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -103,12 +104,13 @@ export default function PricingPage() {
       document.getElementById('web-offer')?.scrollIntoView({ block: 'center' });
     }
   }, [launchWindow, publicIntroOffer?.active]);
-  const introductoryUnitAmount = isAuthenticated
+  const signedOutOffer = launchWindow && publicIntroOffer?.active && !isAuthenticated;
+  const introductoryUnitAmount = !launchWindow ? undefined : isAuthenticated
     ? trialOffer?.introductoryUnitAmount
     : publicIntroOffer?.active ? publicIntroOffer.introductoryUnitAmount : undefined;
   const introductoryPrice = introductoryUnitAmount != null
     ? formatTrialAmount(introductoryUnitAmount, 'usd') : null;
-  const trialButtonLabel = !isAuthenticated
+  const trialButtonLabel = signedOutOffer ? 'Sign in to check eligibility' : !isAuthenticated
     ? 'Start 7 days free: $0 today'
     : !trialOffer
     ? "Review Premium in secure Checkout"
@@ -175,8 +177,12 @@ export default function PricingPage() {
     }, { dedupeParts: [cycle, Date.now()] });
   };
 
-  const handleSubscribe = () => {
+  const handleSubscribe = (regularGuest = false) => {
     if (authLoading) return;
+    if (signedOutOffer && !regularGuest) {
+      window.location.href = '/auth?redirect=' + encodeURIComponent(window.location.pathname + window.location.search);
+      return;
+    }
     trackFunnelEvent("checkout_started", {
       source: upgradeIntent?.source || "pricing",
       billingPeriod: billingCycle,
@@ -185,6 +191,7 @@ export default function PricingPage() {
     }, { dedupeParts: [billingCycle, Date.now()] });
     checkout.mutate({
       guest: !isAuthenticated,
+      requireIntroOffer: isAuthenticated && introductoryPrice !== null,
       billingPeriod: billingCycle,
       returnTo: upgradeIntent?.returnTo,
       source: upgradeIntent?.source || "pricing",
@@ -200,8 +207,8 @@ export default function PricingPage() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-orange-50">
       <SEO
         title="Pricing | RunAnalytics"
-        description={publicIntroOffer?.active
-          ? "Limited-time web offer for new subscribers: 7 days free, then $3.99 for the first month or $39.99 for the first year. Regular renewal pricing applies after that. Cancel anytime."
+        description={launchWindow && publicIntroOffer?.active
+          ? "December web exclusive: $3.99 for your first paid month, then $7.99/month. For eligible first-time monthly subscribers. Cancel anytime."
           : "Start your 7-day free trial of RunAnalytics Premium. AI coaching, race predictions, training plans, and deep performance analytics. Cancel anytime."}
       />
       <PublicHeader />
@@ -236,7 +243,7 @@ export default function PricingPage() {
                     <div className="mt-4">
                       <Button
                         className="w-full sm:w-auto bg-strava-orange text-white hover:bg-strava-orange/90"
-                        onClick={handleSubscribe}
+                        onClick={() => handleSubscribe()}
                         disabled={checkout.isPending || authLoading}
                         data-testid="upgrade-intent-subscribe"
                       >
@@ -265,7 +272,7 @@ export default function PricingPage() {
             </div>
           )}
           <h1 className="text-5xl font-bold text-charcoal mb-4 text-center">
-            {launchWindow && publicIntroOffer?.active ? 'Black Friday pricing for new web subscribers' : 'RunAnalytics Premium pricing'}
+            RunAnalytics Premium pricing
           </h1>
 
           <p className="text-xl text-gray-600 mb-8 text-center max-w-2xl mx-auto">
@@ -275,7 +282,7 @@ export default function PricingPage() {
 
           {launchWindow && publicIntroOffer?.active && (
             <p id="web-offer" className="mx-auto mb-8 max-w-2xl scroll-mt-24 rounded-xl border border-orange-200 bg-orange-50 px-5 py-3 text-center text-sm text-gray-800" data-testid="web-intro-offer-banner">
-              <strong className="text-orange-800">Web checkout only.</strong> Eligible new subscribers get 7 days free, then $3.99 for the first month or $39.99 for the first year. Renews at $7.99/month or $79.99/year. Sign up by Nov. 30 at 11:59 p.m. ET. Card required; cancel anytime. App Store purchases are not discounted.
+              <strong className="text-orange-800">December web exclusive.</strong> First-time monthly subscribers pay $3.99 for their first paid month, then $7.99/month. Ends {WEB_INTRO_DEADLINE_LABEL}. Eligible accounts can try 7 days free. Card required; cancel anytime. Not available through the App Store.
             </p>
           )}
 
@@ -382,7 +389,7 @@ export default function PricingPage() {
               ) : (
                 <Button
                   className="w-full bg-strava-orange text-white hover:bg-strava-orange/90"
-                  onClick={handleSubscribe}
+                  onClick={() => handleSubscribe()}
                   disabled={checkout.isPending || authLoading}
                   data-testid="subscribe-premium"
                 >
@@ -392,7 +399,9 @@ export default function PricingPage() {
               {!isPremium && (
                 <TrialOfferDetails className="mt-3 text-left" billingPeriod={billingCycle} benefit="full run analysis, adaptive plans, race outlook, and personal coaching." />
               )}
-              {!isPremium && !isAuthenticated && <p className="mt-3 text-center text-xs text-gray-300">Continue without an account. Stripe collects your email, then we send a one-time sign-in link.</p>}
+              {!isPremium && !isAuthenticated && (signedOutOffer
+                ? <button type="button" className="mt-3 min-h-11 w-full text-center text-sm text-white underline" onClick={() => handleSubscribe(true)} disabled={checkout.isPending || authLoading}>Continue at regular pricing without signing in</button>
+                : <p className="mt-3 text-center text-xs text-gray-300">Continue without an account. Stripe collects your email, then we send a one-time sign-in link.</p>)}
               {checkout.isError && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm font-medium text-red-800">{checkout.error instanceof Error ? checkout.error.message : 'Checkout could not start. Please try again.'}</p>}
             </div>
           </div>

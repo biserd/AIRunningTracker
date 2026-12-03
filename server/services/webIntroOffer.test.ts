@@ -1,24 +1,30 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkoutDiscountOptions, webIntroOfferForPrice } from './webIntroOffer';
+import { checkoutDiscountOptions, matchesWebIntroCoupon, webIntroOfferForPrice } from './webIntroOffer';
 
-const beforeExpiry = Date.parse('2026-11-30T12:00:00.000Z');
-const afterExpiry = Date.parse('2026-12-01T05:00:00.000Z');
+const beforeExpiry = Date.parse('2026-12-31T12:00:00.000Z');
+const afterExpiry = Date.parse('2027-01-01T05:00:00.000Z');
 
 test('first-time monthly subscribers receive the exact first-payment discount', () => {
   assert.deepEqual(webIntroOfferForPrice({ billingPeriod: 'monthly', regularUnitAmount: 799,
     currency: 'usd', firstTimeSubscriber: true, couponId: 'monthly-coupon', now: beforeExpiry }), {
     couponId: 'monthly-coupon', introductoryUnitAmount: 399, regularUnitAmount: 799,
-    introductoryPayments: 1, offerEndsAt: '2026-12-01T05:00:00.000Z',
+    introductoryPayments: 1, offerEndsAt: '2027-01-01T05:00:00.000Z',
   });
 });
 
-test('first-time annual subscribers receive only a first-year discount', () => {
-  const offer = webIntroOfferForPrice({ billingPeriod: 'annual', regularUnitAmount: 7999,
-    currency: 'usd', firstTimeSubscriber: true, couponId: 'annual-coupon', now: beforeExpiry });
-  assert.equal(offer?.introductoryUnitAmount, 3999);
-  assert.equal(offer?.regularUnitAmount, 7999);
-  assert.equal(offer?.introductoryPayments, 1);
+test('the annual offer is not extended', () => {
+  assert.equal(webIntroOfferForPrice({ billingPeriod: 'annual', regularUnitAmount: 7999,
+    currency: 'usd', firstTimeSubscriber: true, couponId: 'annual-coupon', now: beforeExpiry }), null);
+});
+
+test('Stripe must verify the exact amount, one-month duration and closing date', () => {
+  const coupon = { valid: true, amount_off: 400, currency: 'usd', duration: 'repeating',
+    duration_in_months: 1, redeem_by: afterExpiry / 1000 - 1 };
+  assert.equal(matchesWebIntroCoupon('monthly', coupon, beforeExpiry), true);
+  for (const change of [{ valid:false }, { amount_off: 500 }, { duration_in_months: 2 }, { redeem_by: 0 }])
+    assert.equal(matchesWebIntroCoupon('monthly', { ...coupon, ...change }, beforeExpiry), false);
+  assert.equal(matchesWebIntroCoupon('monthly', coupon, afterExpiry), false);
 });
 
 test('existing subscribers, missing configuration, changed prices, and expired offers receive no coupon', () => {

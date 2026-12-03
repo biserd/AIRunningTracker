@@ -61,22 +61,22 @@ test('pricing is visible without JavaScript, with trial eligibility and renewal 
  assert.doesNotMatch(css,/#faf7f0|#252e28|#263c33/);
 });
 test('website promotion has its own checkout and is absent when expired or unavailable',()=>{
- const offerEndsAt='2026-12-01T05:00:00.000Z', cutoff=Date.parse(offerEndsAt);
+ const offerEndsAt='2027-01-01T05:00:00.000Z', cutoff=Date.parse(offerEndsAt);
  const terms={active:true,currency:'usd',introductoryPayments:1,offerEndsAt};
  const monthly={...terms,billingPeriod:'monthly',introductoryUnitAmount:399,regularUnitAmount:799};
- const annual={...terms,billingPeriod:'annual',introductoryUnitAmount:3999,regularUnitAmount:7999};
- const offer=iosWebOfferFromQuotes(monthly,annual,cutoff-1);
+ const offer=iosWebOfferFromQuotes(monthly,cutoff-1);
  assert.ok(offer);
  const html=renderIosAppPage(false,offer);
  assert.match(html,/Limited-time offer: web checkout only/);
- assert.match(html,/\$3\.99 for the first month or \$39\.99 for the first year/);
- assert.match(html,/Renews at \$7\.99\/month or \$79\.99\/year\. Sign up by November 30/);
+ assert.match(html,/\$3\.99 for the first paid month, then \$7\.99\/month/);
+ assert.match(html,/Ends December 31 at 11:59 p\.m\. ET/);
+ assert.doesNotMatch(html,/\$39\.99/);
  assert.match(html,/href="\/pricing">See web offer/);
  assert.match(html,/does not apply to App Store purchases/);
  assert.match(html,/Subscribe in the app through Apple/);
  const schema=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)![1]);
  assert.match(schema['@graph'].find((s:any)=>s['@type']==='FAQPage').mainEntity.find((q:any)=>q.name==='How much does Premium cost?').acceptedAnswer.text,/Web checkout only:.*\$3\.99/);
- for(const skipped of [iosWebOfferFromQuotes(monthly,annual,cutoff),iosWebOfferFromQuotes({...monthly,active:false},annual,cutoff-1),iosWebOfferFromQuotes(monthly,{...annual,currency:'eur'},cutoff-1),iosWebOfferFromQuotes(monthly,null,cutoff-1)]){
+ for(const skipped of [iosWebOfferFromQuotes(monthly,cutoff),iosWebOfferFromQuotes({...monthly,active:false},cutoff-1),iosWebOfferFromQuotes({...monthly,currency:'eur'},cutoff-1),iosWebOfferFromQuotes(null,cutoff-1)]){
   assert.equal(skipped,null);
   assert.doesNotMatch(renderIosAppPage(false,skipped),/\$3\.99|\$39\.99|Limited-time offer/);
  }

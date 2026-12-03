@@ -18,13 +18,13 @@ export function launchAnnouncement(readOffer: () => Promise<IosWebOffer | null>,
       await pending;
     }
     if (cached) {
-      const firstYear = cached.firstYear, send = res.send;
+      const {firstMonth, renewalMonth} = cached, send = res.send;
       res.send = function(body) {
         const type = String(this.getHeader('Content-Type') || 'text/html');
         if (this.statusCode === 200 && type.startsWith('text/html') && typeof body === 'string' && /<body(?:\s[^>]*)?>/i.test(body) && launchOpen(now())) {
-          const strip = renderToStaticMarkup(<LaunchStrip firstYear={firstYear}/>);
+          const strip = renderToStaticMarkup(<LaunchStrip firstMonth={firstMonth} renewalMonth={renewalMonth}/>);
           body = body.replace(/<body(?:\s[^>]*)?>/i, match => match + strip +
-            '<script defer src="/launch-expiry-2026.js" data-ends="' + launchCutoff + '"></script>');
+            '<script defer src="/launch-expiry-2026.js?v=2" data-ends="' + launchCutoff + '"></script>');
           const ttl = Math.max(0, Math.min(60, Math.floor((launchCutoff - now()) / 1000)));
           if (!/private|no-store/i.test(String(this.getHeader('Cache-Control') || '')))
             this.setHeader('Cache-Control', 'public, max-age=0, s-maxage=' + ttl + ', must-revalidate');
