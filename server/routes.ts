@@ -285,18 +285,34 @@ async function resolvePremiumPriceId(billing: 'monthly' | 'annual'): Promise<str
 }
 
 const validIntroCoupons = new Map<string, number>();
+let introCouponWarningAfter = 0;
+function warnIntroCoupon(reason: string, details: Record<string, unknown> = {}) {
+  if (Date.now() < introCouponWarningAfter) return;
+  introCouponWarningAfter = Date.now() + 60_000;
+  console.warn('[checkout] web intro offer inactive', {reason, ...details});
+}
 async function liveIntroCoupon(billingPeriod: 'monthly' | 'annual',
   stripe?: Awaited<ReturnType<typeof getUncachableStripeClient>>) {
   const id = configuredWebIntroCoupon(billingPeriod);
-  if (!id || Date.now() >= Date.parse(introOfferDeadline(billingPeriod))) return;
+  if (Date.now() >= Date.parse(introOfferDeadline(billingPeriod))) return;
+  if (!id) {
+    if (process.env.APP_ENV === 'production') warnIntroCoupon('missing_configuration', {billingPeriod});
+    return;
+  }
   const key = billingPeriod + ':' + id;
   if ((validIntroCoupons.get(key) ?? 0) > Date.now()) return id;
   try {
     const coupon = await (stripe ?? await getUncachableStripeClient()).coupons.retrieve(id);
-    if (!matchesWebIntroCoupon(billingPeriod, coupon)) return;
+    if (!matchesWebIntroCoupon(billingPeriod, coupon)) {
+      warnIntroCoupon('terms_mismatch', {billingPeriod, id, valid: coupon.valid, amount: coupon.amount_off,
+        currency: coupon.currency, duration: coupon.duration, months: coupon.duration_in_months, redeemBy: coupon.redeem_by});
+      return;
+    }
     validIntroCoupons.set(key, Date.now() + 60_000);
     return id;
-  } catch {
+  } catch (error) {
+    const status = (error as {statusCode?:number})?.statusCode;
+    warnIntroCoupon('stripe_lookup_failed', {billingPeriod, id, status});
     return; // Never advertise or apply an unverified discount.
   }
 }
@@ -310,6 +326,7 @@ async function publicWebIntroQuote(billingPeriod: 'monthly' | 'annual') {
     ? webIntroOfferForPrice({ billingPeriod, regularUnitAmount: price.unit_amount, currency: price.currency,
       firstTimeSubscriber: true, couponId })
     : null;
+  if (!offer) warnIntroCoupon('unmatched_price', {billingPeriod, priceFound: Boolean(price), amount: price?.unit_amount, currency: price?.currency});
   return { active: Boolean(offer), billingPeriod,
     ...(offer ? { introductoryUnitAmount: offer.introductoryUnitAmount, regularUnitAmount: offer.regularUnitAmount,
       currency: price!.currency, introductoryPayments: offer.introductoryPayments, offerEndsAt: offer.offerEndsAt } : {}) };

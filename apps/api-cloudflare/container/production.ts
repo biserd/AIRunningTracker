@@ -15,9 +15,10 @@ import type {AtomicSqlDatabase} from '../../../server/d1/jobStore';
 // Promoted after Replit was paused. The old preflight instance has APP_ROLE=web.
 // Keep this identity stable across subsequent deployments for caches and SSE.
 const productionInstance = 'production-live';
-const garminRuntimeNames = ['GARMIN_SYNC_ENABLED','GARMIN_CLIENT_ID','GARMIN_CLIENT_SECRET','GARMIN_TOKEN_ENCRYPTION_KEY','GARMIN_WEBHOOK_SECRET'];
-function garminRuntime(values: object): Record<string,string> {
-  return Object.fromEntries(garminRuntimeNames.map(name=>[name,Reflect.get(values,name)]).filter((entry):entry is [string,string]=>typeof entry[1]==='string'));
+const refreshedRuntimeNames = ['GARMIN_SYNC_ENABLED','GARMIN_CLIENT_ID','GARMIN_CLIENT_SECRET','GARMIN_TOKEN_ENCRYPTION_KEY','GARMIN_WEBHOOK_SECRET',
+  'STRIPE_WEB_INTRO_MONTHLY_COUPON','STRIPE_WEB_INTRO_ANNUAL_COUPON'];
+function refreshedRuntime(values: object): Record<string,string> {
+  return Object.fromEntries(refreshedRuntimeNames.map(name=>[name,Reflect.get(values,name)]).filter((entry):entry is [string,string]=>typeof entry[1]==='string'));
 }
 
 export class RunAnalyticsProduction extends Container<ProductionEnv> {
@@ -25,21 +26,22 @@ export class RunAnalyticsProduction extends Container<ProductionEnv> {
   sleepAfter = '10m';
   entrypoint = ['node', 'dist/d1-index.mjs'];
   envVars = productionEnvironment(this.env);
-  async ensureD1Runtime(signupReminders = false, garmin: Record<string,string> = {}): Promise<void> {
+  async ensureD1Runtime(signupReminders = false, runtime: Record<string,string> = {}): Promise<void> {
     await this.ctx.blockConcurrencyWhile(async () => {
       // Refresh release configuration from the current Worker environment;
       // a warm Durable Object can retain its previous environment snapshot.
       this.envVars.ENABLE_SIGNUP_PAYMENT_REMINDERS = signupReminders ? 'true' : 'false';
-      for(const name of garminRuntimeNames){
-        if(typeof garmin[name]==='string')this.envVars[name]=garmin[name];
+      for(const name of refreshedRuntimeNames){
+        if(typeof runtime[name]==='string')this.envVars[name]=runtime[name];
         else delete this.envVars[name];
       }
-      const release = `free-coach-chat-0772ef16-${signupReminders}-${garmin.GARMIN_SYNC_ENABLED==='true'}-rollout-complete`;
-      if (await this.ctx.storage.get(release)) return;
+      const release = `year-in-review-december-2026-${signupReminders}-${runtime.GARMIN_SYNC_ENABLED==='true'}-${runtime.STRIPE_WEB_INTRO_MONTHLY_COUPON ?? ''}-${runtime.STRIPE_WEB_INTRO_ANNUAL_COUPON ?? ''}`;
+      const runtimeVersionKey = 'refreshed-runtime-release';
+      if (await this.ctx.storage.get(runtimeVersionKey) === release) return;
       // An image rollout can retain an already-running process and its old env.
       // Stop it once before accepting D1 traffic; external database data is untouched.
       await this.destroy();
-      await this.ctx.storage.put(release, true);
+      await this.ctx.storage.put(runtimeVersionKey, release);
     });
   }
 }
@@ -63,7 +65,7 @@ export default {
       if(request.method!=='POST')return new Response('Method not allowed',{status:405});
       if(!request.headers.get('content-type')?.startsWith('application/json'))return new Response('JSON required',{status:415});
       if(Number(request.headers.get('content-length'))>100*1024*1024)return new Response('Payload too large',{status:413});
-      try{const target=getContainer(env.WEB,productionInstance);await target.ensureD1Runtime(Reflect.get(env,'ENABLE_SIGNUP_PAYMENT_REMINDERS')==='true',garminRuntime(env));
+      try{const target=getContainer(env.WEB,productionInstance);await target.ensureD1Runtime(Reflect.get(env,'ENABLE_SIGNUP_PAYMENT_REMINDERS')==='true',refreshedRuntime(env));
         return await target.fetch(new Request('http://container/internal/garmin/ingest',{method:'POST',headers:{'Content-Type':'application/json','X-RunAnalytics-Garmin-Internal':secret},body:request.body}));
       }catch{return new Response('Receipt deferred',{status:503});}
     }
@@ -83,7 +85,7 @@ export default {
       const asset = await servePublicAsset(request,env.PUBLIC_ASSETS);
       if (asset) return asset;
       const container = getContainer(env.WEB,productionInstance);
-      await container.ensureD1Runtime(Reflect.get(env,'ENABLE_SIGNUP_PAYMENT_REMINDERS') === 'true',garminRuntime(env));
+      await container.ensureD1Runtime(Reflect.get(env,'ENABLE_SIGNUP_PAYMENT_REMINDERS') === 'true',refreshedRuntime(env));
       const uploaded = await privateAssets(request,env.PUBLIC_ASSETS,async () => {
         const authorization = request.headers.get('authorization');
         if (!authorization?.startsWith('Bearer ')) return null;
@@ -133,7 +135,7 @@ export default {
   async scheduled(_event,env): Promise<void> {
     // Keeps the single scheduler process alive without exposing a public execution endpoint.
     const container = getContainer(env.WEB,productionInstance);
-    await container.ensureD1Runtime(Reflect.get(env,'ENABLE_SIGNUP_PAYMENT_REMINDERS') === 'true',garminRuntime(env));
+    await container.ensureD1Runtime(Reflect.get(env,'ENABLE_SIGNUP_PAYMENT_REMINDERS') === 'true',refreshedRuntime(env));
     const response = await container.fetch('http://container/health');
     await response.body?.cancel();
     if (!response.ok) throw new Error('Production scheduler health failed');
