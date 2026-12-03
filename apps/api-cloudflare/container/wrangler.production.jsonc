@@ -56,7 +56,8 @@
   // Search entry points and Novablast comparison (4b0b80c).
   // December shoe catalogue, comparison pages, and model history (e5c7ead).
   // Free Year in Review and December monthly web offer (d8deb10; no database changes).
-  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:99bbc163ae3188a964a38f78bea585633d93455d10196af9ff6db23b25bcaa5c",
+  // Free Year in Review top banner and sign-in return (abde627; Stripe terms unchanged).
+  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:7654f13230bbb502ba7bd76c50f5fd97dbf9764bfbcfa57fc9e4df7896f5725a",
     "instance_type":"standard-1","max_instances":2 }],
   "durable_objects": { "bindings": [{ "name":"WEB","class_name":"RunAnalyticsProduction" }] },
   "migrations": [{ "tag":"v1","new_sqlite_classes":["RunAnalyticsProduction"] }],
