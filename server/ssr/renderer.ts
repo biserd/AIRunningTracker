@@ -1349,7 +1349,7 @@ export function renderPricingPage(): string {
           </details>
           <details>
             <summary><strong>Is there an annual discount?</strong></summary>
-            <p>${introductoryOffer ? 'New web subscribers pay $39.99 for their first year after the trial, then $79.99/year. The standard annual rate saves about 17% versus twelve standard monthly payments.' : 'Yes. The annual plan is $79.99/year: equivalent to $6.67/month, saving you about 17% compared to the monthly plan.'}</p>
+            <p>Yes. The annual plan is $79.99/year: equivalent to $6.67/month, saving you about 17% compared to the monthly plan.</p>
           </details>
         </section>
         <div class="ssr-cta">

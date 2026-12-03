@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
 import {renderIosAppPage} from './iosApp';
 import {APP_STORE_URL,iosAppFaqs,iosAppMeta,iosPrivacyMeta,iosWebOfferFromQuotes} from '../../shared/iosAppContent';
-import {renderHomepage,renderProactiveRunningCoachPage} from './renderer';
+import {renderHomepage,renderPricingPage,renderProactiveRunningCoachPage} from './renderer';
 import {publicMarkdown} from './publicMarkdown';
 import {isPrivateCrawlerPath} from './crawlerPolicy';
 
@@ -59,6 +59,11 @@ test('pricing is visible without JavaScript, with trial eligibility and renewal 
  const css=readFileSync('client/public/ios-app/landing-v1.css','utf8');
  assert.match(css,/--orange:#FC4C02/);assert.match(css,/--ink:#333333/);
  assert.doesNotMatch(css,/#faf7f0|#252e28|#263c33/);
+});
+test('base SSR pricing still renders regular monthly and annual rates without a campaign',()=>{
+ const html=renderPricingPage();
+ assert.match(html,/\$7\.99\/month or \$79\.99\/year/);
+ assert.doesNotMatch(html,/\$39\.99|November 30|Black Friday/);
 });
 test('website promotion has its own checkout and is absent when expired or unavailable',()=>{
  const offerEndsAt='2027-01-01T04:59:00.000Z', cutoff=Date.parse(offerEndsAt);
