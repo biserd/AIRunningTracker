@@ -136,7 +136,7 @@ function summarizeReviewPeriod(rows: readonly ReviewRun[], year: number, units: 
   }
   const biggest = months.reduce((best, month) => month.distanceMeters > best.distanceMeters ? month : best);
   let longestWeekStreak = 0, streak = 0, lastWeek = -Infinity, biggestWeekMeters = 0;
-  for (const [week, meters] of [...weeks].sort(([a], [b]) => a - b)) {
+  for (const [week, meters] of Array.from(weeks).sort(([a], [b]) => a - b)) {
     streak = week - lastWeek === weekMs ? streak + 1 : 1;
     lastWeek = week;
     longestWeekStreak = Math.max(longestWeekStreak, streak);

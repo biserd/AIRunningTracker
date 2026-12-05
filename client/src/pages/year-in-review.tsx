@@ -398,7 +398,7 @@ export default function YearInReviewPage() {
   const now = new Date();
   const [year, setYear] = useState(() => defaultReviewYear(now));
   const [sceneChoice, setSceneChoice] = useState<{ owner: number | string; scene: ReviewCityScene }>();
-  const scene = user?.id && sceneChoice?.owner === user.id ? sceneChoice.scene : "default";
+  const scene = sceneChoice && user?.id === sceneChoice.owner ? sceneChoice.scene : "default";
   const review = useQuery<YearInReview>({
     queryKey: [yearInReviewPath, user?.id, year],
     enabled: Boolean(user?.id),
