@@ -55,6 +55,18 @@ test("public shoe and comparison entries provide their URL slug to the component
   }
 });
 
+test("shoe finder offers a no-input example and retains the three-input personal finder", async () => {
+  (globalThis as typeof globalThis & { React: typeof React }).React = React;
+  const { renderReactToolPage } = await import("./reactToolRenderer");
+  const html = await renderReactToolPage("/tools/shoe-finder");
+  assert.ok(html);
+  assert.match(html, /<details[^>]*>[\s\S]*?See an example shortlist[\s\S]*?Example only/);
+  assert.match(html, /href="\/tools\/shoes\/adidas-adizero-evo-sl-2"/);
+  assert.match(html, /data-testid="input-weight"/);
+  assert.match(html, /data-testid="button-find-shoes"/);
+  assert.doesNotMatch(html, /Your Running-Shoe Shortlist/);
+});
+
 test("the Tools hub exposes StrideReplay in the main content as an external video-analysis link", async () => {
   (globalThis as typeof globalThis & { React: typeof React }).React = React;
   const { renderReactToolPage } = await import("./reactToolRenderer");

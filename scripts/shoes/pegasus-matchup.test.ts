@@ -7,6 +7,7 @@ test("the exact Pegasus match is idempotent and preserves the separate 39 vs 40 
   const db = new DatabaseSync(":memory:");
   try {
     db.exec(readFileSync("apps/d1-migration/migrations/0001_application.sql", "utf8"));
+    db.exec(`BEGIN; ${readFileSync("migrations/20260926_shoe_evidence.sql", "utf8")} COMMIT;`);
     const add = db.prepare("INSERT INTO running_shoes(slug,brand,model,category,heel_to_toe_drop,price,cushioning_level,stability,best_for,release_year) VALUES(?,'Nike',?,'daily_trainer',10,100,'soft','neutral','[]',2024)");
     for (const version of [39, 40, 41]) add.run(`nike-pegasus-${version}`, `Pegasus ${version}`);
     db.exec("INSERT INTO shoe_comparisons(slug,shoe1_id,shoe2_id,comparison_type,title) VALUES('nike-pegasus-39-vs-nike-pegasus-40',1,2,'evolution','Existing pairing')");
