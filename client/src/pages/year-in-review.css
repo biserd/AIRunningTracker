@@ -121,6 +121,11 @@
 }
 @media (max-width: 35rem) {
   .recap-frame::before, .recap-frame-moment::before { background-position: center, 72% 73%; }
+  .recap-story-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+  .recap-story-meta > p { grid-column: 1 / -1; }
+  .recap-story-meta > .recap-scene-picker { flex-direction: column; align-items: start; min-width: 0; gap: .15rem; }
+  .recap-story-meta > .recap-scene-picker > span { font-size: .76rem; }
+  .recap-story-meta > button { max-width: 9rem; }
 }
 .recap-bar { display: flex; align-items: flex-end; justify-content: center; }
 .recap-bar > span { display: block; width: 88%; }

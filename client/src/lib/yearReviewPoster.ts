@@ -77,8 +77,10 @@ export async function renderYearReviewPoster(recap: YearInReview, format: Poster
   stats.forEach((item, i) => {
     const x = margin + i * statsWidth;
     line(item.value, x, bottom + 208, 62, 850, white, statsWidth - 20);
-    const caption = data.climb === item && data.climb.detail ? `${data.climb.detail} · ${item.label}` : item.label;
-    line(caption, x, bottom + 247, data.climb === item ? 23 : 25, 750, muted, statsWidth - 14);
+    const isClimb = data.climb === item;
+    const caption = isClimb ? item.label === "SELF-REPORTED CLIMB" ? item.label : "RECORDED CLIMB" : item.label;
+    line(caption, x, bottom + 247, isClimb ? 23 : 25, 750, muted, statsWidth - 14);
+    if (isClimb && data.climb?.detail) line(data.climb.detail, x, bottom + 278, 23, 650, muted, statsWidth - 14);
   });
   line("AITRACKER.RUN", margin, bottom + 299, 23, 700, orange);
   return new Promise((resolve, reject) => {
