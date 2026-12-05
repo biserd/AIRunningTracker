@@ -6,6 +6,8 @@ import type {GarminRun} from '../../shared/garmin';
 import {FREE_ACTIVITY_LIMIT,hasPremiumAccess} from '../../shared/entitlements';
 import {getDashboardCalendarPeriods,getLastMonthComparisonEnd,partitionDashboardActivities} from '../services/dashboardPeriods';
 import {defaultReviewYear,summarizeYear,yearInReviewPath} from '../../shared/yearInReview';
+import {yearReviewEditorialPath} from '../../shared/yearReviewNarrative';
+import {selectYearReviewTone} from '../services/yearReviewEditorial';
 interface StravaRow {id:number;name:string;start_date:string;type:string;distance:number;moving_time:number;elapsed_time:number|null;average_speed:number;average_heartrate:number|null;total_elevation_gain:number|null;cached_grade:string|null;locked_for_free:number|null;}
 function stravaRun(row:StravaRow):FeedRun {
   return {id:'strava:'+row.id,source:'strava',sources:['strava'],stravaRecordId:row.id,garminActivityId:null,name:row.name,startDate:row.start_date,type:row.type,distance:row.distance,movingTime:row.moving_time,elapsedTime:row.elapsed_time,averageSpeed:row.average_speed,averageHeartrate:row.average_heartrate,totalElevationGain:row.total_elevation_gain,grade:row.cached_grade,detailUrl:'/activity/'+row.id,deleteUrl:'/api/activities/'+row.id};
@@ -78,6 +80,10 @@ export function runningOverview(rows:FeedRun[],units:string,range:string,now=new
 }
 export function registerRunningFeed(app:Express,deps:{authenticate:RequestHandler;db:()=>Promise<AtomicSqlDatabase>;now?:()=>Date}){
   const read=async(userId:number)=>new RunningFeed(await deps.db()).read(userId);
+  app.get(yearReviewEditorialPath,deps.authenticate,async(_req,res)=>{
+    res.set({'Cache-Control':'private, no-store','X-Robots-Tag':'noindex'});
+    return res.json({tone:await selectYearReviewTone()});
+  });
   app.get(yearInReviewPath,deps.authenticate,async(req,res)=>{
     res.set({'Cache-Control':'private, no-store','X-Robots-Tag':'noindex'});
     const now=deps.now?.()||new Date(), requested=req.query.year;

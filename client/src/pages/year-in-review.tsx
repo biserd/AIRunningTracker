@@ -1,11 +1,13 @@
-import { useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type TouchEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, BarChart3, CalendarDays, Flag, Footprints, Mountain, TrendingUp } from "lucide-react";
+import { ArrowLeft, ArrowRight, BarChart3, CalendarDays, Flag, Footprints, ImagePlus, Mountain, TrendingUp } from "lucide-react";
 import { Helmet } from "react-helmet";
 import { Link } from "wouter";
 import { defaultReviewYear, yearInReviewPath, type ReviewDistanceBand, type YearInReview } from "@shared/yearInReview";
+import { buildReviewNarrative, isEditorialTone, reviewPosterArtwork, yearReviewEditorialPath } from "@shared/yearReviewNarrative";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
+import { YearReviewPoster } from "./year-review-poster";
 import "./year-in-review.css";
 
 const chapters = [
@@ -220,7 +222,7 @@ function Comparison({ recap }: { recap: YearInReview }) {
   </section>;
 }
 
-function RecapStory({ recap }: { recap: YearInReview }) {
+function RecapNumbers({ recap }: { recap: YearInReview }) {
   const [chapter, setChapter] = useState(0);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const shown = recap.story ? chapters : chapters.slice(0, 2);
@@ -281,6 +283,101 @@ function RecapStory({ recap }: { recap: YearInReview }) {
   </section>;
 }
 
+function RecapStory({ recap }: { recap: YearInReview }) {
+  const [index, setIndex] = useState(0);
+  const [posterOpen, setPosterOpen] = useState(false);
+  const [numbersOpen, setNumbersOpen] = useState(false);
+  const panelHeading = useRef<HTMLHeadingElement>(null);
+  const posterHeading = useRef<HTMLHeadingElement>(null);
+  const posterTrigger = useRef<HTMLButtonElement | null>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const { data: editorial } = useQuery<{ tone: unknown }>({
+    queryKey: [yearReviewEditorialPath],
+    queryFn: ({ signal }) => apiRequest(yearReviewEditorialPath, "GET", undefined, signal),
+    staleTime: 15 * 60_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const tone = isEditorialTone(editorial?.tone) ? editorial.tone : undefined;
+  const scenes = buildReviewNarrative(recap, tone);
+  const frame = scenes[index];
+  const last = index === scenes.length - 1;
+  const peak = Math.max(1, ...(frame.trail ?? []));
+  function go(step: number, focus: boolean) {
+    const next = Math.max(0, Math.min(step, scenes.length - 1));
+    if (index === next) return;
+    setIndex(next);
+    if (focus) requestAnimationFrame(() => panelHeading.current?.focus({ preventScroll: true }));
+  }
+  function open(trigger: HTMLButtonElement) {
+    posterTrigger.current = trigger;
+    if (posterOpen) { posterHeading.current?.focus(); return; }
+    setPosterOpen(true);
+  }
+  return <>
+    <section aria-label="Your running story">
+      <div className="recap-story-meta">
+        <p className="text-sm font-semibold text-muted-foreground">
+          {recap.inProgress ? `${recap.year} through ${dateShort.format(Date.parse(recap.asOfDate))} UTC` : recap.year}
+        </p>
+        <button className="recap-action" type="button" onClick={e => open(e.currentTarget)}>
+          <ImagePlus size={17} aria-hidden="true" /> Make a poster
+        </button>
+      </div>
+      <article className={`recap-frame recap-frame-${frame.id}`} style={{ "--recap-art": `url(${reviewPosterArtwork})` } as CSSProperties}
+        onKeyDown={event => {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" || event.altKey || event.metaKey || event.ctrlKey) return;
+          event.preventDefault();
+          go(index + (event.key === "ArrowRight" ? 1 : -1), true);
+        }}
+        onTouchStart={e => {
+          const point = e.touches[0];
+          touchStart.current = e.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null;
+        }}
+        onTouchCancel={() => { touchStart.current = null; }}
+        onTouchEnd={e => {
+          const from = touchStart.current, to = e.changedTouches[0];
+          touchStart.current = null;
+          if (!from || !to || e.touches.length) return;
+          const dx = to.clientX - from.x, dy = to.clientY - from.y;
+          if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(index + (dx < 0 ? 1 : -1), false);
+        }}>
+        <div className="recap-story-progress" aria-hidden="true">
+          {scenes.map((item, i) => <span key={item.id} data-past={i < index} data-current={i === index} />)}
+        </div>
+        <div key={frame.id} className="recap-chapter recap-frame-copy" data-testid={`recap-story-${frame.id}`}>
+          <p className="recap-kicker">{frame.label}</p>
+          <h2 ref={panelHeading} tabIndex={-1}>{frame.title}</h2>
+          <p className="recap-frame-body">{frame.body}</p>
+          {frame.trail?.some(value => value > 0) && <div className="recap-story-trail" aria-hidden="true">
+            {frame.trail.map((value, i) => <span key={i} style={{ height: `${Math.max(2, value / peak * 100)}%` }} />)}
+          </div>}
+          {frame.fact && <dl className="recap-frame-fact"><dt>{frame.fact.label}</dt><dd>{frame.fact.value}</dd></dl>}
+        </div>
+      </article>
+      <nav className="recap-story-nav" aria-label="Running story navigation">
+        {index > 0 && <button className="recap-action" type="button" onClick={() => go(index - 1, true)}>
+          <ArrowLeft size={17} aria-hidden="true" /> Back
+        </button>}
+        <span role="status" className="recap-story-position">{index + 1} of {scenes.length}<span className="sr-only">: {frame.label}</span></span>
+        {!last ? <button className="recap-action recap-action-primary" type="button" onClick={() => go(index + 1, true)}>
+          {index === 0 ? "Continue story" : "Next"} <ArrowRight size={17} aria-hidden="true" />
+        </button> : <button className="recap-action recap-action-primary" type="button" onClick={e => open(e.currentTarget)}>
+            <ImagePlus size={17} aria-hidden="true" /> Make a poster
+          </button>}
+      </nav>
+    </section>
+    {posterOpen && <YearReviewPoster recap={recap} onClose={() => {
+      setPosterOpen(false);
+      requestAnimationFrame(() => posterTrigger.current?.focus());
+    }} focusRef={posterHeading} />}
+    <details className="recap-numbers" onToggle={event => setNumbersOpen(event.currentTarget.open)}>
+      <summary><BarChart3 size={19} aria-hidden="true" /> Explore the numbers</summary>
+      <div className="recap-numbers-panel">{numbersOpen && <RecapNumbers recap={recap} />}</div>
+    </details>
+  </>;
+}
+
 export default function YearInReviewPage() {
   const { user } = useAuth();
   const now = new Date();
@@ -298,7 +395,7 @@ export default function YearInReviewPage() {
       <ArrowLeft className="size-4" aria-hidden="true" /> Back to dashboard
     </Link>
     <header className="mb-4 mt-2 flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="text-3xl font-black tracking-tight sm:text-4xl">Year in Review</h1><p className="mt-1 text-sm text-muted-foreground">Your running highlights, free with your account.</p></div>
+      <div><h1 className="text-3xl font-black tracking-tight sm:text-4xl">Year in Review</h1><p className="mt-1 text-sm text-muted-foreground">The story of the runs you logged. Free with your account.</p></div>
       <label className="flex items-center gap-2 text-sm font-semibold" htmlFor="recap-year">Year
         <select id="recap-year" className={control} value={year} onChange={event => setYear(Number(event.target.value))}>
           {[now.getUTCFullYear(), now.getUTCFullYear() - 1].map(value => <option key={value} value={value}>{value}</option>)}

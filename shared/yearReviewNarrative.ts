@@ -1,0 +1,108 @@
+import type { YearInReview } from "./yearInReview";
+
+export const yearReviewEditorialPath = "/api/runs/year-review-editorial";
+export const editorialTones = ["quiet", "forward", "reflective"] as const;
+export type EditorialTone = typeof editorialTones[number];
+export const isEditorialTone = (value: unknown): value is EditorialTone =>
+  typeof value === "string" && editorialTones.some(tone => tone === value);
+
+const closingLines: Record<EditorialTone, string> = {
+  quiet: "Take a moment to remember the run you’d do again, just because.",
+  forward: "Of all the runs you did, which one makes you want to head out again?",
+  reflective: "The numbers tell you how far you went. Only you know which run meant the most.",
+};
+
+export type ReviewScene = {
+  id: "open" | "momentum" | "moment" | "finish";
+  label: string;
+  title: string;
+  body: string;
+  fact?: { label: string; value: string };
+  trail?: number[];
+};
+
+const int = new Intl.NumberFormat("en-US");
+const decimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+const precise = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+const month = new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" });
+const date = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const plural = (n: number, word: string) => int.format(n) + " " + word + (n === 1 ? "" : "s");
+const dayName = (n: number) => month.format(Date.UTC(2024, n - 1, 1));
+const asOf = (r: YearInReview) => date.format(Date.parse(r.asOfDate));
+
+export function recapDistance(meters: number, r: YearInReview): string {
+  const miles = r.unitPreference === "miles", value = meters / (miles ? 1609.344 : 1000);
+  const n = value > 0 && value < 0.01 ? "<0.01" : (value < 0.1 ? precise : decimal).format(value);
+  return n + (miles ? " mi" : " km");
+}
+
+export function buildReviewNarrative(r: YearInReview, tone: EditorialTone = "reflective"): ReviewScene[] {
+  if (r.runCount === 0) return [];
+  const s = r.story;
+  const earlier = s?.previous;
+  const more = earlier && earlier.distanceMeters > 0 && r.distanceMeters - earlier.distanceMeters >= Math.max(1000, earlier.distanceMeters * .1);
+  const steady = (s?.longestWeekStreak ?? 0) >= 6;
+  const title = steady ? "You kept showing up." : more ? "You went farther." :
+    r.longestRunMeters >= 21_097.5 ? "You went the distance." :
+      r.runCount === 1 ? "One run. Yours." : "The runs that made your year.";
+  const distance = r.distanceMeters > 0 ? recapDistance(r.distanceMeters, r) : null;
+  const scenes: ReviewScene[] = [{
+    id: "open", label: "The opening", title,
+    body: steady ? "Run after run, you made time to get out. Here’s what those weeks added up to." :
+      more ? `You logged ${recapDistance(r.distanceMeters - earlier.distanceMeters, r)} more than ${r.inProgress ? "at this point in" : "in"} ${earlier.year}.` :
+        r.runCount === 1 ? "You got out and logged a run. That’s a moment worth keeping." :
+          "No two runs are quite the same. Here’s what stood out in the ones you logged.",
+    fact: distance ? { label: `Across ${plural(r.runCount, "run")}`, value: distance } :
+      { label: "Logged", value: plural(r.runCount, "run") },
+  }];
+  const limit = r.inProgress ? Number(r.asOfDate.slice(5, 7)) : 12;
+  const months = r.months.filter(m => m.month <= limit);
+  const biggest = months.find(m => m.month === r.biggestMonth && m.distanceMeters > 0);
+  const joint = biggest && months.filter(m => m.distanceMeters === biggest.distanceMeters).length > 1;
+  if (r.runCount > 1 && (biggest || (s?.activeWeeks ?? 0) > 1)) {
+    scenes.push({
+      id: "momentum", label: "Finding your rhythm",
+      title: steady ? `${int.format(s!.longestWeekStreak)} weeks in a row.` :
+        biggest ? `${dayName(biggest.month)} stood out.` : "Making time to run.",
+      body: biggest ? `In ${dayName(biggest.month)}, ${plural(biggest.runCount, "run")} added up to ${recapDistance(biggest.distanceMeters, r)}${joint ? ", tied for your biggest month by distance." : ", more than in any other month."}` :
+        `You logged at least one run in ${plural(s!.activeWeeks, "week")}.`,
+      fact: (s?.activeWeeks ?? 0) > 1 ? { label: "Active weeks", value: int.format(s!.activeWeeks) } : undefined,
+      trail: months.map(m => m.distanceMeters),
+    });
+  }
+  if (r.runCount > 1 && r.longestRunMeters > 0) {
+    scenes.push({
+      id: "moment", label: "The standout", title: "Your longest distance.",
+      body: "However it felt on the day, this was the farthest you ran in a single outing this year.",
+      fact: { label: "Longest recorded run", value: recapDistance(r.longestRunMeters, r) },
+    });
+  }
+  scenes.push({
+    id: "finish", label: "The closing frame", title: r.inProgress ? "The year isn’t over." : "That was your year on the run.",
+    body: closingLines[tone],
+    fact: { label: r.inProgress ? `Through ${asOf(r)} UTC` : "In your running log",
+      value: plural(r.activeDays, "active day") },
+  });
+  return scenes;
+}
+
+export const reviewPosterArtwork = "/year-review-dusk-v1.jpg";
+export const posterFormats = {
+  feed: { label: "Feed", width: 1080, height: 1350 },
+  stories: { label: "Stories", width: 1080, height: 1920 },
+} as const;
+export type PosterFormat = keyof typeof posterFormats;
+
+/** Explicit allowlist. No names, routes, individual runs, heart rate or user identifiers. */
+export function reviewPosterData(r: YearInReview) {
+  const headline = buildReviewNarrative(r)[0]?.title ?? "My year on the run.";
+  return {
+    headline: headline.replace(/^You kept/, "I kept").replace(/^You went/, "I went").replace(/Yours\.$/, "Mine."),
+    period: r.inProgress ? `${r.year} SO FAR / THROUGH ${asOf(r).toUpperCase()} UTC` : String(r.year),
+    primary: r.distanceMeters > 0 ? { value: recapDistance(r.distanceMeters, r), label: "TOTAL DISTANCE" }
+      : { value: int.format(r.runCount), label: r.runCount === 1 ? "RUN LOGGED" : "RUNS LOGGED" },
+    stats: r.distanceMeters > 0
+      ? [{ value: int.format(r.runCount), label: "RUNS" }, { value: int.format(r.activeDays), label: "ACTIVE DAYS" }]
+      : [{ value: int.format(r.activeDays), label: "ACTIVE DAYS" }],
+  };
+}

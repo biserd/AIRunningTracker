@@ -1,28 +1,13 @@
-# Year in Review story
+# Year in Review: story and posters
 
-Runners can see what they did this year, how they got there, and how it compares with their previous year. The recap remains private and free after sign-in; it has no upgrade prompt, payment step, or share/export path.
+Shipped scope: web, for any signed-in runner with saved runs, independent of Premium. No database or billing changes. An empty recap explains which data can appear; an unavailable recap can be retried.
 
-## Journey
+- Dashboard to first highlight: one click before and after. The old first frame was a totals grid; the new first frame immediately says what stood out and shows a supporting fact.
+- First frame to share: click Make a poster, optionally choose Stories, then share or download. There is no completion or checkout requirement. The existing six analytical views remain under Explore the numbers.
+- Story sections and factual wording derive from saved aggregates; a thin history skips unsupported beats. The recap marks partial years and uses comparable cutoffs for year-over-year distance.
+- The authenticated editorial endpoint uses GPT-6 Luna on the Responses API, with a small structured allowlist, 2.2-second timeout, and per-process caching and deduplication. The prompt is globally identical and carries no runner data. A local closing line is available immediately regardless of model access.
+- Social images compose exact display values over one static ImageGen asset, locally in the browser. No user image, route, name, location, activity title or heart rate goes to the model or onto the poster. No automatic share/upload.
+- Formats: Feed PNG 1080 × 1350 and Stories PNG 1080 × 1920. Web Share is used only for browsers supporting PNG attachment sharing; Download remains available.
+- Usage impact and time to first meaningful result have not been measured. Verify first frame and exports with the free local fixture; verify public asset plus 401 privacy boundary on the deployed release. Native iOS/iPadOS release is separate.
 
-- **First useful result:** From Dashboard on web or Progress on iPhone/iPad, opening the recap is still one action and one screen. The year and overview are preselected; no new input is required. The existing web banner sends signed-out runners to sign-in with the recap return path. The time to first result has not been measured with live accounts.
-- **Explore:** Advance one chapter at a time or jump using the chapter picker. The web also accepts touch swipe and keyboard arrow navigation; native uses system paging with explicit buttons as an alternative. No autoplay. Reduce Motion uses direct chapter changes on native and suppresses the transition on web.
-- **Recover:** Select the other year if no runs are available, or retry a failed network load. The web aborts the abandoned fetch when switching years. Native validates account/year before showing a response and allows pull to refresh.
-
-## Chapters
-
-1. Overview: total distance, moving time, runs, and active days.
-2. Momentum: monthly distance or runs, with exact values available separately.
-3. Rhythm: runs by weekday, active weeks, and consecutive active weeks.
-4. Long runs: longest and average distance, biggest week, and counts by distance band.
-5. Pace & climb: moving pace weighted by measured distance, total recorded ascent, and the measurement coverage of each.
-6. Year over year: same-period mileage, run counts, and cumulative monthly charts when prior runs are available.
-
-## Rules and checks
-
-The existing owner-scoped endpoint preserves its original fields and adds the optional story object. It reads a bounded two-year window for comparison, retains source deduplication, and sends only aggregates. Dates and Monday-based weeks use UTC. A current year compares to the same UTC month, day and time last year; Feb 29 maps to Feb 28 when the preceding year has no leap day. A missing measurement is not zero. Incomplete or disconnected history is not treated as a fitness change.
-
-Run the shared aggregation, feed, banner and billing regression tests with Node 22, and use the local-only `scripts/preview-year-in-review.ts` after a production build to exercise the web story with synthetic data. Native simulator tests cover free access, forward/backward chapter navigation, the terminal button state, regular appearance, and a dark accessibility-size layout. True VoiceOver and multitasking should also be checked on device before claiming full accessibility validation. No new analytics or production conversion claims are included.
-
-## Web production release (December 5, 2026)
-
-Application source `5e0485f`, production Worker `4cf36c8d-6287-41b7-849c-56fe1a4bd1eb`, container 99. The existing release refresh mechanism switches the running container to the new immutable image. Verified the six-chapter recap bundle and homepage link on production, that the signed-out endpoint returns HTTP 401, and that the released shoe finder still serves its example. The combined application build and 34 targeted tests passed. No database migrations, pricing changes, or native release.
+Artwork: `client/public/year-review-dusk-v1.jpg`. Generated with the built-in OpenAI ImageGen tool, then encoded to JPEG. Prompt: photorealistic editorial running campaign; anonymous runner from behind on a winding mountain road at dusk; low/right runner and burnt-orange sunset; dark charcoal upper negative space and foreground for later text; subtle film grain; no text, letters, routes, numbers, landmarks, logos, or watermark; safe for both feed and Stories framing.

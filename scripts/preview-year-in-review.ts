@@ -2,6 +2,7 @@
 import express from "express";
 import { readFileSync } from "node:fs";
 import { summarizeYear, yearInReviewPagePath, yearInReviewPath } from "../shared/yearInReview";
+import { yearReviewEditorialPath } from "../shared/yearReviewNarrative";
 
 const app = express();
 const now = new Date();
@@ -20,6 +21,11 @@ const template = readFileSync("dist/public/index.html", "utf8")
   .replace("<body>", '<body><div style="padding:6px 12px;background:#172536;color:white;text-align:center;font:600 13px system-ui">Interactive preview · sample data only</div><script>localStorage.setItem("auth_token","local-year-review-fixture")</script>');
 app.disable("x-powered-by");
 app.get("/api/auth/user", (_req, res) => res.json(sampleAccount));
+app.get(yearReviewEditorialPath, (req, res) => {
+  res.set("Cache-Control", "private, no-store");
+  if (req.get("authorization") !== "Bearer local-year-review-fixture") return res.sendStatus(401);
+  return res.json({ tone: "forward" });
+});
 app.get(yearInReviewPath, (req, res) => {
   res.set("Cache-Control", "private, no-store");
   if (req.get("authorization") !== "Bearer local-year-review-fixture") return res.sendStatus(401);
