@@ -12,6 +12,12 @@ const browser = await puppeteer.launch({ headless: true, executablePath: process
 try {
   for (const profile of [{ name: "desktop", width: 1366, height: 900 }, { name: "mobile", width: 390, height: 844 }]) {
     const page = await browser.newPage();
+    await page.evaluateOnNewDocument(`
+      const reportGpsUse = () => { window.__recapGpsRequested = true; };
+      Object.defineProperty(navigator, "geolocation", { value: {
+        getCurrentPosition: reportGpsUse, watchPosition: reportGpsUse, clearWatch() {}
+      } });
+    `);
     await page.setViewport({ width: profile.width, height: profile.height, hasTouch: profile.name === "mobile" });
     await page.emulateMediaFeatures([{ name:"prefers-reduced-motion", value:"reduce" },
       { name: "prefers-color-scheme", value: profile.name === "mobile" ? "dark" : "light" }]);
@@ -42,6 +48,16 @@ try {
     const preview = ".recap-poster-preview img";
     const readImgAlt = () => page.$eval(preview, el => (el as HTMLImageElement).alt);
     await page.waitForSelector(preview);
+    const originalPosterSrc = await page.$eval(preview, el => (el as HTMLImageElement).src);
+    await page.select(".recap-poster-controls select", "tokyo");
+    await page.waitForFunction((selector, original) => {
+      const current = document.querySelector(selector) as HTMLImageElement | null;
+      return Boolean(current?.naturalHeight && current.src !== original &&
+        getComputedStyle(document.querySelector(".recap-frame")!, "::before").backgroundImage.includes("year-review-tokyo-v1.jpg"));
+    }, {}, preview, originalPosterSrc);
+    await page.select(".recap-poster-controls select", city);
+    await page.waitForFunction((selector, path) => Boolean((document.querySelector(selector) as HTMLImageElement)?.naturalHeight &&
+      getComputedStyle(document.querySelector(".recap-frame")!, "::before").backgroundImage.includes(path)), {}, preview, imagePath);
     if (imported) {
       assert.doesNotMatch(await readImgAlt(), /Everest|self-reported/i);
       await page.click(".recap-climb-input summary");
@@ -92,6 +108,7 @@ try {
     await page.select("[aria-label='Year in Review chapters'] select", "5");
     await page.waitForSelector("[aria-label='Year over year comparison']");
     assert.deepEqual(errors, []);
+    assert.equal(await page.evaluate("Boolean(window.__recapGpsRequested)"), false);
     console.log(`${profile.name}: first result, quick poster access, both PNGs, focus return, keyboard, reduced motion, charts passed`);
     await page.close();
   }
