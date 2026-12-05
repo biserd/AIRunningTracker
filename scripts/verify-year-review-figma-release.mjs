@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+
+const origin = process.argv[2] ?? "https://aitracker.run";
+assert.ok(["https://aitracker.run", "https://aitracker-api-staging.biser-d.workers.dev"].includes(origin));
+const shard = process.argv[3];
+const isProduction = origin === "https://aitracker.run";
+const get = path => fetch(new URL(path, origin), {
+  cache: "no-store", signal: AbortSignal.timeout(40_000),
+  headers: origin.includes("staging") && /^[01]$/.test(shard ?? "") ? {cookie: `cf_migration_shard=${shard}`} : {},
+});
+const contents = async (path, expected = 200) => {
+  const response = await get(path);
+  const body = await response.text();
+  assert.equal(response.status, expected, `${path} status`);
+  return {response, body};
+};
+const landing = await contents("/running-year-in-review");
+assert.match(landing.body, /Your miles\./);
+assert.match(landing.body, /year-review-sample-feed-v2\.jpg/);
+assert.match(landing.body, /rel="canonical" href="https:\/\/aitracker\.run\/running-year-in-review"/);
+assert.match(landing.body, /\/auth\?redirect=%2Fyear-in-review/);
+const [page, home, sitemap, privateApi, artwork, sample, health, shoes] = await Promise.all([
+  contents("/year-in-review"), contents("/"), isProduction ? contents("/sitemap.xml") : null,
+  contents("/api/runs/year-in-review", 401),
+  get("/year-review-figma/poster-track.svg"), get("/year-review-sample-feed-v2.jpg"),
+  contents("/health"), contents("/tools/shoe-finder"),
+]);
+assert.match(page.response.headers.get("x-robots-tag") ?? "", /noindex/);
+assert.match(home.body, /href="\/running-year-in-review"/);
+if (sitemap) {
+  assert.match(sitemap.body, /<loc>https:\/\/aitracker\.run\/running-year-in-review<\/loc>/);
+  assert.doesNotMatch(sitemap.body, /<loc>https:\/\/aitracker\.run\/year-in-review<\/loc>/);
+}
+assert.doesNotMatch(privateApi.body, /distanceMeters|activeDays|startDate/);
+assert.equal(artwork.status, 200);
+assert.match(artwork.headers.get("content-type") ?? "", /image\/svg\+xml/);
+assert.match(await artwork.text(), /<svg\b/);
+assert.equal(sample.status, 200);
+assert.match(sample.headers.get("content-type") ?? "", /image\/jpeg/);
+assert.ok((await sample.arrayBuffer()).byteLength > 50_000);
+assert.match(shoes.body, /See an example shortlist/);
+const entry = page.body.match(/<script[^>]+src="(\/assets\/index-[\w-]+\.js)"/)?.[1];
+assert.ok(entry);
+const {body: bootstrap} = await contents(entry);
+const spa = bootstrap.match(/\bspa-entry-[\w-]+\.js/)?.[0];
+const tree = spa ? (await contents(`/assets/${spa}`)).body : bootstrap;
+const recap = tree.match(/\byear-in-review-[\w-]+\.js/)?.[0];
+assert.ok(recap);
+const {body: dashboard} = await contents(`/assets/${recap}`);
+assert.match(dashboard, /Your year, day by day/);
+assert.match(dashboard, /Longest weekly streak/);
+assert.match(dashboard, /Download share image/);
+assert.match(dashboard, /not a playable video/);
+console.log(JSON.stringify({origin, recap, landing:200, health:health.response.status,
+  guestApi:privateApi.response.status, banner:true, sitemap:Boolean(sitemap), artwork:true, shoeFinder:true}));
