@@ -35,7 +35,7 @@ export class RunAnalyticsProduction extends Container<ProductionEnv> {
         if(typeof runtime[name]==='string')this.envVars[name]=runtime[name];
         else delete this.envVars[name];
       }
-      const release = `year-in-review-december-2026-${signupReminders}-${runtime.GARMIN_SYNC_ENABLED==='true'}-${runtime.STRIPE_WEB_INTRO_MONTHLY_COUPON ?? ''}-${runtime.STRIPE_WEB_INTRO_ANNUAL_COUPON ?? ''}`;
+      const release = `year-in-review-six-chapters-2026-${signupReminders}-${runtime.GARMIN_SYNC_ENABLED==='true'}-${runtime.STRIPE_WEB_INTRO_MONTHLY_COUPON ?? ''}-${runtime.STRIPE_WEB_INTRO_ANNUAL_COUPON ?? ''}`;
       const runtimeVersionKey = 'refreshed-runtime-release';
       if (await this.ctx.storage.get(runtimeVersionKey) === release) return;
       // An image rollout can retain an already-running process and its old env.
