@@ -58,6 +58,10 @@
     var(--recap-art) 79% 91% / cover no-repeat, #221819;
 }
 .recap-frame-finish::before { background: linear-gradient(156deg, #16151b 31%, #592a20); }
+.recap-frame-effort::before {
+  background: linear-gradient(102deg, rgba(14, 13, 18, .97), rgba(14, 13, 18, .78) 60%, rgba(14, 13, 18, .62)),
+    var(--recap-art) 67% 76% / cover no-repeat, #221819;
+}
 .recap-story-progress { display: flex; gap: .35rem; margin-bottom: clamp(1.9rem, 6vw, 4.1rem); }
 .recap-story-progress span { height: 4px; flex: 1; border-radius: 6px; background: #938286; }
 .recap-story-progress span[data-past="true"] { background: #d58a6b; }
@@ -100,6 +104,18 @@
   border-radius: .7rem;
 }
 .recap-poster-preview img { width: 100%; height: auto; }
+.recap-frame .recap-kicker, .recap-frame .recap-frame-fact dt { color: var(--recap-accent, #ffc9a7); }
+.recap-frame .recap-frame-fact { border-color: var(--recap-accent, #ffbb8b); }
+.recap-scene-picker { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .45rem; font-size: .875rem; font-weight: 650; }
+.recap-scene-picker select { text-align: start; max-width: 100%; }
+.recap-climb-input > summary { min-height: 44px; padding-block: .4rem; cursor: pointer; font-size: .875rem; font-weight: 650; }
+.recap-climb-input input { width: 9rem; max-width: 100%; text-align: start; }
+.recap-climb-input p { margin-top: .35rem; }
+.recap-milestones { display: grid; gap: .65rem; width: 100%; grid-template-columns: repeat(auto-fit,minmax(min(100%, 12rem),1fr)); }
+.recap-milestones > div { padding: .75rem; border-radius: .65rem; background: rgba(12, 11, 15, .8); border: 1px solid rgba(242, 227, 231, .25); }
+.recap-milestones dt { color: var(--recap-accent, #ffc9a7); font-size: .82rem; font-weight: 650; }
+.recap-milestones dd { margin-top: .2rem; font-size: clamp(1.25rem,3vw,2rem); font-weight: 850; }
+.recap-milestones small { display: block; color: #ffefe8; font-size: .76rem; font-weight: 500; line-height: 1.5; }
 @media (min-width: 45rem) {
   .recap-poster-area { grid-template-columns: minmax(0, 1fr) minmax(14rem, .85fr); }
 }

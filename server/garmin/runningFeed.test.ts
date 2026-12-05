@@ -10,6 +10,7 @@ import {RunningFeed,registerRunningFeed,runningOverview} from './runningFeed';
 import {garminFeedRun,mergeRunningFeed,type FeedRun} from '../../shared/runningFeed';
 import type {GarminRun} from '../../shared/garmin';
 import {FREE_ACTIVITY_LIMIT} from '../../shared/entitlements';
+import {summarizeYear} from '../../shared/yearInReview';
 const g=(id='g1',overrides:Partial<GarminRun>={}):GarminRun=>({id,name:'Garmin morning run',type:'RUNNING',startDate:'2026-11-07T12:00:00.000Z',offsetSeconds:-18000,distance:5000,duration:1800,averageSpeed:5000/1800,averageHeartRate:145,maxHeartRate:165,cadence:170,elevationGain:null,calories:350,device:'Garmin',manual:false,...overrides});
 const s=(id='s1',overrides:Partial<FeedRun>={}):FeedRun=>({...garminFeedRun(g()),id,source:'strava',sources:['strava'],name:'Strava run',stravaRecordId:1,garminActivityId:null,detailUrl:'/activity/1',deleteUrl:'/api/activities/1',grade:'B',...overrides});
 test('one run on both services counts once, retains the Strava link and both source IDs without modifying either input',()=>{
@@ -37,9 +38,9 @@ function fixture(){
   const sqlite=new DatabaseSync(':memory:');sqlite.exec(`PRAGMA foreign_keys=ON;CREATE TABLE users(id INTEGER PRIMARY KEY,unit_preference TEXT,subscription_plan TEXT,subscription_status TEXT,strava_connected INTEGER);
     INSERT INTO users VALUES(1,'km','premium','active',1),(2,'miles','free','active',0);
     CREATE TABLE activities(id INTEGER PRIMARY KEY,user_id INTEGER,name TEXT,start_date TEXT,type TEXT,distance REAL,moving_time INTEGER,elapsed_time INTEGER,average_speed REAL,average_heartrate REAL,total_elevation_gain REAL,cached_grade TEXT,locked_for_free INTEGER);
-    CREATE TABLE garmin_connections(user_id INTEGER PRIMARY KEY,status TEXT);
+    CREATE TABLE garmin_connections(user_id INTEGER PRIMARY KEY,status TEXT,permissions TEXT);
     CREATE TABLE garmin_activity_summaries(user_id INTEGER,activity_id TEXT,start_date TEXT,summary TEXT,PRIMARY KEY(user_id,activity_id));
-    INSERT INTO garmin_connections VALUES(1,'connected'),(2,'connected');`);
+    INSERT INTO garmin_connections VALUES(1,'connected','["ACTIVITY_EXPORT"]'),(2,'connected','[]');`);
   sqlite.exec(readFileSync('apps/d1-migration/migrations/0039_garmin_run_display.sql','utf8'));
   sqlite.exec(readFileSync('apps/d1-migration/migrations/0042_account_first_ios.sql','utf8'));
   sqlite.exec(readFileSync('apps/d1-migration/migrations/0043_phone_run_details.sql','utf8'));
@@ -48,6 +49,23 @@ function fixture(){
   const addS=(owner:number,id:number,run=g(),locked=0)=>sqlite.prepare('INSERT INTO activities VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id,owner,run.name,run.startDate,'Run',run.distance,run.duration,run.duration,run.averageSpeed,run.averageHeartRate,run.elevationGain,'A',locked);
   return {sqlite,db,addG,addS,feed:new RunningFeed(db)};
 }
+test('steps and energy use authorized run summaries only, without other users or matched provider duplicates',async()=>{
+  const f=fixture();try{
+    const date=new Date('2026-11-08T12:00:00Z');
+    f.addG(1,g('both'));f.addS(1,1);
+    f.addG(1,g('only',{startDate:'2026-11-06T12:00:00Z',elevationGain:8_849}));
+    f.addG(2,g('no-grant'));
+    const a=summarizeYear((await f.feed.read(1,2026)).all,2026,'km',date);
+    assert.equal(a.runCount,2);
+    assert.equal(a.story?.milestones?.ownClimb,null);
+    assert.deepEqual(a.story?.milestones?.steps,{total:5100,recordedRuns:0,estimatedRuns:1});
+    assert.deepEqual(a.story?.milestones?.energy,{kilocalories:350,runCount:1});
+    const denied=summarizeYear((await f.feed.read(2,2026)).all,2026,'km',date);
+    assert.equal(denied.story?.milestones?.steps,null);
+    assert.equal(denied.story?.milestones?.energy,null);
+    assert.equal((await f.feed.read(1)).all.find(r=>r.garminActivityId==='only')?.reviewEffort,undefined);
+  }finally{f.sqlite.close();}
+});
 test('owner-scoped storage supports Garmin-only users, caps Strava before filters, and does not expose locked Strava analysis',async()=>{
   const f=fixture();try{
     f.addG(1,g());f.addS(1,1);f.addG(2,g('own'));f.addS(1,2,g('secret',{startDate:'2026-11-07T15:00:00Z'}));

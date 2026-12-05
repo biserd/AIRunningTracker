@@ -6,6 +6,7 @@ import puppeteer from "puppeteer";
 const origin = process.env.YEAR_REVIEW_PREVIEW_ORIGIN ?? "http://127.0.0.1:4192";
 if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) throw new Error("Use the local, synthetic preview server.");
 const output = process.env.YEAR_REVIEW_VISUAL_OUTPUT;
+const imported = process.env.YEAR_REVIEW_VERIFY_IMPORTED === "true";
 if (output) await mkdir(output, { recursive: true });
 const browser = await puppeteer.launch({ headless: true, executablePath: process.env.YEAR_REVIEW_CHROME });
 try {
@@ -16,6 +17,7 @@ try {
       { name: "prefers-color-scheme", value: profile.name === "mobile" ? "dark" : "light" }]);
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(String(error)));
+    const city = profile.name === "mobile" ? "london" : "nyc", cityFile = city === "nyc" ? "new-york" : city;
     const edit = page.waitForResponse(res => res.url().endsWith("/api/runs/year-review-editorial"));
     await page.goto(`${origin}/year-in-review`, { waitUntil: "domcontentloaded" });
     assert.equal((await edit).status(), 200);
@@ -32,9 +34,20 @@ try {
         return Promise.resolve();
       } });
     `);
+    await page.select(".recap-story-meta select", city);
+    const imagePath = `/year-review-${cityFile}-v1.jpg`;
+    await page.waitForFunction((imagePath) => getComputedStyle(document.querySelector(".recap-frame")!, "::before").backgroundImage.includes(imagePath), {}, imagePath);
     if (output) await page.screenshot({ path: join(output, `${profile.name}-story.png`), fullPage: true });
-    await page.click(".recap-story-meta button");
+    await page.click(".recap-story-meta > button");
     const preview = ".recap-poster-preview img";
+    const readImgAlt = () => page.$eval(preview, el => (el as HTMLImageElement).alt);
+    await page.waitForSelector(preview);
+    if (imported) {
+      assert.doesNotMatch(await readImgAlt(), /Everest|self-reported/i);
+      await page.click(".recap-climb-input summary");
+      await page.type(".recap-climb-input input", "87095");
+      await page.waitForFunction((s) => document.querySelector(s)?.getAttribute("alt")?.includes("3× Everest self-reported"), {}, preview);
+    }
     for (const [format, width, height] of [["Feed", 1080, 1350], ["Stories", 1080, 1920]] as const) {
       if (format === "Stories") await page.click(".recap-formats button:nth-child(2)");
       await page.waitForFunction((selector, h) => (document.querySelector(selector) as HTMLImageElement)?.naturalHeight === h, {}, preview, height);
@@ -48,6 +61,8 @@ try {
         return [view.getUint32(0), view.getUint32(16), view.getUint32(20)];
       }, link.url);
       assert.deepEqual(png, [0x89504e47, width, height]);
+      assert.match(await readImgAlt(), /Everest/);
+      assert.doesNotMatch(await readImgAlt(), /calories|kcal|steps|New York|London/i);
       if (output) {
         const bytes = await page.evaluate(async url => Array.from(new Uint8Array(await (await fetch(url)).arrayBuffer())), link.url);
         await writeFile(join(output, `${profile.name}-${format.toLowerCase()}.png`), Uint8Array.from(bytes));
@@ -63,6 +78,12 @@ try {
     await page.waitForSelector('[data-testid="recap-story-momentum"]');
     await page.keyboard.press("ArrowRight");
     await page.waitForSelector('[data-testid="recap-story-moment"]');
+    await page.keyboard.press("ArrowRight");
+    const effort = await page.waitForSelector('[data-testid="recap-story-effort"]');
+    const text = await effort!.evaluate(node => node.textContent ?? "");
+    assert.match(text, /Everest/);
+    if (imported) assert.doesNotMatch(text, /running steps|active calories/i);
+    else assert.match(text, /Running steps.*Recorded active calories/);
     await page.keyboard.press("ArrowRight");
     const finish = await page.waitForSelector('[data-testid="recap-story-finish"]');
     assert.match(await finish!.evaluate(node => node.textContent ?? ""), /want to head out again/);

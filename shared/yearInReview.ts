@@ -36,12 +36,20 @@ export interface YearReviewStory {
   paceRunCount: number;
   elevationGainMeters: number | null;
   elevationRunCount: number;
+  milestones?: {
+    steps: { total: number; recordedRuns: number; estimatedRuns: number } | null;
+    energy: { kilocalories: number; runCount: number } | null;
+    ownClimb: { meters: number; runCount: number } | null;
+  };
   previous: { year: number; asOfDate: string; runCount: number; activeDays: number; distanceMeters: number;
     months: YearInReview["months"] } | null;
 }
 
-type ReviewRun = Pick<FeedRun, "startDate" | "distance" | "movingTime"> & Partial<Pick<FeedRun, "totalElevationGain">>;
+type ReviewRun = Pick<FeedRun, "startDate" | "distance" | "movingTime"> &
+  Partial<Pick<FeedRun, "totalElevationGain" | "reviewEffort" | "source" | "sources">>;
 const dayMs = 86_400_000, weekMs = 7 * dayMs;
+const inRange = (value: unknown, min: number, max: number): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
 
 /** Owner-only statistics. Never include routes, dates of individual runs, identifiers, or titles. */
 export function summarizeYear(
@@ -74,6 +82,7 @@ function summarizeReviewPeriod(rows: readonly ReviewRun[], year: number, units: 
   let runCount = 0, distanceMeters = 0, movingSeconds = 0, longestRunMeters = 0;
   let distanceRuns = 0, paceRunCount = 0, pacedMeters = 0, pacedSeconds = 0;
   let elevationRunCount = 0, elevationGainMeters = 0;
+  let ownClimbRuns = 0, ownClimbMeters = 0, steps = 0, recordedSteps = 0, estimatedSteps = 0, calories = 0, calorieRuns = 0;
   for (const row of rows) {
     const time = Date.parse(row.startDate);
     if (!Number.isFinite(time) || time < start || time >= end || time > now.getTime()) continue;
@@ -103,6 +112,26 @@ function summarizeReviewPeriod(rows: readonly ReviewRun[], year: number, units: 
     if (typeof row.totalElevationGain === "number" && Number.isFinite(row.totalElevationGain) && row.totalElevationGain >= 0) {
       elevationRunCount++;
       elevationGainMeters += row.totalElevationGain;
+      if (row.source === "phone" && row.sources?.length === 1 && row.sources[0] === "phone" && inRange(row.totalElevationGain, 0, 100_000)) {
+        ownClimbRuns++;
+        ownClimbMeters += row.totalElevationGain;
+      }
+    }
+    // Only first-party recordings and permitted Garmin-only workout summaries have effort metrics.
+    const effort = row.reviewEffort;
+    if (effort && (row.source === "phone" || row.source === "garmin") &&
+      row.sources?.length === 1 && row.sources[0] === row.source) {
+      if (inRange(effort.steps, 1, 500_000) && Number.isInteger(effort.steps)) {
+        steps += effort.steps;
+        recordedSteps++;
+      } else if (inRange(effort.cadenceSpm, 40, 300) && seconds > 0) {
+        steps += effort.cadenceSpm * seconds / 60;
+        estimatedSteps++;
+      }
+      if (inRange(effort.activeKilocalories, 1, 200_000)) {
+        calories += effort.activeKilocalories;
+        calorieRuns++;
+      }
     }
   }
   const biggest = months.reduce((best, month) => month.distanceMeters > best.distanceMeters ? month : best);
@@ -122,6 +151,11 @@ function summarizeReviewPeriod(rows: readonly ReviewRun[], year: number, units: 
     story: { weekdays, activeWeeks: weeks.size, longestWeekStreak, biggestWeekMeters,
       averageRunMeters: distanceRuns ? distanceMeters / distanceRuns : null,
       distanceBands, paceSecondsPerKm: pacedMeters ? pacedSeconds * 1000 / pacedMeters : null,
-      paceRunCount, elevationGainMeters: elevationRunCount ? elevationGainMeters : null, elevationRunCount, previous: null },
+      paceRunCount, elevationGainMeters: elevationRunCount ? elevationGainMeters : null, elevationRunCount, previous: null,
+      milestones: {
+        steps: recordedSteps || estimatedSteps ? { total: Math.round(steps), recordedRuns: recordedSteps, estimatedRuns: estimatedSteps } : null,
+        energy: calorieRuns ? { kilocalories: Math.round(calories), runCount: calorieRuns } : null,
+        ownClimb: ownClimbRuns ? { meters: ownClimbMeters, runCount: ownClimbRuns } : null,
+      } },
   };
 }

@@ -2,19 +2,23 @@
 import express from "express";
 import { readFileSync } from "node:fs";
 import { summarizeYear, yearInReviewPagePath, yearInReviewPath } from "../shared/yearInReview";
+import type { RunSource } from "../shared/runningFeed";
 import { yearReviewEditorialPath } from "../shared/yearReviewNarrative";
 
 const app = express();
 const now = new Date();
 const year = now.getUTCFullYear();
+const mode = process.env.YEAR_REVIEW_FIXTURE ?? "populated";
 const sampleAccount = { id: 1, firstName: "Sample runner", subscriptionPlan: "free", subscriptionStatus: "inactive", unitPreference: "miles" };
 const rows = [year - 1, year].flatMap((value, era) =>
   Array.from({ length: 12 }, (_, month) => Array.from({ length: 4 + (month * 3 + era) % 9 }, (_, index) => {
     const distance = index === 6 && month % 3 === 0 ? 22_000 : 3_200 + ((index + month * 2 + era * 7) % 9) * 1_100;
+    const source: RunSource = mode !== "imported" && index % 3 !== 0 ? "phone" : "strava";
     return { startDate: new Date(Date.UTC(value, month, index * 2 + 1, 11)).toISOString(),
-      distance, movingTime: distance * (0.31 + (index % 5) / 80), totalElevationGain: index % 4 === 0 ? null : 30 + index * 21 };
+      source, sources: [source], distance, movingTime: distance * (0.31 + (index % 5) / 80),
+      totalElevationGain: index % 4 === 0 ? null : 70 + index * 75,
+      reviewEffort: source === "phone" ? { steps: index % 2 === 0 ? Math.round(distance) : undefined, cadenceSpm: 173, activeKilocalories: distance * .072 } : undefined };
   })).flat());
-const mode = process.env.YEAR_REVIEW_FIXTURE ?? "populated";
 const port = Number(process.env.YEAR_REVIEW_PREVIEW_PORT) || 4192;
 const template = readFileSync("dist/public/index.html", "utf8")
   .replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gi, (markup, body: string) => body.includes("ra_ga_pending_v1") ? "" : markup)

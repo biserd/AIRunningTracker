@@ -33,17 +33,31 @@ export class RunningFeed {
         WHERE user_id=? AND type IN ('Run','TrailRun','VirtualRun') AND (?=0 OR coalesce(locked_for_free,0)=0)${within} ORDER BY start_date DESC,id DESC LIMIT 1000 OFFSET ?`).bind(userId,cap===null?0:1,...window,offset).all<StravaRow>();
       strava.push(...rows.results.map(stravaRun));if(rows.results.length<1000)break;
     }
-    const connection=await this.db.prepare('SELECT status FROM garmin_connections WHERE user_id=?').bind(userId).first<{status:string}>();
+    const connection=await this.db.prepare('SELECT status,permissions FROM garmin_connections WHERE user_id=?').bind(userId).first<{status:string;permissions:string}>();
+    // Only currently authorized workout summaries. No Garmin Health steps or energy.
+    const allowGarminEffort=recapYear!==undefined&&connection?.status==='connected'&&
+      (()=>{try{const p:unknown=JSON.parse(connection.permissions);return Array.isArray(p)&&p.includes('ACTIVITY_EXPORT');}catch{return false;}})();
     const garmin:FeedRun[]=[];
     if(connection&&!['not_connected','disconnect_pending'].includes(connection.status)){
       for(let offset=0;;offset+=1000){
         const rows=await this.db.prepare(`SELECT summary FROM garmin_activity_summaries WHERE user_id=?${within} ORDER BY start_date DESC,activity_id DESC LIMIT 1000 OFFSET ?`).bind(userId,...window,offset).all<{summary:string}>();
-        garmin.push(...rows.results.map(row=>garminFeedRun(JSON.parse(row.summary) as GarminRun)));if(rows.results.length<1000)break;
+        garmin.push(...rows.results.map(row=>{
+          const summary=JSON.parse(row.summary) as GarminRun, run=garminFeedRun(summary);
+          // Keep the source's own duration alongside cadence after deduplication.
+          if(allowGarminEffort)run.reviewEffort={cadenceSpm:summary.cadence??undefined,activeKilocalories:summary.calories??undefined};
+          return run;
+        }));if(rows.results.length<1000)break;
       }
     }
     const phone:FeedRun[]=[];
     for(let offset=0;;offset+=1000){
-      const columns = window.length ? "id,'' AS name,start_date,distance,moving_time,elapsed_time" : "*";
+      const columns = window.length ? `id,'' AS name,start_date,distance,moving_time,elapsed_time,
+        CASE WHEN json_valid(metadata) THEN json_object(
+          'totalElevationGain',json_extract(metadata,'$.totalElevationGain'),
+          'stepCount',json_extract(metadata,'$.stepCount'),
+          'averageCadenceSpm',json_extract(metadata,'$.averageCadenceSpm'),
+          'activeKilocalories',json_extract(metadata,'$.activeKilocalories'))
+          ELSE '{}' END AS metadata` : "*";
       const rows=await this.db.prepare(`SELECT ${columns} FROM phone_runs WHERE user_id=?${within} ORDER BY start_date DESC,id DESC LIMIT 1000 OFFSET ?`).bind(userId,...window,offset).all<PhoneRunRow>();
       phone.push(...rows.results.map(phoneFeedRun));if(rows.results.length<1000)break;
     }

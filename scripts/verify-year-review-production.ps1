@@ -24,6 +24,10 @@ $js = Get-ReleaseText "/assets/$recap"
 $private = Get-ReleasePath "/api/runs/year-in-review" $true
 $editorial = Get-ReleasePath "/api/runs/year-review-editorial" $true
 $art = Get-ReleasePath "/year-review-dusk-v1.jpg" $true
+$cities = @("new-york","london","san-francisco","tokyo") | ForEach-Object {
+  $cityAsset = Get-ReleasePath "/year-review-$_-v1.jpg" $true
+  $cityAsset.StatusCode -eq 200 -and $cityAsset.Headers['Content-Type'] -match 'image/jpeg' -and $cityAsset.RawContentLength -gt 70000
+}
 $finder = Get-ReleasePath "/tools/shoe-finder" $true
 $landing = Get-ReleasePath "/" $true
 $result = [pscustomobject]@{
@@ -33,10 +37,11 @@ $result = [pscustomobject]@{
   PrivateApiSignedOut = $private.StatusCode
   EditorialSignedOut = $editorial.StatusCode
   Artwork = ($art.StatusCode -eq 200 -and $art.Headers['Content-Type'] -match 'image/jpeg' -and $art.RawContentLength -gt 100000)
+  CityArtwork = ($cities.Count -eq 4 -and $cities -notcontains $false -and $js.Contains("Artwork city") -and $js.Contains("Everest") -and $js.Contains("self-reported"))
   NoIndex = $page.Headers['X-Robots-Tag']
   ShoeFinderPreserved = ($finder.StatusCode -eq 200 -and $finder.Content.Contains('See an example shortlist'))
   HomepageRecapLink = ($landing.StatusCode -eq 200 -and $landing.Content.Contains('/year-in-review'))
 }
 $result | ConvertTo-Json -Compress
-if (!$result.StoryAndPoster -or $result.PrivateApiSignedOut -ne 401 -or $result.EditorialSignedOut -ne 401 -or !$result.Artwork -or !$result.ShoeFinderPreserved -or !$result.HomepageRecapLink) { exit 2 }
+if (!$result.StoryAndPoster -or $result.PrivateApiSignedOut -ne 401 -or $result.EditorialSignedOut -ne 401 -or !$result.Artwork -or !$result.CityArtwork -or !$result.ShoeFinderPreserved -or !$result.HomepageRecapLink) { exit 2 }
 exit 0

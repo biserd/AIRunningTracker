@@ -1,11 +1,32 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { summarizeYear } from "./yearInReview";
-import { buildReviewNarrative, posterFormats, recapDistance, reviewPosterData } from "./yearReviewNarrative";
+import { buildReviewNarrative, climbMilestone, everestHeightMeters, isReviewCityScene, posterFormats, recapDistance, reviewCityScenes, reviewPosterData } from "./yearReviewNarrative";
 
 const now = new Date("2026-12-05T12:00:00Z");
 const run = (day: string, distance: number) => ({ startDate: day + "T08:00:00Z", distance, movingTime: 3_600,
   name: "Do not share this race", startLatitude: 40.8, averageHeartrate: 151 });
+test("climb story covers private totals, but poster uses only eligible elevation or a labeled manual total",()=>{
+  const own = {...run("2026-01-01",5000),source:"phone",sources:["phone"],totalElevationGain:everestHeightMeters,
+    reviewEffort:{steps:6000,cadenceSpm:190,activeKilocalories:400}} as const;
+  const external = {...run("2026-01-02",5000),source:"strava",sources:["strava"],totalElevationGain:2*everestHeightMeters,
+    reviewEffort:{steps:1,activeKilocalories:40_000}} as const;
+  const summary=summarizeYear([{...own,sources:["phone"]},{...external,sources:["strava"]}],2026,"km",now);
+  const scene=buildReviewNarrative(summary).find(frame=>frame.id==="effort");
+  assert.equal(scene?.milestones?.[0].value,"3× Everest");
+  assert.match(scene?.milestones?.[0].detail ?? "",/26,547 m/);
+  assert.equal(scene?.milestones?.[1].value,"6,000");
+  assert.match(scene?.milestones?.[2].detail ?? "",/1 of 2 runs/);
+  assert.equal(reviewPosterData(summary).climb?.value,"≈ 1× Everest");
+  assert.doesNotMatch(JSON.stringify(reviewPosterData(summary)),/calories|steps|40,000|3×/i);
+  const importedOnly=summarizeYear([{...external,sources:["strava"]}],2026,"km",now);
+  assert.equal(reviewPosterData(importedOnly).climb,null);
+  assert.equal(reviewPosterData(importedOnly,3*everestHeightMeters).climb?.label,"SELF-REPORTED CLIMB");
+  assert.equal(climbMilestone(270,"miles")?.everests,null);
+  assert.equal(isReviewCityScene("nyc"),true);
+  assert.equal(isReviewCityScene("__proto__"),false);
+  assert.equal(new Set(Object.values(reviewCityScenes).map(item=>item.artwork)).size,5);
+});
 test("no completed story for an empty log; a single run still feels meaningful", () => {
   assert.deepEqual(buildReviewNarrative(summarizeYear([], 2026, "miles", now)), []);
   const one = summarizeYear([run("2026-11-20", 5_000)], 2026, "miles", now);

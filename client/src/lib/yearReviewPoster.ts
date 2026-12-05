@@ -1,19 +1,26 @@
-import { posterFormats, reviewPosterArtwork, reviewPosterData, type PosterFormat } from "@shared/yearReviewNarrative";
+import { posterFormats, reviewCityScenes, reviewPosterData, type PosterFormat, type ReviewCityScene } from "@shared/yearReviewNarrative";
 import type { YearInReview } from "@shared/yearInReview";
 
-let art: Promise<HTMLImageElement | null> | undefined;
-function getArtwork() {
-  return art ??= new Promise<HTMLImageElement | null>(resolve => {
+const artwork = new Map<string, Promise<HTMLImageElement | null>>();
+function getArtwork(path: string) {
+  const cached = artwork.get(path);
+  if (cached) return cached;
+  const pending = new Promise<HTMLImageElement | null>(resolve => {
     const image = new Image();
     image.onload = () => resolve(image);
-    image.onerror = () => { art = undefined; resolve(null); };
-    image.src = reviewPosterArtwork;
+    image.onerror = () => { artwork.delete(path); resolve(null); };
+    image.src = path;
   });
+  artwork.set(path, pending);
+  return pending;
 }
 
-export async function renderYearReviewPoster(recap: YearInReview, format: PosterFormat): Promise<Blob> {
+export async function renderYearReviewPoster(recap: YearInReview, format: PosterFormat, scene: ReviewCityScene, enteredClimbMeters?: number): Promise<Blob> {
   const { width, height } = posterFormats[format], stories = format === "stories";
-  const image = await getArtwork(), data = reviewPosterData(recap);
+  const theme = reviewCityScenes[scene];
+  const image = await getArtwork(theme.artwork);
+  if (!image) throw new Error("Poster artwork unavailable");
+  const data = reviewPosterData(recap, enteredClimbMeters);
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -24,7 +31,7 @@ export async function renderYearReviewPoster(recap: YearInReview, format: Poster
   if (image) {
     const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
     const scaledW = image.naturalWidth * scale, scaledH = image.naturalHeight * scale;
-    ctx.drawImage(image, (width - scaledW) * .87, (height - scaledH) * .5, scaledW, scaledH);
+    ctx.drawImage(image, (width - scaledW) * theme.crop, (height - scaledH) * .5, scaledW, scaledH);
   }
   const scrim = ctx.createLinearGradient(0, 0, 0, height);
   scrim.addColorStop(0, "rgba(7, 7, 10, .60)");
@@ -44,7 +51,7 @@ export async function renderYearReviewPoster(recap: YearInReview, format: Poster
     ctx.fillStyle = color;
     ctx.fillText(value, x, y);
   };
-  const white = "#fff8ef", orange = "#ffc397", muted = "#f8e7df";
+  const white = "#fff8ef", orange = theme.accent, muted = "#f8e7df";
   const top = stories ? 284 : 140;
   line("RUN ANALYTICS / YEAR IN REVIEW", margin, top, 30, 750, orange);
   line(data.period, margin, top + 52, 28, 650, muted);
@@ -65,11 +72,13 @@ export async function renderYearReviewPoster(recap: YearInReview, format: Poster
   const bottom = stories ? 1440 : 1000;
   line(data.primary.label, margin, bottom, 29, 780, orange);
   line(data.primary.value, margin, bottom + 123, 122, 900, white);
-  const statsWidth = widthInside / Math.max(2, data.stats.length);
-  data.stats.forEach((item, i) => {
+  const stats = data.climb ? [...data.stats, data.climb] : data.stats;
+  const statsWidth = widthInside / Math.max(2, stats.length);
+  stats.forEach((item, i) => {
     const x = margin + i * statsWidth;
     line(item.value, x, bottom + 208, 62, 850, white, statsWidth - 20);
-    line(item.label, x, bottom + 247, 25, 750, muted, statsWidth - 20);
+    const caption = data.climb === item && data.climb.detail ? `${data.climb.detail} · ${item.label}` : item.label;
+    line(caption, x, bottom + 247, data.climb === item ? 23 : 25, 750, muted, statsWidth - 14);
   });
   line("AITRACKER.RUN", margin, bottom + 299, 23, 700, orange);
   return new Promise((resolve, reject) => {

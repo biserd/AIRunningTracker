@@ -13,15 +13,16 @@ const closingLines: Record<EditorialTone, string> = {
 };
 
 export type ReviewScene = {
-  id: "open" | "momentum" | "moment" | "finish";
+  id: "open" | "momentum" | "moment" | "effort" | "finish";
   label: string;
   title: string;
   body: string;
   fact?: { label: string; value: string };
   trail?: number[];
+  milestones?: { label: string; value: string; detail: string }[];
 };
 
-const int = new Intl.NumberFormat("en-US");
+const int = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const decimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 const precise = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const month = new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" });
@@ -29,6 +30,14 @@ const date = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", 
 const plural = (n: number, word: string) => int.format(n) + " " + word + (n === 1 ? "" : "s");
 const dayName = (n: number) => month.format(Date.UTC(2024, n - 1, 1));
 const asOf = (r: YearInReview) => date.format(Date.parse(r.asOfDate));
+// Nepal Survey Department's official summit height. Compare vertical gain with
+// height above sea level, not with distance on a summit route.
+export const everestHeightMeters = 8_848.86;
+export function climbMilestone(meters: number, units: YearInReview["unitPreference"]) {
+  if (!Number.isFinite(meters) || meters <= 0) return null;
+  const climb = `${int.format(meters * (units === "miles" ? 3.28084 : 1))} ${units === "miles" ? "ft" : "m"}`;
+  return { climb, everests: meters >= everestHeightMeters / 4 ? `${decimal.format(meters / everestHeightMeters)}× Everest` : null };
+}
 
 export function recapDistance(meters: number, r: YearInReview): string {
   const miles = r.unitPreference === "miles", value = meters / (miles ? 1609.344 : 1000);
@@ -77,6 +86,24 @@ export function buildReviewNarrative(r: YearInReview, tone: EditorialTone = "ref
       fact: { label: "Longest recorded run", value: recapDistance(r.longestRunMeters, r) },
     });
   }
+  const climb = climbMilestone(s?.elevationGainMeters ?? 0, r.unitPreference), step = s?.milestones?.steps, energy = s?.milestones?.energy;
+  const milestones: NonNullable<ReviewScene["milestones"]> = [];
+  if (climb) milestones.push({ label: "Recorded elevation gain", value: climb.everests || climb.climb,
+    detail: `${climb.everests ? `${climb.climb} of ascent · Approximate height equivalent · ` : ""}${s!.elevationRunCount} of ${plural(r.runCount, "run")}` });
+  if (step) {
+    const stepRuns = step.recordedRuns + step.estimatedRuns;
+    milestones.push({ label: step.estimatedRuns > 0 ? "Running steps · includes estimates" : "Recorded running steps",
+      value: `${step.estimatedRuns > 0 ? "≈" : ""}${int.format(step.total)}`,
+      detail: `${stepRuns} of ${plural(r.runCount, "run")}${step.estimatedRuns > 0 ? " · Cadence × duration where steps weren’t recorded" : ""}` });
+  }
+  if (energy) milestones.push({ label: "Recorded active calories", value: `${int.format(energy.kilocalories)} kcal`,
+    detail: `${energy.runCount} of ${plural(r.runCount, "run")} · Device-reported` });
+  if (milestones.length > 0) scenes.push({
+    id: "effort", label: "What it took",
+    title: climb?.everests ? "The climb adds up." : "The effort adds up.",
+    body: "This is what your devices captured on the runs with enough data.",
+    milestones,
+  });
   scenes.push({
     id: "finish", label: "The closing frame", title: r.inProgress ? "The year isn’t over." : "That was your year on the run.",
     body: closingLines[tone],
@@ -87,6 +114,15 @@ export function buildReviewNarrative(r: YearInReview, tone: EditorialTone = "ref
 }
 
 export const reviewPosterArtwork = "/year-review-dusk-v1.jpg";
+export const reviewCityScenes = {
+  default: { label: "Mountain sunset", artwork: reviewPosterArtwork, crop: .87, accent: "#ffc397" },
+  nyc: { label: "New York", artwork: "/year-review-new-york-v1.jpg", crop: .65, accent: "#ffcc9e" },
+  london: { label: "London", artwork: "/year-review-london-v1.jpg", crop: .65, accent: "#fbd68e" },
+  sf: { label: "San Francisco", artwork: "/year-review-san-francisco-v1.jpg", crop: .6, accent: "#a6ebdc" },
+  tokyo: { label: "Tokyo", artwork: "/year-review-tokyo-v1.jpg", crop: .6, accent: "#ffd0e7" },
+} as const;
+export type ReviewCityScene = keyof typeof reviewCityScenes;
+export const isReviewCityScene = (s: string): s is ReviewCityScene => Object.hasOwn(reviewCityScenes, s);
 export const posterFormats = {
   feed: { label: "Feed", width: 1080, height: 1350 },
   stories: { label: "Stories", width: 1080, height: 1920 },
@@ -94,8 +130,12 @@ export const posterFormats = {
 export type PosterFormat = keyof typeof posterFormats;
 
 /** Explicit allowlist. No names, routes, individual runs, heart rate or user identifiers. */
-export function reviewPosterData(r: YearInReview) {
+export function reviewPosterData(r: YearInReview, enteredClimbMeters?: number) {
   const headline = buildReviewNarrative(r)[0]?.title ?? "My year on the run.";
+  const recordedClimb = r.story?.milestones?.ownClimb;
+  const entered = typeof enteredClimbMeters === "number" && enteredClimbMeters > 0 && enteredClimbMeters <= 5_000_000
+    ? enteredClimbMeters : undefined;
+  const climb = climbMilestone(entered ?? recordedClimb?.meters ?? 0, r.unitPreference);
   return {
     headline: headline.replace(/^You kept/, "I kept").replace(/^You went/, "I went").replace(/Yours\.$/, "Mine."),
     period: r.inProgress ? `${r.year} SO FAR / THROUGH ${asOf(r).toUpperCase()} UTC` : String(r.year),
@@ -104,5 +144,7 @@ export function reviewPosterData(r: YearInReview) {
     stats: r.distanceMeters > 0
       ? [{ value: int.format(r.runCount), label: "RUNS" }, { value: int.format(r.activeDays), label: "ACTIVE DAYS" }]
       : [{ value: int.format(r.activeDays), label: "ACTIVE DAYS" }],
+    climb: climb ? { value: climb.everests ? `≈ ${climb.everests}` : climb.climb, detail: climb.everests ? climb.climb : undefined,
+      label: entered ? "SELF-REPORTED CLIMB" : "RUNANALYTICS RECORDED CLIMB" } : null,
   };
 }

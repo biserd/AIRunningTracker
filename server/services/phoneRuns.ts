@@ -11,13 +11,20 @@ export const phoneRunInput=z.object({
   movingTime:z.number().int().min(1).max(7*86400),
   effort:z.number().int().min(1).max(10).optional(),notes:z.string().max(2000).optional(),
   averageHeartrate:z.number().int().min(25).max(250).optional(),splits:z.array(split).max(1000).optional(),laps:z.array(split).max(1000).optional(),
+  totalElevationGain:z.number().finite().min(0).max(100_000).optional(),
+  stepCount:z.number().int().min(1).max(500_000).optional(),
+  averageCadenceSpm:z.number().finite().min(40).max(300).optional(),
+  activeKilocalories:z.number().finite().min(0).max(100_000).optional(),
   elapsedTime:z.number().int().min(1).max(7*86400),
 }).strict().refine(run=>run.elapsedTime>=run.movingTime,'Elapsed time cannot be shorter than running time.');
 export interface PhoneRunRow {id:string;name:string;start_date:string;distance:number;moving_time:number;elapsed_time:number;metadata?:string;}
 export function phoneFeedRun(row:PhoneRunRow):FeedRun {
-  const details=JSON.parse(row.metadata||'{}') as {effort?:number;notes?:string;averageHeartrate?:number;splits?:unknown;laps?:unknown};
+  const details=JSON.parse(row.metadata||'{}') as {effort?:number;notes?:string;averageHeartrate?:number;splits?:unknown;laps?:unknown;
+    totalElevationGain?:number;stepCount?:number;averageCadenceSpm?:number;activeKilocalories?:number};
   return {effort:details.effort,notes:details.notes,splits:details.splits,laps:details.laps,id:'phone:'+row.id,source:'phone',sources:['phone'],name:row.name,startDate:row.start_date,type:'Run',distance:row.distance,movingTime:row.moving_time,elapsedTime:row.elapsed_time,averageSpeed:row.distance/row.moving_time,
-    averageHeartrate:details.averageHeartrate??null,totalElevationGain:null,grade:null,garminActivityId:null,stravaRecordId:null,detailUrl:'/runs/phone/'+row.id,deleteUrl:'/api/native/runs/'+row.id};
+    averageHeartrate:details.averageHeartrate??null,totalElevationGain:details.totalElevationGain??null,grade:null,garminActivityId:null,stravaRecordId:null,detailUrl:'/runs/phone/'+row.id,deleteUrl:'/api/native/runs/'+row.id,
+    ...(details.stepCount != null || details.averageCadenceSpm != null || details.activeKilocalories != null
+      ? {reviewEffort:{steps:details.stepCount,cadenceSpm:details.averageCadenceSpm,activeKilocalories:details.activeKilocalories}} : {})};
 }
 export function registerPhoneRuns(app:Express,deps:{authenticate:RequestHandler;db:()=>Promise<AtomicSqlDatabase>;now?:()=>Date}) {
   app.post('/api/native/runs',deps.authenticate,async(req,res)=>{
@@ -25,7 +32,8 @@ export function registerPhoneRuns(app:Express,deps:{authenticate:RequestHandler;
     const input=phoneRunInput.safeParse(req.body),now=deps.now?.()??new Date();
     if(!input.success || Date.parse(input.data.startDate)>now.getTime()+300_000)return res.status(400).json({message:'Invalid run summary.'});
     const run=input.data,owner=(req as any).user.id,start=new Date(run.startDate).toISOString();
-    const metadata=JSON.stringify({effort:run.effort,notes:run.notes,averageHeartrate:run.averageHeartrate,splits:run.splits,laps:run.laps});
+    const metadata=JSON.stringify({effort:run.effort,notes:run.notes,averageHeartrate:run.averageHeartrate,splits:run.splits,laps:run.laps,
+      totalElevationGain:run.totalElevationGain,stepCount:run.stepCount,averageCadenceSpm:run.averageCadenceSpm,activeKilocalories:run.activeKilocalories});
     try {
       const db=await deps.db();
       // Retries after an interrupted response must never insert a second run or overwrite one.

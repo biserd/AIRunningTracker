@@ -4,10 +4,11 @@ import { ArrowLeft, ArrowRight, BarChart3, CalendarDays, Flag, Footprints, Image
 import { Helmet } from "react-helmet";
 import { Link } from "wouter";
 import { defaultReviewYear, yearInReviewPath, type ReviewDistanceBand, type YearInReview } from "@shared/yearInReview";
-import { buildReviewNarrative, isEditorialTone, reviewPosterArtwork, yearReviewEditorialPath } from "@shared/yearReviewNarrative";
+import { buildReviewNarrative, isEditorialTone, reviewCityScenes, yearReviewEditorialPath, type ReviewCityScene } from "@shared/yearReviewNarrative";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
 import { YearReviewPoster } from "./year-review-poster";
+import { ReviewScenePicker } from "./year-review-scene-picker";
 import "./year-in-review.css";
 
 const chapters = [
@@ -283,7 +284,7 @@ function RecapNumbers({ recap }: { recap: YearInReview }) {
   </section>;
 }
 
-function RecapStory({ recap }: { recap: YearInReview }) {
+function RecapStory({ recap, scene, onSceneChange }: { recap: YearInReview; scene: ReviewCityScene; onSceneChange: (value: ReviewCityScene) => void }) {
   const [index, setIndex] = useState(0);
   const [posterOpen, setPosterOpen] = useState(false);
   const [numbersOpen, setNumbersOpen] = useState(false);
@@ -302,6 +303,7 @@ function RecapStory({ recap }: { recap: YearInReview }) {
   const tone = isEditorialTone(editorial?.tone) ? editorial.tone : undefined;
   const scenes = buildReviewNarrative(recap, tone);
   const frame = scenes[index];
+  const theme = reviewCityScenes[scene];
   const last = index === scenes.length - 1;
   const peak = Math.max(1, ...(frame.trail ?? []));
   useLayoutEffect(() => {
@@ -327,11 +329,12 @@ function RecapStory({ recap }: { recap: YearInReview }) {
         <p className="text-sm font-semibold text-muted-foreground">
           {recap.inProgress ? `${recap.year} through ${dateShort.format(Date.parse(recap.asOfDate))} UTC` : recap.year}
         </p>
+        <ReviewScenePicker value={scene} onChange={onSceneChange} />
         <button className="recap-action" type="button" onClick={e => open(e.currentTarget)}>
           <ImagePlus size={17} aria-hidden="true" /> Make a poster
         </button>
       </div>
-      <article className={`recap-frame recap-frame-${frame.id}`} style={{ "--recap-art": `url(${reviewPosterArtwork})` } as CSSProperties}
+      <article className={`recap-frame recap-frame-${frame.id}`} style={{ "--recap-art": `url(${theme.artwork})`, "--recap-accent": theme.accent } as CSSProperties}
         onKeyDown={event => {
           if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" || event.altKey || event.metaKey || event.ctrlKey) return;
           event.preventDefault();
@@ -360,6 +363,11 @@ function RecapStory({ recap }: { recap: YearInReview }) {
             {frame.trail.map((value, i) => <span key={i} style={{ height: `${Math.max(2, value / peak * 100)}%` }} />)}
           </div>}
           {frame.fact && <dl className="recap-frame-fact"><dt>{frame.fact.label}</dt><dd>{frame.fact.value}</dd></dl>}
+          {frame.milestones && <dl className="recap-milestones">
+            {frame.milestones.map(item => <div key={item.label}>
+              <dt>{item.label}</dt><dd>{item.value}<small>{item.detail}</small></dd>
+            </div>)}
+          </dl>}
         </div>
       </article>
       <nav className="recap-story-nav" aria-label="Running story navigation">
@@ -374,7 +382,7 @@ function RecapStory({ recap }: { recap: YearInReview }) {
           </button>}
       </nav>
     </section>
-    {posterOpen && <YearReviewPoster recap={recap} onClose={() => {
+    {posterOpen && <YearReviewPoster recap={recap} scene={scene} onSceneChange={onSceneChange} onClose={() => {
       setPosterOpen(false);
       requestAnimationFrame(() => posterTrigger.current?.focus());
     }} focusRef={posterHeading} />}
@@ -389,6 +397,8 @@ export default function YearInReviewPage() {
   const { user } = useAuth();
   const now = new Date();
   const [year, setYear] = useState(() => defaultReviewYear(now));
+  const [sceneChoice, setSceneChoice] = useState<{ owner: number | string; scene: ReviewCityScene }>();
+  const scene = user?.id && sceneChoice?.owner === user.id ? sceneChoice.scene : "default";
   const review = useQuery<YearInReview>({
     queryKey: [yearInReviewPath, user?.id, year],
     enabled: Boolean(user?.id),
@@ -409,7 +419,8 @@ export default function YearInReviewPage() {
         </select>
       </label>
     </header>
-    {review.data && review.data.runCount > 0 ? <RecapStory key={year} recap={review.data} />
+    {review.data && review.data.runCount > 0 ? <RecapStory key={year} recap={review.data} scene={scene}
+      onSceneChange={value => { if (user?.id) setSceneChoice({ owner: user.id, scene: value }); }} />
       : review.isPending ? <div className="min-h-64 rounded-2xl border border-border bg-muted/40 p-5 text-muted-foreground" role="status">Gathering your runs…</div>
       : review.isError ? <section className={panel}><p role="alert">Your recap couldn’t load.</p>
         <button type="button" className={`${control} mt-3`} onClick={() => void review.refetch()}>Try again</button></section>
