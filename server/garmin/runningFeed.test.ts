@@ -37,7 +37,7 @@ test('arrival order yields one displayed run and deleting either source reveals 
 function fixture(){
   const sqlite=new DatabaseSync(':memory:');sqlite.exec(`PRAGMA foreign_keys=ON;CREATE TABLE users(id INTEGER PRIMARY KEY,unit_preference TEXT,subscription_plan TEXT,subscription_status TEXT,strava_connected INTEGER);
     INSERT INTO users VALUES(1,'km','premium','active',1),(2,'miles','free','active',0);
-    CREATE TABLE activities(id INTEGER PRIMARY KEY,user_id INTEGER,name TEXT,start_date TEXT,type TEXT,distance REAL,moving_time INTEGER,elapsed_time INTEGER,average_speed REAL,average_heartrate REAL,total_elevation_gain REAL,cached_grade TEXT,locked_for_free INTEGER);
+    CREATE TABLE activities(id INTEGER PRIMARY KEY,user_id INTEGER,name TEXT,start_date TEXT,type TEXT,distance REAL,moving_time INTEGER,elapsed_time INTEGER,average_speed REAL,average_heartrate REAL,total_elevation_gain REAL,cached_grade TEXT,locked_for_free INTEGER,elev_high REAL,timezone TEXT);
     CREATE TABLE garmin_connections(user_id INTEGER PRIMARY KEY,status TEXT,permissions TEXT);
     CREATE TABLE garmin_activity_summaries(user_id INTEGER,activity_id TEXT,start_date TEXT,summary TEXT,PRIMARY KEY(user_id,activity_id));
     INSERT INTO garmin_connections VALUES(1,'connected','["ACTIVITY_EXPORT"]'),(2,'connected','[]');`);
@@ -46,7 +46,7 @@ function fixture(){
   sqlite.exec(readFileSync('apps/d1-migration/migrations/0043_phone_run_details.sql','utf8'));
   const db:AtomicSqlDatabase={prepare(sql){let params:(string|number|null)[]=[];const statement:SqlStatement={bind(...values){params=values;return statement;},async first<T>(){return (sqlite.prepare(sql).get(...params)??null) as T|null;},async all<T>(){return {results:sqlite.prepare(sql).all(...params) as T[]};},async run(){const result=sqlite.prepare(sql).run(...params);return {meta:{changes:Number(result.changes)}};}};return statement;},async batch(statements){const results=[];for(const statement of statements)results.push(await statement.run());return results;}};
   const addG=(owner:number,run:GarminRun)=>sqlite.prepare('INSERT INTO garmin_activity_summaries VALUES(?,?,?,?)').run(owner,run.id,run.startDate,JSON.stringify(run));
-  const addS=(owner:number,id:number,run=g(),locked=0)=>sqlite.prepare('INSERT INTO activities VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id,owner,run.name,run.startDate,'Run',run.distance,run.duration,run.duration,run.averageSpeed,run.averageHeartRate,run.elevationGain,'A',locked);
+  const addS=(owner:number,id:number,run=g(),locked=0)=>sqlite.prepare('INSERT INTO activities VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id,owner,run.name,run.startDate,'Run',run.distance,run.duration,run.duration,run.averageSpeed,run.averageHeartRate,run.elevationGain,'A',locked,900,'(GMT-05:00) America/New_York');
   return {sqlite,db,addG,addS,feed:new RunningFeed(db)};
 }
 test('steps and energy use authorized run summaries only, without other users or matched provider duplicates',async()=>{

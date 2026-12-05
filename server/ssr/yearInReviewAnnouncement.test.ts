@@ -13,7 +13,7 @@ test('the free recap strip uses marketing routes, independent of the December of
   assert.equal(webIntroOpen(webIntroCutoff), false);
   for (const path of ['/', '/ios-app', '/pricing/', '/tools/shoes/compare/a-vs-b', '/garmin/setup', '/blog/my-run', '/features'])
     assert.ok(hasYearInReviewBanner(path), path);
-  for (const path of ['/auth', '/dashboard', '/year-in-review', '/settings', '/admin', '/activity/1', '/ios-app/privacy', '/terms', '/api/stripe/web-intro-offer', '/tools/foo.png'])
+  for (const path of ['/auth', '/dashboard', '/year-in-review', '/running-year-in-review', '/settings', '/admin', '/activity/1', '/ios-app/privacy', '/terms', '/api/stripe/web-intro-offer', '/tools/foo.png'])
     assert.equal(hasYearInReviewBanner(path), false, path);
 });
 
@@ -38,7 +38,7 @@ test('marketing HTML gets a single free recap CTA and keeps its existing cache p
     assert.equal(response.headers.get('cache-control'), 'public, max-age=300');
     assert.match(html, /<body class="site"><aside[^>]*data-year-in-review-banner/);
     assert.equal(html.split('data-year-in-review-banner').length, 2);
-    assert.match(html, /href="\/year-in-review"/);
+    assert.match(html, /href="\/running-year-in-review"/);
     assert.match(html, /Free, no trial needed\./);
     assert.doesNotMatch(html, /launch-expiry|December web exclusive|pricing#web-offer/);
   }

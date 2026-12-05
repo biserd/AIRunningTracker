@@ -8,7 +8,25 @@ import {getDashboardCalendarPeriods,getLastMonthComparisonEnd,partitionDashboard
 import {defaultReviewYear,summarizeYear,yearInReviewPath} from '../../shared/yearInReview';
 import {yearReviewEditorialPath} from '../../shared/yearReviewNarrative';
 import {selectYearReviewTone} from '../services/yearReviewEditorial';
-interface StravaRow {id:number;name:string;start_date:string;type:string;distance:number;moving_time:number;elapsed_time:number|null;average_speed:number;average_heartrate:number|null;total_elevation_gain:number|null;cached_grade:string|null;locked_for_free:number|null;}
+interface StravaRow {id:number;name:string;start_date:string;type:string;distance:number;moving_time:number;elapsed_time:number|null;average_speed:number;average_heartrate:number|null;total_elevation_gain:number|null;cached_grade:string|null;locked_for_free:number|null;elev_high?:number|null;timezone?:string|null;}
+function localStart(shifted: number) {
+  if (!Number.isFinite(shifted)) return undefined;
+  const date = new Date(shifted);
+  return {date:date.toISOString().slice(0,10),minutes:date.getUTCHours()*60+date.getUTCMinutes()};
+}
+function stravaLocalStart(start: string, zone: string | null | undefined,
+  formatters: Map<string, Intl.DateTimeFormat>) {
+  if (!zone || !Number.isFinite(Date.parse(start))) return undefined;
+  const zoneName = zone.replace(/^\(GMT[+-]\d\d:\d\d\)\s*/, "").trim();
+  try {
+    const formatter = formatters.get(zoneName) ?? new Intl.DateTimeFormat("en-US", {
+      timeZone:zoneName, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hourCycle:"h23",
+    });
+    formatters.set(zoneName, formatter);
+    const p = Object.fromEntries(formatter.formatToParts(new Date(start)).map(p=>[p.type,p.value]));
+    return {date:`${p.year}-${p.month}-${p.day}`,minutes:Number(p.hour)*60+Number(p.minute)};
+  } catch { return undefined; }
+}
 function stravaRun(row:StravaRow):FeedRun {
   return {id:'strava:'+row.id,source:'strava',sources:['strava'],stravaRecordId:row.id,garminActivityId:null,name:row.name,startDate:row.start_date,type:row.type,distance:row.distance,movingTime:row.moving_time,elapsedTime:row.elapsed_time,averageSpeed:row.average_speed,averageHeartrate:row.average_heartrate,totalElevationGain:row.total_elevation_gain,grade:row.cached_grade,detailUrl:'/activity/'+row.id,deleteUrl:'/api/activities/'+row.id};
 }
@@ -26,12 +44,20 @@ export class RunningFeed {
     ];
     const within = window.length ? ' AND start_date >= ? AND start_date < ?' : '';
     const strava:FeedRun[]=[];
+    const recapFormatters = new Map<string, Intl.DateTimeFormat>();
     // Fetch bounded transport pages, not a truncated history. Deduplicate before
     // distance/date filtering or pagination so page boundaries cannot double-count.
     for(let offset=0;recapYear===undefined||user.strava_connected;offset+=1000){
-      const rows=await this.db.prepare(`SELECT id,name,start_date,type,distance,moving_time,elapsed_time,average_speed,average_heartrate,total_elevation_gain,cached_grade,locked_for_free FROM activities
+      const rows=await this.db.prepare(`SELECT id,name,start_date,type,distance,moving_time,elapsed_time,average_speed,average_heartrate,total_elevation_gain,cached_grade,locked_for_free${window.length?",elev_high,timezone":""} FROM activities
         WHERE user_id=? AND type IN ('Run','TrailRun','VirtualRun') AND (?=0 OR coalesce(locked_for_free,0)=0)${within} ORDER BY start_date DESC,id DESC LIMIT 1000 OFFSET ?`).bind(userId,cap===null?0:1,...window,offset).all<StravaRow>();
-      strava.push(...rows.results.map(stravaRun));if(rows.results.length<1000)break;
+      strava.push(...rows.results.map(row=>{
+        const run=stravaRun(row);
+        if(window.length) {
+          run.reviewHighestPoint=row.elev_high??undefined;
+          run.reviewLocalStart=stravaLocalStart(row.start_date,row.timezone,recapFormatters);
+        }
+        return run;
+      }));if(rows.results.length<1000)break;
     }
     const connection=await this.db.prepare('SELECT status,permissions FROM garmin_connections WHERE user_id=?').bind(userId).first<{status:string;permissions:string}>();
     // Only currently authorized workout summaries. No Garmin Health steps or energy.
@@ -45,6 +71,10 @@ export class RunningFeed {
           const summary=JSON.parse(row.summary) as GarminRun, run=garminFeedRun(summary);
           // Keep the source's own duration alongside cadence after deduplication.
           if(allowGarminEffort)run.reviewEffort={cadenceSpm:summary.cadence??undefined,activeKilocalories:summary.calories??undefined};
+          // Historical Garmin summaries used 0 as the fallback for an unreported offset.
+          if(window.length&&typeof summary.offsetSeconds==="number"&&Number.isInteger(summary.offsetSeconds)&&summary.offsetSeconds!==0&&Math.abs(summary.offsetSeconds)<86400) {
+            run.reviewLocalStart=localStart(Date.parse(run.startDate)+summary.offsetSeconds*1000);
+          }
           return run;
         }));if(rows.results.length<1000)break;
       }

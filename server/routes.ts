@@ -62,6 +62,8 @@ import { sql, eq, isNull, and, desc, gt } from "drizzle-orm";
 import { checkInsightRateLimit, incrementInsightCount, getUserUsageStats, getActivityHistoryLimit, getFreeActivityLimit, RATE_LIMITS, canSyncFromStrava, getInitialSyncCap, isPaidPlan } from "./rateLimits";
 import { renderBlogPost, renderShoePage, renderComparisonPage, renderHomepage, renderToolPage, getAllToolSlugs, renderFaqPage, renderBlogIndex, renderPricingPage, renderFeaturesPage, renderAboutPage, renderEbookLandingPage, renderDevelopersPage, renderDevelopersApiPage, renderToolsHubPage, renderProactiveRunningCoachPage, renderMcpLandingPage, renderMcpDocsPage } from "./ssr/renderer";
 import {renderIosAppPage} from './ssr/iosApp';
+import { renderYearReviewLanding } from "./ssr/yearReviewLanding";
+import { yearInReviewLandingPath } from "@shared/yearInReview";
 import { yearInReviewAnnouncement } from './ssr/yearInReviewAnnouncement';
 import { getAllBlogPosts } from "./ssr/blogContent";
 import { buildRobotsTxt, isCrawler, isPrivateCrawlerPath } from "./ssr/crawlerPolicy";
@@ -683,6 +685,12 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
     res.type('html').send(renderIosAppPage(privacy, privacy ? null : await iosPageOffer()));
   });
 
+  app.get(yearInReviewLandingPath, (_req, res) => {
+    res.setHeader("X-Robots-Tag", "index, follow");
+    res.setHeader("Cache-Control", "public, max-age=300");
+    res.type("html").send(renderYearReviewLanding());
+  });
+
   app.get("/sitemap.xml", async (req, res) => {
     try {
       const baseUrl = "https://aitracker.run";
@@ -693,6 +701,7 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
         // excluded: they have no indexable content and just dilute crawl budget.
         { url: "/about", changefreq: "monthly", priority: "0.7" },
         { url: "/features", changefreq: "monthly", priority: "0.8" },
+        { url: yearInReviewLandingPath, changefreq: "monthly", priority: "0.8" },
         { url: "/pricing", changefreq: "weekly", priority: "0.9" },
         
         // Blog & Content Marketing: derived from blogContent.ts so no post is ever missed

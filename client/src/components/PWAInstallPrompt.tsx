@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Download, X } from "lucide-react";
 import { isStandalonePWA } from "@/lib/push";
 import { useLocation } from "wouter";
-import { yearInReviewPagePath } from "@shared/yearInReview";
+import { yearInReviewLandingPath, yearInReviewPagePath } from "@shared/yearInReview";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -56,7 +56,7 @@ export default function PWAInstallPrompt() {
     setVisible(false);
   };
 
-  if (!visible || !deferred || location === yearInReviewPagePath) return null;
+  if (!visible || !deferred || location === yearInReviewPagePath || location === yearInReviewLandingPath) return null;
 
   return (
     <div

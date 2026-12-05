@@ -7,6 +7,8 @@ export interface FeedRun {
   garminActivityId:string|null; stravaRecordId:number|null; detailUrl:string; deleteUrl:string;
   effort?:number;notes?:string;splits?:unknown;laps?:unknown;
   reviewEffort?: { steps?:number; cadenceSpm?:number; activeKilocalories?:number };
+  reviewHighestPoint?: number;
+  reviewLocalStart?: { date: string; minutes: number };
   manual?:boolean; possibleDuplicate?:boolean;
   separateMatch?:{stravaRecordId:number;garminActivityId:string};
 }

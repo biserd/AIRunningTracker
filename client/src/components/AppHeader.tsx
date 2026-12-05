@@ -1,4 +1,4 @@
-import { Activity, User, LogOut, Settings, Brain, Home, Shield, MessageCircle, CalendarCheck, List, Heart } from "lucide-react";
+import { Activity, LogOut, Settings, Brain, Home, Shield, MessageCircle, CalendarCheck, List, Heart, Sparkles } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -11,12 +11,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/useAuth";
-import { useSubscription } from "@/hooks/useSubscription";
-import { Badge } from "@/components/ui/badge";
 import FeedbackDialog from "@/components/FeedbackDialog";
+import { yearInReviewPagePath } from "@shared/yearInReview";
 
 const navigationItems = [
   { path: "/dashboard", label: "Dashboard", mobileLabel: "Home", icon: Home },
+  { path: yearInReviewPagePath, label: "Year in Review", mobileLabel: "Year Review", icon: Sparkles },
   { path: "/activities", label: "Activities", mobileLabel: "Runs", icon: List },
   { path: '/recovery', label: 'Recovery', mobileLabel: 'Recovery', icon: Heart },
   { path: "/coach-insights", label: "Coach Insights", mobileLabel: "Coach", icon: Brain },
@@ -25,7 +25,6 @@ const navigationItems = [
 
 export default function AppHeader() {
   const { user, logout } = useAuth();
-  const { isPro, hasActiveSubscription } = useSubscription();
   const [location] = useLocation();
   const [feedbackOpen, setFeedbackOpen] = useState(false);
 
@@ -50,24 +49,26 @@ export default function AppHeader() {
           </div>
 
           {/* Navigation Menu */}
-          <nav className="hidden xl:flex items-center space-x-1">
+          <nav aria-label="Runner navigation" className="hidden xl:flex items-center gap-0.5">
             {navigationItems.map((item) => {
               const Icon = item.icon;
               const isActive = location === item.path;
+              const isReview = item.path === yearInReviewPagePath;
               
               return (
                 <Button
                     key={item.path}
                     asChild
                     variant={isActive ? "default" : "ghost"}
-                    className={`flex items-center space-x-2 ${
+                    className={`flex items-center gap-1.5 px-2.5 ${
                       isActive 
-                        ? "bg-strava-orange text-white hover:bg-strava-orange/90" 
-                        : "text-gray-600 hover:text-gray-900"
+                        ? "bg-strava-orange text-white hover:bg-strava-orange/90"
+                        : isReview ? "border border-orange-200 bg-orange-50 font-bold text-orange-900 hover:bg-orange-100"
+                          : "text-gray-600 hover:text-gray-900"
                     }`}
                   >
-                  <Link href={item.path}>
-                    <Icon size={16} />
+                  <Link href={item.path} aria-current={isActive ? "page" : undefined} data-testid={isReview ? "runner-year-in-review-desktop" : undefined}>
+                    <Icon size={16} aria-hidden="true" />
                     <span>{item.label}</span>
                   </Link>
                 </Button>
@@ -104,7 +105,7 @@ export default function AppHeader() {
                     </AvatarFallback>
                   </Avatar>
                   <div className="hidden md:flex flex-col items-end">
-                    <span className="text-sm text-gray-700">{user?.email}</span>
+                    <span className="max-w-32 truncate text-sm text-gray-700">{user?.email}</span>
                   </div>
                 </Button>
               </DropdownMenuTrigger>
@@ -149,12 +150,14 @@ export default function AppHeader() {
 
         {/* Mobile Navigation */}
         <nav
-          className="xl:hidden mt-3 grid gap-1"
-          style={{ gridTemplateColumns: `repeat(${navigationItems.length+(user?.isAdmin?1:0)}, minmax(0, 1fr))` }}
+          aria-label="Runner navigation"
+          className="xl:hidden mt-3 grid grid-flow-col gap-1 overflow-x-auto"
+          style={{ gridAutoColumns: "minmax(51px, 1fr)" }}
         >
           {navigationItems.map((item) => {
             const Icon = item.icon;
             const isActive = location === item.path;
+            const isReview = item.path === yearInReviewPagePath;
             
             return (
               <Button
@@ -162,15 +165,17 @@ export default function AppHeader() {
                   asChild
                   variant={isActive ? "default" : "ghost"}
                   size="sm"
-                  className={`h-auto w-full flex-col gap-1 px-1 py-2 ${
+                  className={`h-auto min-h-11 w-full flex-col gap-1 px-1 py-2 ${
                     isActive 
-                      ? "bg-strava-orange text-white" 
-                      : "text-gray-600"
+                      ? "bg-strava-orange text-white"
+                      : isReview ? "border border-orange-200 bg-orange-50 font-bold text-orange-900 hover:bg-orange-100"
+                        : "text-gray-600"
                   }`}
                 >
-                <Link href={item.path}>
-                  <Icon size={16} />
-                  <span className="text-[10px] leading-none">{item.mobileLabel}</span>
+                <Link href={item.path} aria-label={item.label} aria-current={isActive ? "page" : undefined}
+                  data-testid={isReview ? "runner-year-in-review-mobile" : undefined}>
+                  <Icon size={16} aria-hidden="true" />
+                  <span className="whitespace-normal text-center text-[10px] leading-none">{item.mobileLabel}</span>
                 </Link>
               </Button>
             );
@@ -182,7 +187,7 @@ export default function AppHeader() {
                 asChild
                 variant={location === "/admin" ? "default" : "ghost"}
                 size="sm"
-                className={`h-auto w-full flex-col gap-1 px-1 py-2 ${
+                className={`h-auto min-h-11 w-full flex-col gap-1 px-1 py-2 ${
                   location === "/admin"
                     ? "bg-strava-orange text-white" 
                     : "text-gray-600"

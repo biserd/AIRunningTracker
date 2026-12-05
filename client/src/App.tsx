@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Switch, Route, useLocation } from "wouter";
+import { Switch, Route, Redirect, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -11,7 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { MigrationNotice } from '@/components/MigrationNotice';
 import { PublicYearInReviewAnnouncement } from '@/components/PublicYearInReviewAnnouncement';
-import { yearInReviewPagePath } from '@shared/yearInReview';
+import { yearInReviewLandingPath, yearInReviewPagePath } from '@shared/yearInReview';
 
 // Code-split every route into its own chunk so visiting any single page
 // no longer downloads/parses code for every other page. Huge LCP win on
@@ -20,6 +20,7 @@ import { yearInReviewPagePath } from '@shared/yearInReview';
 const MaintenancePage = lazy(() => import("@/pages/maintenance"));
 const Dashboard = lazy(() => import("@/pages/dashboard"));
 const YearInReviewPage = lazy(() => import("@/pages/year-in-review"));
+const YearReviewLandingPage = lazy(() => import("@/pages/year-review-landing"));
 const SettingsPage = lazy(() => import("@/pages/settings"));
 const RecoveryPage = lazy(() => import('@/pages/recovery'));
 const MigrationChecks = lazy(() => import("@/pages/migration-checks"));
@@ -151,6 +152,12 @@ function ProtectedRoute({ component: Component, signInRedirect }: { component: R
   return <Component />;
 }
 
+function YearInReviewRoute() {
+  const { isAuthenticated, isLoading } = useAuth();
+  if (isLoading) return <RouteFallback />;
+  return isAuthenticated ? <YearInReviewPage /> : <Redirect to={yearInReviewLandingPath} replace />;
+}
+
 function PremiumProtectedRoute({ component: Component }: { component: React.ComponentType }) {
   const { isAuthenticated, isLoading } = useAuth();
   const { hasActiveSubscription, isLoading: subLoading } = useSubscription();
@@ -258,7 +265,8 @@ function Router() {
         <Route path="/dashboard">
           <ProtectedRoute component={Dashboard} />
         </Route>
-        <Route path={yearInReviewPagePath}><ProtectedRoute component={YearInReviewPage} signInRedirect={yearInReviewPagePath} /></Route>
+        <Route path={yearInReviewLandingPath} component={YearReviewLandingPage} />
+        <Route path={yearInReviewPagePath} component={YearInReviewRoute} />
         <Route path="/recovery"><ProtectedRoute component={RecoveryPage}/></Route>
         <Route path="/migration-checks"><ProtectedRoute component={MigrationChecks} /></Route>
         <Route path="/coach-insights">

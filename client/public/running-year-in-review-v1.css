@@ -1,0 +1,40 @@
+.yr-landing{--paper:#fff8eb;--ink:#172b35;--muted:#445657;--rust:#a93620;--line:#dfd5c6;color:var(--ink);background:var(--paper);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.5;min-height:100vh;color-scheme:light}
+.yr-landing,.yr-landing *{box-sizing:border-box}
+.yr-landing a{color:inherit}
+.yr-shell{width:min(1120px,calc(100% - 64px));margin-inline:auto}
+.yr-header{display:flex;justify-content:space-between;align-items:center;min-height:72px;gap:18px;border-bottom:1px solid var(--line)}
+.yr-brand{display:flex;align-items:center;gap:9px;min-height:44px;font-weight:820;font-size:1.1rem;letter-spacing:-.025em;text-decoration:none}
+.yr-brand i{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#b03820}
+.yr-brand i span{width:18px;height:14px;background:#fff9ef;clip-path:polygon(0 48%,27% 48%,43% 0,59% 74%,73% 48%,100% 48%,100% 66%,80% 66%,55% 100%,43% 31%,34% 66%,0 66%)}
+.yr-header-caption{font-weight:780;font-size:.7rem;letter-spacing:.13em;color:var(--rust)}
+.yr-hero{display:grid;grid-template-columns:minmax(0,1.07fr) minmax(0,.93fr);gap:clamp(36px,8vw,104px);align-items:center;padding-block:clamp(38px,7vw,86px) clamp(45px,8vw,100px)}
+.yr-landing h1,.yr-landing h2,.yr-landing h3,.yr-landing p{margin:0}
+.yr-landing h1,.yr-landing h2,.yr-landing h3{font-weight:870;letter-spacing:-.04em}
+.yr-landing h1{font-size:clamp(3.1rem,7vw,6.15rem);line-height:.98;letter-spacing:-.075em;margin:.57rem 0 1.42rem}
+.yr-landing h1 span{color:var(--rust)}
+.yr-kicker{color:var(--rust);font-size:.74rem;font-weight:830;letter-spacing:.13em}
+.yr-lead{max-width:37ch;color:var(--muted);font-size:clamp(1.02rem,1.75vw,1.28rem);line-height:1.55}
+.yr-hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;margin:26px 0 10px}
+.yr-landing a.yr-button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;gap:10px;border-radius:8px;padding:8px 19px;background:#a93620;color:#fff;text-decoration:none;font-weight:790;white-space:nowrap}
+.yr-landing a.yr-button:hover{background:#8f2b1b}
+.yr-sample-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;text-decoration:underline;text-underline-offset:.22em;font-weight:690}
+.yr-no-charge{font-size:.875rem;color:var(--muted)}
+.yr-example{width:100%;max-width:444px;margin:0;justify-self:center;padding:12px;background:#fffdf7;border:1px solid var(--line);border-radius:17px;box-shadow:0 15px 40px #32251b15;scroll-margin-top:24px}
+.yr-example figcaption{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:3px 4px 11px;color:var(--muted);font-size:.685rem;letter-spacing:.06em}
+.yr-example img{width:100%;height:auto;display:block;border-radius:9px;border:1px solid #eee1c9}
+.yr-contents{border-top:1px solid var(--line);padding-top:40px}
+.yr-landing h2{font-size:clamp(2rem,4vw,3.15rem);line-height:1.08;margin:7px 0 23px}
+.yr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,4vw,54px)}
+.yr-grid article{border-top:3px solid #c55231;padding:13px 0}
+.yr-grid article:nth-child(2){border-color:#41818b}
+.yr-grid article:nth-child(3){border-color:#b08524}
+.yr-number{display:block;font-weight:790;font-size:.85rem;font-variant-numeric:tabular-nums;color:var(--muted)}
+.yr-landing h3{font-size:1.29rem;margin:3px 0 5px}
+.yr-grid p,.yr-start p:not(.yr-kicker){color:var(--muted)}
+.yr-start{margin-block:46px;display:flex;gap:18px 44px;align-items:center;justify-content:space-between;background:#f2e5c9;border-radius:14px;padding:clamp(21px,5vw,44px)}
+.yr-start h2{font-size:clamp(1.75rem,4vw,2.65rem);margin-bottom:10px}
+.yr-start p:not(.yr-kicker){max-width:63ch}
+.yr-footer{display:flex;gap:22px;padding-block:17px 28px;border-top:1px solid var(--line);font-size:.9rem;color:var(--muted)}
+.yr-landing a:focus-visible{outline:3px solid #236778;outline-offset:4px}
+@media(max-width:760px){.yr-shell{width:calc(100% - 40px)}.yr-hero{grid-template-columns:1fr;gap:35px}.yr-example{justify-self:start}.yr-grid{grid-template-columns:1fr;gap:10px}.yr-start{align-items:flex-start;flex-direction:column}.yr-header-caption{font-size:.62rem}}
+@media(max-width:355px){.yr-shell{width:calc(100% - 30px)}.yr-landing h1{font-size:2.6rem}.yr-header-caption{letter-spacing:.05em}.yr-hero-actions{gap:3px 14px}}

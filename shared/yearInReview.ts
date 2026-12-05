@@ -2,6 +2,8 @@ import type { FeedRun } from "./runningFeed";
 
 export const yearInReviewPath = "/api/runs/year-in-review";
 export const yearInReviewPagePath = "/year-in-review";
+export const yearInReviewLandingPath = "/running-year-in-review";
+export const yearInReviewSignInPath = `/auth?redirect=${encodeURIComponent(yearInReviewPagePath)}`;
 
 export function defaultReviewYear(now: Date) {
   const year = now.getUTCFullYear();
@@ -25,6 +27,20 @@ export interface YearInReview {
 
 export const reviewDistanceBands = ["under5k", "fiveTo10k", "tenToHalf", "halfPlus"] as const;
 export type ReviewDistanceBand = typeof reviewDistanceBands[number];
+export interface ReviewStreak { length: number; startDate: string; endDate: string }
+interface ReviewMoment { value: number; date: string }
+export interface ReviewActivity {
+  days: { date: string; runCount: number }[];
+  longestDaily: ReviewStreak | null;
+  longestWeekly: ReviewStreak | null;
+  completedWeeks: number;
+  activeCompletedWeeks: number;
+  standouts: {
+    longestRun: ReviewMoment | null; fastest5k: ReviewMoment | null; fastest10k: ReviewMoment | null;
+    biggestClimb: ReviewMoment | null; highestPoint: ReviewMoment | null; mostCalories: ReviewMoment | null;
+    earliestLocalStart: ReviewMoment | null;
+  };
+}
 export interface YearReviewStory {
   weekdays: { weekday: number; runCount: number }[]; // ISO Monday = 1
   activeWeeks: number;
@@ -43,17 +59,36 @@ export interface YearReviewStory {
   };
   /** Export-safe subset; only first-party recordings from this reporting period. */
   shareableMileage?: { runCount: number; months: { month: number; distanceMeters: number }[] };
+  activity?: ReviewActivity;
+  /** Export-safe weekly pattern. Only runs recorded solely in Run Analytics qualify. */
+  shareableWeeks?: { activeWeekStarts: string[]; longest: ReviewStreak };
   previous: { year: number; asOfDate: string; runCount: number; activeDays: number; distanceMeters: number;
     months: YearInReview["months"] } | null;
 }
 
 type ReviewRun = Pick<FeedRun, "startDate" | "distance" | "movingTime"> &
-  Partial<Pick<FeedRun, "totalElevationGain" | "reviewEffort" | "source" | "sources">>;
+  Partial<Pick<FeedRun, "totalElevationGain" | "reviewEffort" | "reviewHighestPoint" | "reviewLocalStart" | "source" | "sources">>;
 const dayMs = 86_400_000, weekMs = 7 * dayMs;
+const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+export function reviewWeekStart(ms: number) {
+  const day = Math.floor(ms / dayMs) * dayMs;
+  return day - (new Date(day).getUTCDay() + 6) % 7 * dayMs;
+}
+function streakOf(values: Iterable<number>, period: number, start: number, end: number): ReviewStreak | null {
+  let length = 0, longest = 0, previous = -Infinity, first = 0, bestFirst = 0, bestLast = 0;
+  for (const slot of Array.from(values).sort((a, b) => a - b)) {
+    if (slot === previous + period) length++;
+    else { length = 1; first = slot; }
+    if (length > longest) { longest = length; bestFirst = first; bestLast = slot; }
+    previous = slot;
+  }
+  return longest ? { length: longest, startDate: isoDay(Math.max(start, bestFirst)),
+    endDate: isoDay(Math.min(end, bestLast + period - 1)) } : null;
+}
 const inRange = (value: unknown, min: number, max: number): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
 
-/** Owner-only statistics. Never include routes, dates of individual runs, identifiers, or titles. */
+/** Owner-only counts and milestones. Never include individual timestamps, routes, coordinates, identifiers or titles. */
 export function summarizeYear(
   rows: readonly ReviewRun[],
   year: number,
@@ -80,7 +115,18 @@ function summarizeReviewPeriod(rows: readonly ReviewRun[], year: number, units: 
   const months = Array.from({ length: 12 }, (_, i) => ({ month: i + 1, runCount: 0, distanceMeters: 0 }));
   const weekdays = Array.from({ length: 7 }, (_, i) => ({ weekday: i + 1, runCount: 0 }));
   const distanceBands = reviewDistanceBands.map(band => ({ band, runCount: 0 }));
-  const days = new Set<number>(), weeks = new Map<number, number>();
+  const days = new Map<number, number>(), weeks = new Map<number, number>(), ownWeeks = new Set<number>();
+  const cutoff = Math.min(now.getTime(), end - 1);
+  const standouts: ReviewActivity["standouts"] = {
+    longestRun: null, fastest5k: null, fastest10k: null, biggestClimb: null,
+    highestPoint: null, mostCalories: null, earliestLocalStart: null,
+  };
+  function record(key: keyof typeof standouts, value: number, date: string, lowest = false) {
+    const existing = standouts[key];
+    if (!existing || (lowest ? value < existing.value : value > existing.value) || value === existing.value && date < existing.date) {
+      standouts[key] = { value, date };
+    }
+  }
   const shareableDistance = Array<number>(12).fill(0);
   let shareableRuns = 0;
   let runCount = 0, distanceMeters = 0, movingSeconds = 0, longestRunMeters = 0;
@@ -95,7 +141,8 @@ function summarizeReviewPeriod(rows: readonly ReviewRun[], year: number, units: 
     const seconds = Number.isFinite(row.movingTime) && row.movingTime > 0 ? row.movingTime : 0;
     const dayStart = Math.floor(time / dayMs) * dayMs, weekday = (date.getUTCDay() + 6) % 7;
     const weekStart = dayStart - weekday * dayMs;
-    days.add(dayStart);
+    const day = isoDay(dayStart);
+    days.set(dayStart, (days.get(dayStart) ?? 0) + 1);
     weeks.set(weekStart, (weeks.get(weekStart) ?? 0) + distance);
     weekdays[weekday].runCount++;
     month.runCount++;
@@ -105,26 +152,36 @@ function summarizeReviewPeriod(rows: readonly ReviewRun[], year: number, units: 
     movingSeconds += seconds;
     longestRunMeters = Math.max(longestRunMeters, distance);
     const ownRecording = row.source === "phone" && row.sources?.length === 1 && row.sources[0] === "phone";
+    if (ownRecording) ownWeeks.add(weekStart);
     if (ownRecording && distance > 0) {
       shareableDistance[date.getUTCMonth()] += distance;
       shareableRuns++;
     }
     if (distance > 0) {
+      record("longestRun", distance, day);
       distanceRuns++;
       distanceBands[distance < 5_000 ? 0 : distance < 10_000 ? 1 : distance < 21_097.5 ? 2 : 3].runCount++;
       if (seconds > 0) {
+        // Whole logged runs near the target; never invent splits from longer runs.
+        if (Math.abs(distance - 5_000) <= 50) record("fastest5k", seconds, day, true);
+        if (Math.abs(distance - 10_000) <= 100) record("fastest10k", seconds, day, true);
         paceRunCount++;
         pacedMeters += distance;
         pacedSeconds += seconds;
       }
     }
     if (typeof row.totalElevationGain === "number" && Number.isFinite(row.totalElevationGain) && row.totalElevationGain >= 0) {
+      if (row.totalElevationGain > 0) record("biggestClimb", row.totalElevationGain, day);
       elevationRunCount++;
       elevationGainMeters += row.totalElevationGain;
       if (ownRecording && inRange(row.totalElevationGain, 0, 100_000)) {
         ownClimbRuns++;
         ownClimbMeters += row.totalElevationGain;
       }
+    }
+    if (inRange(row.reviewHighestPoint, -500, 9_500)) record("highestPoint", row.reviewHighestPoint!, day);
+    if (row.reviewLocalStart && inRange(row.reviewLocalStart.minutes, 0, 1439)) {
+      record("earliestLocalStart", row.reviewLocalStart.minutes, row.reviewLocalStart.date, true);
     }
     // Only first-party recordings and permitted Garmin-only workout summaries have effort metrics.
     const effort = row.reviewEffort;
@@ -138,12 +195,17 @@ function summarizeReviewPeriod(rows: readonly ReviewRun[], year: number, units: 
         estimatedSteps++;
       }
       if (inRange(effort.activeKilocalories, 1, 200_000)) {
+        record("mostCalories", effort.activeKilocalories!, day);
         calories += effort.activeKilocalories;
         calorieRuns++;
       }
     }
   }
   const biggest = months.reduce((best, month) => month.distanceMeters > best.distanceMeters ? month : best);
+  const firstWeek = reviewWeekStart(start), cutoffWeek = reviewWeekStart(cutoff);
+  const lastCompletedWeek = cutoffWeek - (new Date(cutoff).getUTCDay() === 0 ? 0 : weekMs);
+  const completedWeeks = Math.max(0, Math.round((lastCompletedWeek - firstWeek) / weekMs) + 1);
+  const shareableStreak = streakOf(ownWeeks, weekMs, start, cutoff);
   let longestWeekStreak = 0, streak = 0, lastWeek = -Infinity, biggestWeekMeters = 0;
   for (const [week, meters] of Array.from(weeks).sort(([a], [b]) => a - b)) {
     streak = week - lastWeek === weekMs ? streak + 1 : 1;
@@ -166,6 +228,14 @@ function summarizeReviewPeriod(rows: readonly ReviewRun[], year: number, units: 
         energy: calorieRuns ? { kilocalories: Math.round(calories), runCount: calorieRuns } : null,
         ownClimb: ownClimbRuns ? { meters: ownClimbMeters, runCount: ownClimbRuns } : null,
       },
+      activity: {
+        days: Array.from(days).sort(([a], [b]) => a - b).map(([ms, runCount]) => ({ date: isoDay(ms), runCount })),
+        longestDaily: streakOf(days.keys(), dayMs, start, cutoff),
+        longestWeekly: streakOf(weeks.keys(), weekMs, start, cutoff),
+        completedWeeks, activeCompletedWeeks: Array.from(weeks.keys()).filter(week => week <= lastCompletedWeek).length,
+        standouts,
+      },
+      ...(shareableStreak ? { shareableWeeks: { activeWeekStarts: Array.from(ownWeeks).sort((a, b) => a - b).map(isoDay), longest: shareableStreak } } : {}),
       ...(shareableDistance.filter(value => value > 0).length >= 2 ? {
         shareableMileage: {
           runCount: shareableRuns,
