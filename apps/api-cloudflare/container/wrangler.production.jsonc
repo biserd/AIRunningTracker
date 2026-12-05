@@ -61,7 +61,8 @@
   // Six-chapter private Year in Review with the shoe search release retained (5e0485f).
   // Story-first recap, privacy-safe editorial tone, and Feed/Stories exports (48b2d6c).
   // Year in Review city artwork and effort milestones (e406554).
-  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:d67b33216ee2558f5993e216c438f767f2967c9f5ff67490b8620158ff3a034a",
+  // Year in Review analytics chapters and eligible monthly poster chart (f84cfe5).
+  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:6bdf0a41c23dc0ee94d26dbddb57564de024908b798ca390fdcd2668f19b433b",
     "instance_type":"standard-1","max_instances":2 }],
   "durable_objects": { "bindings": [{ "name":"WEB","class_name":"RunAnalyticsProduction" }] },
   "migrations": [{ "tag":"v1","new_sqlite_classes":["RunAnalyticsProduction"] }],

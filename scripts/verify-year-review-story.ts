@@ -2,16 +2,49 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import puppeteer from "puppeteer";
+import { reviewCityScenes } from "../shared/yearReviewNarrative";
 
 const origin = process.env.YEAR_REVIEW_PREVIEW_ORIGIN ?? "http://127.0.0.1:4192";
-if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) throw new Error("Use the local, synthetic preview server.");
+const deployed = process.env.YEAR_REVIEW_DEPLOYED_CHECK === "true";
+const localOrigin = /^http:\/\/127\.0\.0\.1:\d+$/;
+const approvedPublicSites = new Set(["https://aitracker.run", "https://aitracker-api-staging.biser-d.workers.dev"]);
+if (deployed ? !approvedPublicSites.has(origin) : !localOrigin.test(origin)) throw new Error("Use a supported recap QA origin.");
 const output = process.env.YEAR_REVIEW_VISUAL_OUTPUT;
 const imported = process.env.YEAR_REVIEW_VERIFY_IMPORTED === "true";
+const fixtureOrigin = process.env.YEAR_REVIEW_FIXTURE_ORIGIN ?? `http://127.0.0.1:${imported ? 4202 : 4201}`;
+if (deployed && !localOrigin.test(fixtureOrigin)) throw new Error("Deployed checks require a local, synthetic fixture.");
+const fixtureApis = ["/api/auth/user", "/api/runs/year-in-review", "/api/runs/year-review-editorial"];
+const fixtures = new Map<string, string>();
+if (deployed) {
+  for (const path of fixtureApis) {
+    const response = await fetch(fixtureOrigin + path, { headers: { Authorization: "Bearer local-year-review-fixture" } });
+    assert.equal(response.status, 200, `Local fixture must provide ${path}`);
+    fixtures.set(path, JSON.stringify(await response.json()));
+  }
+}
 if (output) await mkdir(output, { recursive: true });
 const browser = await puppeteer.launch({ headless: true, executablePath: process.env.YEAR_REVIEW_CHROME });
 try {
   for (const profile of [{ name: "desktop", width: 1366, height: 900 }, { name: "mobile", width: 390, height: 844 }]) {
     const page = await browser.newPage();
+    if (deployed) {
+      // Exercise the actual public assets with synthetic data. Never send the
+      // fixture token, authenticated requests, analytics, or writes to production.
+      await page.setBypassServiceWorker(true);
+      await page.setRequestInterception(true);
+      page.on("request", request => {
+        const url = new URL(request.url());
+        if (url.protocol === "blob:" || url.protocol === "data:") return void request.continue();
+        if (url.origin !== origin || request.method() !== "GET") return void request.abort();
+        const body = fixtures.get(url.pathname);
+        if (body) return void request.respond({ status: 200, contentType: "application/json", body });
+        const publicPath = url.pathname === "/year-in-review" ||
+          /^\/assets\/[\w.-]+$/.test(url.pathname) || /^\/year-review-[a-z-]+-v1\.jpg$/.test(url.pathname);
+        if (!publicPath || request.headers().authorization) return void request.abort();
+        void request.continue();
+      });
+      await page.evaluateOnNewDocument('localStorage.setItem("auth_token", "isolated-recap-qa")');
+    }
     await page.evaluateOnNewDocument(`
       const reportGpsUse = () => { window.__recapGpsRequested = true; };
       Object.defineProperty(navigator, "geolocation", { value: {
@@ -78,6 +111,29 @@ try {
         return [view.getUint32(0), view.getUint32(16), view.getUint32(20)];
       }, link.url);
       assert.deepEqual(png, [0x89504e47, width, height]);
+      // Verify actual PNG pixels, in addition to the accessible description.
+      const chartPixels = await page.$eval(preview, (element, accent, sampleY) => {
+        const img = element as HTMLImageElement;
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext("2d")!;
+        ctx.drawImage(img, 0, 0);
+        const [r, g, b] = [1, 3, 5].map(i => Number.parseInt(accent.slice(i, i + 2), 16));
+        const band = ctx.getImageData(110, sampleY - 4, 860, 9);
+        let longest = 0, run = 0;
+        for (let x = 0; x < band.width; x++) {
+          let match = true;
+          for (let y = 0; y < band.height; y++) {
+            const i = (x + y * band.width) * 4;
+            if (band.data[i] !== r || band.data[i + 1] !== g || band.data[i + 2] !== b) { match = false; break; }
+          }
+          run = match ? run + 1 : 0;
+          longest = Math.max(longest, run);
+        }
+        return longest >= 17;
+      }, reviewCityScenes[city].accent, format === "Feed" ? 1198 : 1658);
+      assert.equal(chartPixels, !imported, `${format}: highlighted monthly chart bar in the actual PNG`);
       assert.match(await readImgAlt(), /Everest/);
       assert.doesNotMatch(await readImgAlt(), /calories|kcal|steps|New York|London/i);
       if (imported) assert.doesNotMatch(await readImgAlt(), /Monthly distance/);
@@ -124,7 +180,7 @@ try {
     assert.match(await finish!.evaluate(node => node.textContent ?? ""), /want to head out again/);
     assert.deepEqual(errors, []);
     assert.equal(await page.evaluate("Boolean(window.__recapGpsRequested)"), false);
-    console.log(`${profile.name}: first result, quick poster access, both PNGs, focus return, keyboard, reduced motion, charts passed`);
+    console.log(`${profile.name} · ${imported ? "imported-only" : "eligible"}: main story charts, Feed + Stories PNGs, expected monthly chart visibility, focus, keyboard and reduced motion passed`);
     await page.close();
   }
 } finally { await browser.close(); }
