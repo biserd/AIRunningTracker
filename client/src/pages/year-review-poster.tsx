@@ -21,6 +21,8 @@ export function YearReviewPoster({ recap, scene, onSceneChange, onClose, focusRe
   const [retry, setRetry] = useState(0);
   const [shared, setShared] = useState(false);
   const data = reviewPosterData(recap, climb);
+  const chartDescription = data.monthlyChart ? ` Monthly distance for ${data.monthlyChart.runCount} RunAnalytics recordings: ${data.monthlyChart.months
+    .filter(item => item.distanceMeters > 0).map(item => `${new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(Date.UTC(2024, item.month - 1, 1))} ${item.distance}`).join(", ")}.` : "";
   useEffect(() => { focusRef.current?.focus(); }, [focusRef]);
   useEffect(() => {
     let alive = true, url: string | undefined;
@@ -52,6 +54,8 @@ export function YearReviewPoster({ recap, scene, onSceneChange, onClose, focusRe
         <button type="button" className="recap-action" onClick={onClose} aria-label="Close poster"><X size={19} aria-hidden="true" /></button>
       </div>
       <p className="text-sm text-muted-foreground">The city is artwork you choose, not a record of where you ran. No names, GPS data, or routes.</p>
+      <p className="recap-poster-scope">{data.monthlyChart ? "The monthly chart uses only runs recorded in RunAnalytics." :
+        "The monthly chart is included when you have RunAnalytics recordings in at least two months."}</p>
       <ReviewScenePicker value={scene} onChange={onSceneChange} />
       <div className="recap-formats" role="group" aria-label="Poster format">
         {(Object.entries(posterFormats) as [PosterFormat, typeof posterFormats[PosterFormat]][]).map(([key, choice]) =>
@@ -84,7 +88,7 @@ export function YearReviewPoster({ recap, scene, onSceneChange, onClose, focusRe
       {shared && <p role="status" className="text-sm">Poster sent to the selected app.</p>}
     </div>
     <figure className="recap-poster-preview" style={{ aspectRatio: `${posterFormats[format].width}/${posterFormats[format].height}` }}>
-      {current && <img src={current.url} alt={`${data.headline} ${data.period}. ${data.primary.value} ${data.primary.label.toLowerCase()}. ${data.stats.map(s => s.value + " " + s.label.toLowerCase()).join(", ")}.${data.climb ? ` ${data.climb.value} ${data.climb.label.toLowerCase()}${data.climb.detail ? `, ${data.climb.detail}` : ""}.` : ""}`}
+      {current && <img src={current.url} alt={`${data.headline} ${data.period}. ${data.primary.value} ${data.primary.label.toLowerCase()}. ${data.stats.map(s => s.value + " " + s.label.toLowerCase()).join(", ")}.${data.climb ? ` ${data.climb.value} ${data.climb.label.toLowerCase()}${data.climb.detail ? `, ${data.climb.detail}` : ""}.` : ""}${chartDescription}`}
         width={posterFormats[format].width} height={posterFormats[format].height} />}
     </figure>
   </section>;

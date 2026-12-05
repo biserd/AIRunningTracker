@@ -41,6 +41,8 @@ export interface YearReviewStory {
     energy: { kilocalories: number; runCount: number } | null;
     ownClimb: { meters: number; runCount: number } | null;
   };
+  /** Export-safe subset; only first-party recordings from this reporting period. */
+  shareableMileage?: { runCount: number; months: { month: number; distanceMeters: number }[] };
   previous: { year: number; asOfDate: string; runCount: number; activeDays: number; distanceMeters: number;
     months: YearInReview["months"] } | null;
 }
@@ -79,6 +81,8 @@ function summarizeReviewPeriod(rows: readonly ReviewRun[], year: number, units: 
   const weekdays = Array.from({ length: 7 }, (_, i) => ({ weekday: i + 1, runCount: 0 }));
   const distanceBands = reviewDistanceBands.map(band => ({ band, runCount: 0 }));
   const days = new Set<number>(), weeks = new Map<number, number>();
+  const shareableDistance = Array<number>(12).fill(0);
+  let shareableRuns = 0;
   let runCount = 0, distanceMeters = 0, movingSeconds = 0, longestRunMeters = 0;
   let distanceRuns = 0, paceRunCount = 0, pacedMeters = 0, pacedSeconds = 0;
   let elevationRunCount = 0, elevationGainMeters = 0;
@@ -100,6 +104,11 @@ function summarizeReviewPeriod(rows: readonly ReviewRun[], year: number, units: 
     distanceMeters += distance;
     movingSeconds += seconds;
     longestRunMeters = Math.max(longestRunMeters, distance);
+    const ownRecording = row.source === "phone" && row.sources?.length === 1 && row.sources[0] === "phone";
+    if (ownRecording && distance > 0) {
+      shareableDistance[date.getUTCMonth()] += distance;
+      shareableRuns++;
+    }
     if (distance > 0) {
       distanceRuns++;
       distanceBands[distance < 5_000 ? 0 : distance < 10_000 ? 1 : distance < 21_097.5 ? 2 : 3].runCount++;
@@ -112,7 +121,7 @@ function summarizeReviewPeriod(rows: readonly ReviewRun[], year: number, units: 
     if (typeof row.totalElevationGain === "number" && Number.isFinite(row.totalElevationGain) && row.totalElevationGain >= 0) {
       elevationRunCount++;
       elevationGainMeters += row.totalElevationGain;
-      if (row.source === "phone" && row.sources?.length === 1 && row.sources[0] === "phone" && inRange(row.totalElevationGain, 0, 100_000)) {
+      if (ownRecording && inRange(row.totalElevationGain, 0, 100_000)) {
         ownClimbRuns++;
         ownClimbMeters += row.totalElevationGain;
       }
@@ -156,6 +165,13 @@ function summarizeReviewPeriod(rows: readonly ReviewRun[], year: number, units: 
         steps: recordedSteps || estimatedSteps ? { total: Math.round(steps), recordedRuns: recordedSteps, estimatedRuns: estimatedSteps } : null,
         energy: calorieRuns ? { kilocalories: Math.round(calories), runCount: calorieRuns } : null,
         ownClimb: ownClimbRuns ? { meters: ownClimbMeters, runCount: ownClimbRuns } : null,
-      } },
+      },
+      ...(shareableDistance.filter(value => value > 0).length >= 2 ? {
+        shareableMileage: {
+          runCount: shareableRuns,
+          months: shareableDistance.map((distanceMeters, index) => ({ month: index + 1, distanceMeters })),
+        },
+      } : {}),
+    },
   };
 }

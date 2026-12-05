@@ -30,6 +30,7 @@ try {
     await page.waitForSelector('[data-testid="recap-story-open"] h2');
     assert.ok(await page.$("[data-testid='recap-story-open'] dd"));
     assert.equal(await page.$("[aria-label='Year in Review chapters']"), null);
+    assert.equal(await page.$(".recap-numbers"), null);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     assert.equal(await page.$('[data-testid="pwa-install-prompt"]'), null);
     assert.equal(await page.$eval(".recap-chapter", node => getComputedStyle(node).animationName), "none");
@@ -79,6 +80,8 @@ try {
       assert.deepEqual(png, [0x89504e47, width, height]);
       assert.match(await readImgAlt(), /Everest/);
       assert.doesNotMatch(await readImgAlt(), /calories|kcal|steps|New York|London/i);
+      if (imported) assert.doesNotMatch(await readImgAlt(), /Monthly distance/);
+      else assert.match(await readImgAlt(), /Monthly distance for \d+ RunAnalytics recordings/);
       if (output) {
         const bytes = await page.evaluate(async url => Array.from(new Uint8Array(await (await fetch(url)).arrayBuffer())), link.url);
         await writeFile(join(output, `${profile.name}-${format.toLowerCase()}.png`), Uint8Array.from(bytes));
@@ -92,8 +95,18 @@ try {
     await page.waitForFunction(() => document.activeElement?.closest(".recap-story-meta"));
     await page.click(".recap-story-nav button:last-child");
     await page.waitForSelector('[data-testid="recap-story-momentum"]');
+    await page.waitForSelector('[aria-label="Monthly progress"]');
+    await page.click(".recap-chart-switch button:nth-child(2)");
+    assert.match(await page.$eval('[aria-label="Monthly progress"] h3', el => el.textContent ?? ""), /Runs by month/);
+    await page.click(".recap-chart-switch button:first-child");
+    if (output) {
+      const chapter = await page.waitForSelector(".recap-frame-momentum");
+      await chapter!.screenshot({ path: join(output, `${profile.name}-monthly-chapter.png`) });
+    }
+    await page.click(".recap-story-nav button:last-child");
+    await page.waitForSelector('[data-testid="recap-story-rhythm"] [aria-label="Running rhythm"]');
     await page.keyboard.press("ArrowRight");
-    await page.waitForSelector('[data-testid="recap-story-moment"]');
+    await page.waitForSelector('[data-testid="recap-story-moment"] [aria-label="Running distances"]');
     await page.keyboard.press("ArrowRight");
     const effort = await page.waitForSelector('[data-testid="recap-story-effort"]');
     const text = await effort!.evaluate(node => node.textContent ?? "");
@@ -101,12 +114,14 @@ try {
     if (imported) assert.doesNotMatch(text, /running steps|active calories/i);
     else assert.match(text, /Running steps.*Recorded active calories/);
     await page.keyboard.press("ArrowRight");
+    await page.waitForSelector('[data-testid="recap-story-comparison"] [aria-label="Year over year comparison"]');
+    await page.click('[aria-label="Year over year comparison"] summary');
+    await page.waitForSelector('[aria-label="Year over year comparison"] details[open] dl');
+    const chapterOptions = ".recap-chapter-selector";
+    const finishOption = await page.$eval(chapterOptions, node => (node as HTMLSelectElement).options.length - 1);
+    await page.select(chapterOptions, String(finishOption));
     const finish = await page.waitForSelector('[data-testid="recap-story-finish"]');
     assert.match(await finish!.evaluate(node => node.textContent ?? ""), /want to head out again/);
-    await page.click(".recap-numbers > summary");
-    await page.waitForSelector("[aria-label='Year in Review chapters'] select");
-    await page.select("[aria-label='Year in Review chapters'] select", "5");
-    await page.waitForSelector("[aria-label='Year over year comparison']");
     assert.deepEqual(errors, []);
     assert.equal(await page.evaluate("Boolean(window.__recapGpsRequested)"), false);
     console.log(`${profile.name}: first result, quick poster access, both PNGs, focus return, keyboard, reduced motion, charts passed`);

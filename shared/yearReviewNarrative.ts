@@ -13,12 +13,11 @@ const closingLines: Record<EditorialTone, string> = {
 };
 
 export type ReviewScene = {
-  id: "open" | "momentum" | "moment" | "effort" | "finish";
+  id: "open" | "momentum" | "rhythm" | "moment" | "effort" | "comparison" | "finish";
   label: string;
   title: string;
   body: string;
   fact?: { label: string; value: string };
-  trail?: number[];
   milestones?: { label: string; value: string; detail: string }[];
 };
 
@@ -68,17 +67,20 @@ export function buildReviewNarrative(r: YearInReview, tone: EditorialTone = "ref
   const months = r.months.filter(m => m.month <= limit);
   const biggest = months.find(m => m.month === r.biggestMonth && m.distanceMeters > 0);
   const joint = biggest && months.filter(m => m.distanceMeters === biggest.distanceMeters).length > 1;
-  if (r.runCount > 1 && (biggest || (s?.activeWeeks ?? 0) > 1)) {
+  if (r.runCount > 1) {
     scenes.push({
-      id: "momentum", label: "Finding your rhythm",
-      title: steady ? `${int.format(s!.longestWeekStreak)} weeks in a row.` :
-        biggest ? `${dayName(biggest.month)} stood out.` : "Making time to run.",
+      id: "momentum", label: "The year in motion",
+      title: biggest ? `${dayName(biggest.month)} stood out.` : "Run by run.",
       body: biggest ? `In ${dayName(biggest.month)}, ${plural(biggest.runCount, "run")} added up to ${recapDistance(biggest.distanceMeters, r)}${joint ? ", tied for your biggest month by distance." : ", more than in any other month."}` :
-        `You logged at least one run in ${plural(s!.activeWeeks, "week")}.`,
-      fact: (s?.activeWeeks ?? 0) > 1 ? { label: "Active weeks", value: int.format(s!.activeWeeks) } : undefined,
-      trail: months.map(m => m.distanceMeters),
+        "See how your logged runs were spread across the months.",
     });
   }
+  if (r.runCount > 1 && s) scenes.push({
+    id: "rhythm", label: "Finding your rhythm",
+    title: steady ? `${int.format(s.longestWeekStreak)} weeks in a row.` : "Making time to run.",
+    body: s.activeWeeks > 1 ? `You logged at least one run in ${plural(s.activeWeeks, "week")}.` :
+      "See which days you got out and how often you ran.",
+  });
   if (r.runCount > 1 && r.longestRunMeters > 0) {
     scenes.push({
       id: "moment", label: "The standout", title: "Your longest distance.",
@@ -98,11 +100,15 @@ export function buildReviewNarrative(r: YearInReview, tone: EditorialTone = "ref
   }
   if (energy) milestones.push({ label: "Recorded active calories", value: `${int.format(energy.kilocalories)} kcal`,
     detail: `${energy.runCount} of ${plural(r.runCount, "run")} · Device-reported` });
-  if (milestones.length > 0) scenes.push({
+  if (milestones.length > 0 || (r.runCount > 1 && s?.paceRunCount)) scenes.push({
     id: "effort", label: "What it took",
     title: climb?.everests ? "The climb adds up." : "The effort adds up.",
     body: "This is what your devices captured on the runs with enough data.",
     milestones,
+  });
+  if (earlier) scenes.push({
+    id: "comparison", label: "A year apart", title: "Two years, side by side.",
+    body: r.inProgress ? "See how your distance added up through the same point last year." : "See how your distance added up across both calendar years.",
   });
   scenes.push({
     id: "finish", label: "The closing frame", title: r.inProgress ? "The year isn’t over." : "That was your year on the run.",
@@ -136,6 +142,11 @@ export function reviewPosterData(r: YearInReview, enteredClimbMeters?: number) {
   const entered = typeof enteredClimbMeters === "number" && enteredClimbMeters > 0 && enteredClimbMeters <= 5_000_000
     ? enteredClimbMeters : undefined;
   const climb = climbMilestone(entered ?? recordedClimb?.meters ?? 0, r.unitPreference);
+  const lastMonth = r.inProgress ? Number(r.asOfDate.slice(5, 7)) : 12;
+  // Do not use the private recap's all-source months for a social export.
+  const mileage = r.story?.shareableMileage;
+  const chartMonths = mileage?.months.filter(m => m.month <= lastMonth);
+  const hasChart = chartMonths && chartMonths.filter(m => m.distanceMeters > 0).length >= 2;
   return {
     headline: headline.replace(/^You kept/, "I kept").replace(/^You went/, "I went").replace(/Yours\.$/, "Mine."),
     period: r.inProgress ? `${r.year} SO FAR / THROUGH ${asOf(r).toUpperCase()} UTC` : String(r.year),
@@ -146,5 +157,9 @@ export function reviewPosterData(r: YearInReview, enteredClimbMeters?: number) {
       : [{ value: int.format(r.activeDays), label: "ACTIVE DAYS" }],
     climb: climb ? { value: climb.everests ? `≈ ${climb.everests}` : climb.climb, detail: climb.everests ? climb.climb : undefined,
       label: entered ? "SELF-REPORTED CLIMB" : "RUNANALYTICS RECORDED CLIMB" } : null,
+    monthlyChart: mileage && hasChart && chartMonths ? {
+      months: chartMonths.map(m => ({ month: m.month, distanceMeters: m.distanceMeters, distance: recapDistance(m.distanceMeters, r) })),
+      runCount: mileage.runCount,
+    } : null,
   };
 }

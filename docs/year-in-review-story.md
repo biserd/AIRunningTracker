@@ -26,3 +26,9 @@ The built-in OpenAI ImageGen tool produced four editorial running backgrounds in
 - The Everest comparison uses cumulative vertical gain divided by 8,848.86 m, Everest's official summit elevation above sea level. It does not represent summiting Everest. Source: [Nepal Survey Department](https://giwmscdntwo.gov.np/media/pdf_upload/sd%20journal%202078_yvrpebb.pdf#page=73).
 
 Verified production release: source `e406554`, Worker `9d127683-7317-485e-a45f-713502fa3190`, container v101 (`sha256:d67b33216ee2558f5993e216c438f767f2967c9f5ff67490b8620158ff3a034a`), and public chunk `year-in-review-WYgUitII.js`. All four JPEGs and both auth gates passed on production. The 42-test regression suite and Chrome desktop/mobile fixtures passed, including city switches, Geo API non-use, exact PNG dimensions, eligible climb, imported climb omission, and the manually entered alternative.
+
+## Integrated analytics chapters
+
+- Before: From the opening, users had to open a separate analytics disclosure and change its chapter selector to reach the monthly chart. After: the monthly chart is one **Continue story** action away. It toggles distance and run count, and exact data remains in an optional accessible table. Weekday rhythm, distance mix, effort and comparable year-over-year data each appear in the main sequence. The main chapter selector jumps directly to any available chapter.
+- On the poster, a compact monthly chart appears automatically when there are first-party RunAnalytics recordings with distance in two or more months. The chart is explicitly labeled as a subset of the overall totals. No expanded export of Strava/Garmin data, calorie or step counts, or identifying data. The same rules apply to the Feed and Stories sizes. The existing first-party or self-reported climb rule is unchanged.
+- Local verification uses synthetic free accounts with and without eligible chart data. No production deployment is implied by this design iteration.

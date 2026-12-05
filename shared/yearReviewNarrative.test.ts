@@ -50,14 +50,31 @@ test("distinct chapters and poster contain only curated totals", () => {
   const rows = Array.from({ length: 7 }, (_, index) => run(new Date(Date.UTC(2026, 0, 5 + index * 7)).toISOString().slice(0, 10), index === 5 ? 21_500 : 7_000));
   const recap = summarizeYear(rows, 2026, "km", now);
   const narrative = buildReviewNarrative(recap, "forward");
-  assert.deepEqual(narrative.map(s => s.id), ["open", "momentum", "moment", "finish"]);
-  assert.equal(narrative[1].title, "7 weeks in a row.");
-  assert.equal(narrative[2].fact?.value, "21.5 km");
-  assert.match(narrative[3].body, /want to head out again/);
+  assert.deepEqual(narrative.map(s => s.id), ["open", "momentum", "rhythm", "moment", "effort", "finish"]);
+  assert.equal(narrative[2].title, "7 weeks in a row.");
+  assert.equal(narrative[3].fact?.value, "21.5 km");
+  assert.match(narrative[5].body, /want to head out again/);
   const poster = reviewPosterData(recap);
   assert.equal(poster.headline, "I kept showing up.");
   assert.equal(poster.primary.value, "63.5 km");
   assert.deepEqual(poster.stats.map(s => s.value), ["7", "7"]);
   assert.doesNotMatch(JSON.stringify(poster), /Do not share|40\.8|151|2026-01-05/);
   assert.deepEqual(Object.values(posterFormats).map(({ width, height }) => [width, height]), [[1080, 1350], [1080, 1920]]);
+});
+test("shareable monthly chart includes only first-party distance, with no unelapsed months or mixed-source runs", () => {
+  const cutoff = new Date("2026-05-09T12:00:00Z");
+  const first = { ...run("2026-01-20", 5000), source: "phone" as const, sources: ["phone" as const] };
+  const second = { ...first, ...run("2026-04-12", 7500) };
+  const external = { ...run("2026-02-01", 35_000), source: "garmin" as const, sources: ["garmin" as const] };
+  const mixed = { ...first, ...run("2026-03-01", 11_000), sources: ["phone" as const, "strava" as const] };
+  const future = { ...first, ...run("2026-07-07", 97_000) };
+  const summary = summarizeYear([first, second, external, mixed, future], 2026, "km", cutoff);
+  assert.equal(summary.distanceMeters, 58_500);
+  assert.deepEqual(reviewPosterData(summary).monthlyChart, {
+    runCount: 2,
+    months: [[1, 5000, "5 km"], [2, 0, "0 km"], [3, 0, "0 km"], [4, 7500, "7.5 km"], [5, 0, "0 km"]]
+      .map(([month, distanceMeters, distance]) => ({ month, distanceMeters, distance })),
+  });
+  assert.equal(reviewPosterData(summarizeYear([first, external, mixed, future], 2026, "km", cutoff)).monthlyChart, null);
+  assert.equal(reviewPosterData(summarizeYear([external, mixed], 2026, "km", cutoff)).monthlyChart, null);
 });
