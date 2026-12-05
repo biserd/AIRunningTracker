@@ -148,10 +148,14 @@ export async function comparisonPayload(store: ShoeStore, slug: string) {
     store.getShoeById(comparison.shoe2Id),
   ]);
   if (!a || !b) return null;
-  const related = await store.getShoeComparisonsByShoeId(a.id);
+  const related = await store.getShoeComparisonsByShoeId(
+    b.slug === "nike-pegasus-39" && a.slug === "nike-pegasus-40" ? b.id : a.id,
+  );
+  const specificallyRelated = [a.slug,b.slug].includes("nike-pegasus-39") && [a.slug,b.slug].includes("nike-pegasus-40")
+    ? related.find(c => c.slug === "nike-pegasus-41-vs-nike-pegasus-39") : undefined;
   return {
     ...publicComparison(comparison, a, b),
-    relatedComparisons: related
+    relatedComparisons: (specificallyRelated ? [specificallyRelated, ...related.filter(c => c !== specificallyRelated)] : related)
       .filter((c) => c.slug !== slug)
       .slice(0, 6)
       .map((c) => ({ slug: c.slug, title: c.title })),

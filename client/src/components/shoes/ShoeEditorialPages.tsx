@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
 import { Helmet } from "react-helmet";
 import { glycerin23Release, shoeUpgradeNote } from "@shared/shoeUpgradeNotes";
+import { pegasusComparisonPath, shoeSearchNotes } from "@shared/shoeSearchNotes";
 import type { RunningShoe, ShoeComparison } from "@shared/schema";
 import {
   buildShoeGuide,
@@ -373,6 +374,7 @@ export function ShoeDetailPage() {
   if (!data) return <LoadState error={!!error} />;
   const s = data.shoe,
     g = buildShoeGuide(s),
+    searchNote = s.slug ? shoeSearchNotes[s.slug] : undefined,
     series = data.seriesShoes || [];
   return (
     <Shell>
@@ -405,6 +407,13 @@ export function ShoeDetailPage() {
           <a href={glycerin23Release.source} className="mt-1 inline-block underline">Brooks Spring 2026 footwear catalogue</a>
           {" "}· Checked {glycerin23Release.checkedOn}
         </div>}
+        {searchNote && <div className="mt-4 border-t border-orange-200 pt-4">
+          <h2 className="font-semibold">{s.brand.toLowerCase() === "puma" ? "Which PUMA model is this?" : "Should you upgrade?"}</h2>
+          <p className="mt-1 max-w-3xl">{searchNote.guidance}</p>
+          <Link className="mt-2 inline-flex min-h-11 items-center font-semibold text-orange-800 underline" href={searchNote.related.href}>{searchNote.related.label} →</Link>
+          <p className="text-sm"><a className="underline" href={searchNote.source}>{searchNote.sourceLabel}</a> · Checked December 5, 2026</p>
+        </div>}
+        {data.comparisons?.some(pair => `/tools/shoes/compare/${pair.slug}` === pegasusComparisonPath) && <Link className="mt-2 inline-flex min-h-11 items-center font-semibold text-orange-800 underline" href={pegasusComparisonPath}>Compare Pegasus 39 and Pegasus 41 →</Link>}
         <p className="mt-4 font-semibold">{shoeAvailability(s)}</p>
         <p className="mt-2 text-sm">
           {g.evidence.status === "source_checked"
@@ -568,8 +577,11 @@ export function ShoeComparisonPage() {
       </header>
       {upgrade && <Section title="What changed, and should you upgrade?">
         <p>{upgrade.change}</p>
-        <p className="mt-2 text-sm"><a href={upgrade.source} className="underline">ASICS launch notes and construction details</a> · Checked November 29, 2026</p>
+        <p className="mt-2 text-sm"><a href={upgrade.source} className="underline">{upgrade.sourceLabel}</a> · Checked {upgrade.checkedOn}</p>
       </Section>}
+      {[a.slug,b.slug].includes("nike-pegasus-39") && [a.slug,b.slug].includes("nike-pegasus-40") &&
+        (data.relatedComparisons || []).some(pair => `/tools/shoes/compare/${pair.slug}` === pegasusComparisonPath) &&
+        <p>Looking for the ReactX update? <Link className="text-orange-800 underline" href={pegasusComparisonPath}>Compare Pegasus 39 and Pegasus 41</Link>.</p>}
       <ShoeHeadToHead key={slug} a={a} b={b} />
       <div className="grid gap-5 md:grid-cols-2">
         {[a, b].map((s) => (

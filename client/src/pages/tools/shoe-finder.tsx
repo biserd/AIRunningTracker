@@ -45,6 +45,12 @@ const footTypeOptions = [
   { value: "unsure", label: "Not sure", description: "Show options without a support preference" }
 ];
 
+const exampleShortlist = [
+  { name: "Nike Pegasus 41", slug: "nike-pegasus-41", role: "Everyday miles", reason: "A neutral road trainer to try at your usual easy pace." },
+  { name: "adidas Adizero EVO SL 2", slug: "adidas-adizero-evo-sl-2", role: "Tempo and intervals", reason: "A lightweight road trainer to try at both warm-up and workout pace." },
+  { name: "Nike Alphafly 4", slug: "nike-alphafly-4", role: "Marathon race day", reason: "A plated racer to test on a long run with race-pace work before committing." },
+];
+
 interface ShoeWithScore extends RunningShoe {
   matchScore: number;
   matchReasons?: string[];
@@ -120,15 +126,26 @@ export default function ShoeFinderPage() {
               </h1>
               
               <p className="text-lg text-gray-600">
-                Answer three questions to build a running-shoe shortlist. We rank catalogue categories and your preferences; a try-on and your experience decide the fit.
+                Build a free shortlist for your running goal and see why each shoe made the list. No account needed.
               </p>
             </div>
           </div>
         </div>
 
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+          <details className="mb-5 rounded-xl border border-gray-200 bg-white px-4 sm:px-6">
+            <summary className="min-h-11 cursor-pointer py-3 font-semibold text-charcoal focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-700">See an example shortlist</summary>
+            <p className="pb-3 text-sm text-gray-600">Example only: three roles in a road-running rotation. Your results use your own answers.</p>
+            <ul className="grid gap-3 pb-4 sm:grid-cols-3">
+              {exampleShortlist.map(shoe => <li key={shoe.slug} className="min-w-0 rounded-lg bg-slate-50 px-3 py-2">
+                <p className="text-sm font-semibold text-slate-700">{shoe.role}</p>
+                <Link href={`/tools/shoes/${shoe.slug}`} className="inline-flex min-h-11 items-center font-semibold text-orange-800 underline">{shoe.name}</Link>
+                <p className="text-sm text-gray-600">{shoe.reason}</p>
+              </li>)}
+            </ul>
+          </details>
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sm:p-8 mb-8">
-            <h2 className="text-xl font-bold text-charcoal mb-6">Tell Us About Yourself</h2>
+            <h2 className="text-xl font-bold text-charcoal mb-6">Build your shortlist</h2>
             
             <div className="space-y-8">
               <div>

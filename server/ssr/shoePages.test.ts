@@ -14,6 +14,7 @@ import { sanitizeShoeRecord } from "../mcp/shoePresentation";
 import { comparisonList, publicComparison, shoePayload, type ShoeStore } from "../shoeCatalogPresentation";
 import { shoeSeriesHistory } from "../shoeSeries";
 import { novablastMatchupSlug, novablastStackExamples } from "../../shared/shoeUpgradeNotes";
+import { pegasusComparisonSlug, shoeSearchNotes } from "../../shared/shoeSearchNotes";
 
 (globalThis as typeof globalThis & { React: typeof React }).React = React;
 const a = {
@@ -74,6 +75,29 @@ const c = {
   verdict: "Guaranteed faster",
 } as ShoeComparison;
 const shoes = [a, b, legacy];
+test("launch and Puma intent notes render with the original self-canonicals and destination links", async () => {
+  const { renderShoeDocument } = await import("./shoePages");
+  const fixture = Object.entries(shoeSearchNotes).map(([slug, note], i) => ({
+    ...a, id: 500+i, slug, brand: note!.heading.split(" ")[0],
+    model: note!.heading.split(" ").slice(1).join(" "), seriesName: null,
+  }));
+  const fixtureStore: ShoeStore = { ...store, getShoes: async () => fixture,
+    getShoeBySlug: async slug => fixture.find(s => s.slug === slug),
+    getShoeComparisonsByShoeId: async () => [] };
+  for (const [slug,note] of Object.entries(shoeSearchNotes)) {
+    const path = `/tools/shoes/${slug}`;
+    const result = await renderShoeDocument(path, fixtureStore, '<!doctype html><html><head></head><body><div id="root"></div></body></html>');
+    const html = result.html!;
+    assert.equal(result.status, 200, slug);
+    assert.ok(html.includes(`rel="canonical" href="https://aitracker.run${path}"`), slug);
+    assert.ok(html.includes(`href="${note!.related.href}"`), slug);
+    assert.ok(html.includes(`href="${note!.source}"`), slug);
+    assert.equal((html.match(/<h1[ >]/g) ?? []).length, 1, slug);
+  }
+  const g = buildComparisonGuide({ ...a, slug: "nike-pegasus-41" }, { ...b, slug: "nike-pegasus-39", availability: "unknown" });
+  assert.equal(g.heading, "Nike Pegasus 39 vs 41", pegasusComparisonSlug);
+  assert.match(g.verdict, /ReactX/);
+});
 test("reviewed guidance is explicit and does not override upcoming warnings or name a winner", () => {
   const review = {
     ...c,

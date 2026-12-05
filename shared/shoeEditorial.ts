@@ -2,6 +2,7 @@ import type { RunningShoe } from "./schema";
 import { isShoeManufacturerHost, safeShoeSource, shoeNumber, shoeAvailability } from "./shoeEvidence";
 import { bostonCheckedOn, bostonProfile } from "./shoeProfile";
 import { glycerin23Release, shoeUpgradeNote } from "./shoeUpgradeNotes";
+import { shoeSearchNotes } from "./shoeSearchNotes";
 
 export const SHOE_EDITORIAL_VERSION = "2026-11-07.1";
 export const STRUCTURE_26_FIT_SOURCE = "https://www.nike.com/t/structure-26-mens-road-running-shoes-extra-wide-M4sx9fru/HQ2588-001";
@@ -168,13 +169,15 @@ export function buildShoeGuide(s: RunningShoe): ShoeGuide {
   const structure = s.slug === "nike-structure-26";
   const vaporfly = s.slug === "nike-vaporfly-4";
   const glycerin = s.slug === "brooks-glycerin-23";
+  const searchNote = s.slug ? shoeSearchNotes[s.slug] : undefined;
   return {
     title: `${name}: Specs & Buying Guide`,
     ...(structure ? {searchTitle: "Nike Structure 26: Width, Fit & Specs", heading: "Nike Structure 26: Width Options and Fit"}
       : vaporfly ? {searchTitle: "Nike Vaporfly 4: Fit, Specs & Race-Day Use", heading: "Nike Vaporfly 4: Fit and Specs"}
-      : glycerin ? {searchTitle: glycerin23Release.title} : {}),
-    description: glycerin ? "Brooks Glycerin 23 U.S. release schedule, standard vs GTS fit, and checked weight, stack and drop. Historical release dates are separate from current stock." : `${name} for ${categoryName(s.category)}: weight, stack, drop, recorded price, alternatives and buying guidance. ${evidence.status === "source_checked" ? "Dated source evidence." : "Historical data clearly labeled."}`,
-    summary: structure ? "The Structure 26 is a supportive daily trainer. Nike documents a midfoot support system and lists regular and wide fits for the US men's model. The specification table still identifies historical measurements that need rechecking." : summary,
+      : glycerin ? {searchTitle: glycerin23Release.title}
+      : searchNote ? {searchTitle: searchNote.title, heading: searchNote.heading} : {}),
+    description: searchNote?.description ?? (glycerin ? "Brooks Glycerin 23 U.S. release schedule, standard vs GTS fit, and checked weight, stack and drop. Historical release dates are separate from current stock." : `${name} for ${categoryName(s.category)}: weight, stack, drop, recorded price, alternatives and buying guidance. ${evidence.status === "source_checked" ? "Dated source evidence." : "Historical data clearly labeled."}`),
+    summary: searchNote?.summary ?? (structure ? "The Structure 26 is a supportive daily trainer. Nike documents a midfoot support system and lists regular and wide fits for the US men's model. The specification table still identifies historical measurements that need rechecking." : summary),
     sections,
     questions: [
       {
