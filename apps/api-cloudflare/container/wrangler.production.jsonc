@@ -57,7 +57,8 @@
   // December shoe catalogue, comparison pages, and model history (e5c7ead).
   // Free Year in Review and December monthly web offer (d8deb10; no database changes).
   // Free Year in Review top banner and sign-in return (abde627; Stripe terms unchanged).
-  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:7654f13230bbb502ba7bd76c50f5fd97dbf9764bfbcfa57fc9e4df7896f5725a",
+  // Pegasus and Puma search intent, verified launch details, and finder example (13b43c4).
+  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:64abd3dfde0bf746c4448751b79e9bf090f37beece830c440b20f2112c50791f",
     "instance_type":"standard-1","max_instances":2 }],
   "durable_objects": { "bindings": [{ "name":"WEB","class_name":"RunAnalyticsProduction" }] },
   "migrations": [{ "tag":"v1","new_sqlite_classes":["RunAnalyticsProduction"] }],
