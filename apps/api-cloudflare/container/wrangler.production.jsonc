@@ -59,7 +59,8 @@
   // Free Year in Review top banner and sign-in return (abde627; Stripe terms unchanged).
   // Pegasus and Puma search intent, verified launch details, and finder example (13b43c4).
   // Six-chapter private Year in Review with the shoe search release retained (5e0485f).
-  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:52c8094bd37d2ad37f78679fa8bad2cc654f0c4ced5f33bba9df7fcc4ee04a82",
+  // Story-first recap, privacy-safe editorial tone, and Feed/Stories exports (48b2d6c).
+  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:38af5ab2208d670fa48ba16b1c4b60e675ecd0a02609c66cc738d8d81d8d1afb",
     "instance_type":"standard-1","max_instances":2 }],
   "durable_objects": { "bindings": [{ "name":"WEB","class_name":"RunAnalyticsProduction" }] },
   "migrations": [{ "tag":"v1","new_sqlite_classes":["RunAnalyticsProduction"] }],

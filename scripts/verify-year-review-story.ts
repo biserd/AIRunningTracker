@@ -25,6 +25,13 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     assert.equal(await page.$('[data-testid="pwa-install-prompt"]'), null);
     assert.equal(await page.$eval(".recap-chapter", node => getComputedStyle(node).animationName), "none");
+    if (profile.name === "mobile") await page.evaluate(`
+      Object.defineProperty(navigator, "canShare", { configurable: true, value: data => data.files?.[0]?.type === "image/png" });
+      Object.defineProperty(navigator, "share", { configurable: true, value: data => {
+        document.body.dataset.previewShare = data.files?.[0]?.name ?? "";
+        return Promise.resolve();
+      } });
+    `);
     if (output) await page.screenshot({ path: join(output, `${profile.name}-story.png`), fullPage: true });
     await page.click(".recap-story-meta button");
     const preview = ".recap-poster-preview img";
@@ -45,6 +52,10 @@ try {
         const bytes = await page.evaluate(async url => Array.from(new Uint8Array(await (await fetch(url)).arrayBuffer())), link.url);
         await writeFile(join(output, `${profile.name}-${format.toLowerCase()}.png`), Uint8Array.from(bytes));
       }
+    }
+    if (profile.name === "mobile") {
+      await page.$eval(".recap-poster-controls button.recap-action-primary", node => (node as HTMLButtonElement).click());
+      await page.waitForSelector("body[data-preview-share$='-stories.png']", { timeout: 5_000 });
     }
     await page.click('[aria-label="Close poster"]');
     await page.waitForFunction(() => document.activeElement?.closest(".recap-story-meta"));
