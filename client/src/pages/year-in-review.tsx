@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type TouchEvent } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type TouchEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, BarChart3, CalendarDays, Flag, Footprints, ImagePlus, Mountain, TrendingUp } from "lucide-react";
 import { Helmet } from "react-helmet";
@@ -288,6 +288,7 @@ function RecapStory({ recap }: { recap: YearInReview }) {
   const [posterOpen, setPosterOpen] = useState(false);
   const [numbersOpen, setNumbersOpen] = useState(false);
   const panelHeading = useRef<HTMLHeadingElement>(null);
+  const focusNextFrame = useRef(false);
   const posterHeading = useRef<HTMLHeadingElement>(null);
   const posterTrigger = useRef<HTMLButtonElement | null>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -303,11 +304,17 @@ function RecapStory({ recap }: { recap: YearInReview }) {
   const frame = scenes[index];
   const last = index === scenes.length - 1;
   const peak = Math.max(1, ...(frame.trail ?? []));
+  useLayoutEffect(() => {
+    if (focusNextFrame.current) {
+      focusNextFrame.current = false;
+      panelHeading.current?.focus({ preventScroll: true });
+    }
+  }, [index]);
   function go(step: number, focus: boolean) {
     const next = Math.max(0, Math.min(step, scenes.length - 1));
     if (index === next) return;
+    focusNextFrame.current = focus;
     setIndex(next);
-    if (focus) requestAnimationFrame(() => panelHeading.current?.focus({ preventScroll: true }));
   }
   function open(trigger: HTMLButtonElement) {
     posterTrigger.current = trigger;

@@ -49,15 +49,19 @@ export async function renderYearReviewPoster(recap: YearInReview, format: Poster
   line("RUN ANALYTICS / YEAR IN REVIEW", margin, top, 30, 750, orange);
   line(data.period, margin, top + 52, 28, 650, muted);
   const headline = data.headline.toUpperCase();
-  let words: string[] = [], current = "";
   font(900, 100);
-  for (const word of headline.split(" ")) {
-    const next = current ? `${current} ${word}` : word;
-    if (current && ctx.measureText(next).width > widthInside) { words.push(current); current = word; }
-    else current = next;
+  let lines = [headline];
+  if (ctx.measureText(headline).width > widthInside) {
+    const words = headline.split(" ");
+    let best = Infinity;
+    for (let i = 1; i < words.length; i++) {
+      const groups = [words.slice(0, i).join(" "), words.slice(i).join(" ")];
+      const [a, b] = groups.map(group => ctx.measureText(group).width);
+      const score = Math.max(a, b) + Math.abs(a - b) * .1;
+      if (score < best) { best = score; lines = groups; }
+    }
   }
-  if (current) words.push(current);
-  words.forEach((text, i) => line(text, margin, top + 186 + i * 104, 100, 900, white));
+  lines.forEach((text, i) => line(text, margin, top + 186 + i * 104, 100, 900, white));
   const bottom = stories ? 1440 : 1000;
   line(data.primary.label, margin, bottom, 29, 780, orange);
   line(data.primary.value, margin, bottom + 123, 122, 900, white);

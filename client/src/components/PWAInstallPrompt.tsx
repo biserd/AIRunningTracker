@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Download, X } from "lucide-react";
 import { isStandalonePWA } from "@/lib/push";
+import { useLocation } from "wouter";
+import { yearInReviewPagePath } from "@shared/yearInReview";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -12,6 +14,7 @@ const DISMISS_KEY = "pwa_install_dismissed_at";
 const DISMISS_DAYS = 7;
 
 export default function PWAInstallPrompt() {
+  const [location] = useLocation();
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
 
@@ -53,7 +56,7 @@ export default function PWAInstallPrompt() {
     setVisible(false);
   };
 
-  if (!visible || !deferred) return null;
+  if (!visible || !deferred || location === yearInReviewPagePath) return null;
 
   return (
     <div

@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import puppeteer from "puppeteer";
+
+const origin = process.env.YEAR_REVIEW_PREVIEW_ORIGIN ?? "http://127.0.0.1:4192";
+if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) throw new Error("Use the local, synthetic preview server.");
+const output = process.env.YEAR_REVIEW_VISUAL_OUTPUT;
+if (output) await mkdir(output, { recursive: true });
+const browser = await puppeteer.launch({ headless: true, executablePath: process.env.YEAR_REVIEW_CHROME });
+try {
+  for (const profile of [{ name: "desktop", width: 1366, height: 900 }, { name: "mobile", width: 390, height: 844 }]) {
+    const page = await browser.newPage();
+    await page.setViewport({ width: profile.width, height: profile.height, hasTouch: profile.name === "mobile" });
+    await page.emulateMediaFeatures([{ name:"prefers-reduced-motion", value:"reduce" },
+      { name: "prefers-color-scheme", value: profile.name === "mobile" ? "dark" : "light" }]);
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(String(error)));
+    const edit = page.waitForResponse(res => res.url().endsWith("/api/runs/year-review-editorial"));
+    await page.goto(`${origin}/year-in-review`, { waitUntil: "domcontentloaded" });
+    assert.equal((await edit).status(), 200);
+    await page.waitForSelector('[data-testid="recap-story-open"] h2');
+    assert.ok(await page.$("[data-testid='recap-story-open'] dd"));
+    assert.equal(await page.$("[aria-label='Year in Review chapters']"), null);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    assert.equal(await page.$('[data-testid="pwa-install-prompt"]'), null);
+    assert.equal(await page.$eval(".recap-chapter", node => getComputedStyle(node).animationName), "none");
+    if (output) await page.screenshot({ path: join(output, `${profile.name}-story.png`), fullPage: true });
+    await page.click(".recap-story-meta button");
+    const preview = ".recap-poster-preview img";
+    for (const [format, width, height] of [["Feed", 1080, 1350], ["Stories", 1080, 1920]] as const) {
+      if (format === "Stories") await page.click(".recap-formats button:nth-child(2)");
+      await page.waitForFunction((selector, h) => (document.querySelector(selector) as HTMLImageElement)?.naturalHeight === h, {}, preview, height);
+      const link = await page.$eval(".recap-poster-controls a[download]", node => ({
+        url: (node as HTMLAnchorElement).href, name: (node as HTMLAnchorElement).download,
+      }));
+      assert.match(link.name, new RegExp(format.toLowerCase() + "\\.png$"));
+      const png = await page.evaluate(async url => {
+        const body = await (await fetch(url)).arrayBuffer();
+        const view = new DataView(body);
+        return [view.getUint32(0), view.getUint32(16), view.getUint32(20)];
+      }, link.url);
+      assert.deepEqual(png, [0x89504e47, width, height]);
+      if (output) {
+        const bytes = await page.evaluate(async url => Array.from(new Uint8Array(await (await fetch(url)).arrayBuffer())), link.url);
+        await writeFile(join(output, `${profile.name}-${format.toLowerCase()}.png`), Uint8Array.from(bytes));
+      }
+    }
+    await page.click('[aria-label="Close poster"]');
+    await page.waitForFunction(() => document.activeElement?.closest(".recap-story-meta"));
+    await page.click(".recap-story-nav button:last-child");
+    await page.waitForSelector('[data-testid="recap-story-momentum"]');
+    await page.keyboard.press("ArrowRight");
+    await page.waitForSelector('[data-testid="recap-story-moment"]');
+    await page.keyboard.press("ArrowRight");
+    const finish = await page.waitForSelector('[data-testid="recap-story-finish"]');
+    assert.match(await finish!.evaluate(node => node.textContent ?? ""), /want to head out again/);
+    await page.click(".recap-numbers > summary");
+    await page.waitForSelector("[aria-label='Year in Review chapters'] select");
+    await page.select("[aria-label='Year in Review chapters'] select", "5");
+    await page.waitForSelector("[aria-label='Year over year comparison']");
+    assert.deepEqual(errors, []);
+    console.log(`${profile.name}: first result, quick poster access, both PNGs, focus return, keyboard, reduced motion, charts passed`);
+    await page.close();
+  }
+} finally { await browser.close(); }
