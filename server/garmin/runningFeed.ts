@@ -12,14 +12,14 @@ function stravaRun(row:StravaRow):FeedRun {
 }
 export class RunningFeed {
   constructor(private db:AtomicSqlDatabase){}
-  async read(userId:number, recapYear?: number){
+  async read(userId:number, recapYear?: number, comparePreviousYear = false){
     const user=await this.db.prepare('SELECT unit_preference,subscription_plan,subscription_status,strava_connected FROM users WHERE id=?').bind(userId).first<{unit_preference:string;subscription_plan:string|null;subscription_status:string|null;strava_connected:number}>();
     if(!user)throw new Error('RUNNER_NOT_FOUND');
     const cap=recapYear!==undefined||hasPremiumAccess({subscriptionPlan:user.subscription_plan,subscriptionStatus:user.subscription_status})?null:FREE_ACTIVITY_LIMIT;
     // Pad the query for historic timestamps with explicit offsets; summarizeYear
     // owns the precise UTC cutoff. Match possible cross-boundary duplicate runs.
     const window = recapYear===undefined ? [] : [
-      new Date(Date.UTC(recapYear,0,1)-86400000).toISOString(),
+      new Date(Date.UTC(recapYear-(comparePreviousYear ? 1 : 0),0,1)-86400000).toISOString(),
       new Date(Date.UTC(recapYear+1,0,2)).toISOString(),
     ];
     const within = window.length ? ' AND start_date >= ? AND start_date < ?' : '';
@@ -85,7 +85,7 @@ export function registerRunningFeed(app:Express,deps:{authenticate:RequestHandle
       typeof requested==='string'&&/^\d{4}$/.test(requested)?Number(requested):NaN;
     if(!Number.isInteger(year)||year<2000||year>now.getUTCFullYear())return res.status(400).json({message:'Invalid recap year.'});
     try{
-      const feed=await new RunningFeed(await deps.db()).read((req as any).user.id,year);
+      const feed=await new RunningFeed(await deps.db()).read((req as any).user.id,year,true);
       return res.json(summarizeYear(feed.all,year,feed.unitPreference,now));
     }catch{return res.status(503).json({message:'Your Year in Review is temporarily unavailable.'});}
   });
