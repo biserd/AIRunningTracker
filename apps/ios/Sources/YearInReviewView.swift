@@ -105,6 +105,7 @@ struct NativeYearInReview: Decodable {
     static var utc: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+        calendar.locale = .autoupdatingCurrent
         return calendar
     }
     static func initialYear(now: Date = .now) -> Int {

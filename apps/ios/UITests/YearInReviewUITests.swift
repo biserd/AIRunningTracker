@@ -56,6 +56,7 @@ final class YearInReviewUITests: XCTestCase {
             let image = app.descendants(matching: .any)["review-poster-image"].firstMatch
             if !image.isHittable { app.swipeUp(velocity: .slow) }
             XCTAssertTrue(image.waitForExistence(timeout: 6))
+            XCTAssertEqual(image.value as? String, "Feed")
             XCTAssertTrue(image.label.contains("Distance by month"))
             capture("Feed poster with monthly chart")
             if tablet {
@@ -68,8 +69,10 @@ final class YearInReviewUITests: XCTestCase {
                                                     object: dimensions)
             XCTAssertEqual(XCTWaiter.wait(for: [stories], timeout: 8), .completed)
             if !image.isHittable { app.swipeUp(velocity: .slow) }
-            XCTAssertTrue(image.waitForExistence(timeout: 12))
+            let rendered = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Stories"), object: image)
+            XCTAssertEqual(XCTWaiter.wait(for: [rendered], timeout: 12), .completed)
             XCTAssertTrue(image.label.contains("Distance by month"))
+            if !tablet { app.swipeUp(velocity: .slow) }
             capture("Stories poster with monthly chart")
         }
         app.buttons["review-poster-done"].tap()

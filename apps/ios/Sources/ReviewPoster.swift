@@ -228,6 +228,7 @@ struct ReviewPosterView: View {
                                 .frame(maxWidth: 335).frame(maxWidth: .infinity)
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
                                 .accessibilityLabel(content.accessibilityText)
+                                .accessibilityValue(format.title)
                                 .accessibilityIdentifier("review-poster-image")
                         } else if !failed {
                             ProgressView("Preparing your poster…").frame(maxWidth: .infinity)
@@ -267,7 +268,8 @@ struct ReviewPosterView: View {
                 if typeSize.isAccessibilitySize { formatPicker.pickerStyle(.menu) }
                 else { formatPicker.pickerStyle(.segmented) }
             }.frame(minHeight: 44).accessibilityIdentifier("review-poster-format")
-            Text("\(Int(format.pixels.width)) × \(Int(format.pixels.height)) PNG").font(.footnote).foregroundStyle(.secondary)
+            Text(verbatim: "\(Int(format.pixels.width)) × \(Int(format.pixels.height)) PNG")
+                .font(.footnote).foregroundStyle(.secondary)
                 .accessibilityIdentifier("review-poster-dimensions")
             Text(content.mileage.isEmpty ? "The monthly chart needs RunAnalytics recordings in at least two months."
                  : "Monthly chart: runs recorded in RunAnalytics only.")
