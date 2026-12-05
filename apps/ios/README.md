@@ -42,6 +42,15 @@ The generated Xcode project is ignored; project.yml is the source of truth.
 
 ## Implemented
 
+- Free native Year in Review under Progress: swipe or jump between eligible story
+  chapters, with monthly distance and run counts, running rhythm, distance mix,
+  recorded effort, and year-over-year comparison when available. Accessibility
+  sizes use a linear story and readable monthly values. Tap Make a poster to pick
+  optional city scenery and share a 1080 × 1350 Feed or 1080 × 1920 Stories PNG
+  via the system share sheet. No subscription, GPS permission, or upload is
+  required. The export chart needs RunAnalytics-recorded mileage in at least two
+  months; imported monthly mileage and private steps and calories stay in the
+  recap. Poster climb is limited to RunAnalytics-recorded or self-entered totals.
 - Native Run, Coach, Plan, Progress and Settings tabs, Dynamic Type, orange primary actions.
 - Plan has its own tab/sidebar destination. Progress and the Run connection card
   open native Garmin sleep/HRV/recovery readings from the existing read-only web

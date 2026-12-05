@@ -31,15 +31,50 @@ final class YearInReviewUITests: XCTestCase {
         let next = app.buttons["year-in-review-next"], previous = app.buttons["year-in-review-previous"]
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         XCTAssertFalse(previous.isEnabled)
-        for chapter in 1...5 {
+        for chapter in 1...6 {
             next.tap()
             let title = app.staticTexts["year-in-review-chapter-\(chapter)"]
             XCTAssertTrue(title.waitForExistence(timeout: 6), "Chapter \(chapter + 1) should open")
+            if chapter == 1 {
+                XCTAssertTrue(app.staticTexts["review-monthly-chart-title"].waitForExistence(timeout: 5))
+                if dark { capture("Monthly values — dark, accessibility type") }
+            }
             if !dark && [1, 2, 5].contains(chapter) { capture("Recap chapter \(chapter + 1)") }
         }
-        XCTAssertFalse(next.isEnabled)
+        let finish = app.buttons["year-in-review-finish-poster"]
+        XCTAssertTrue(finish.waitForExistence(timeout: 5))
+        finish.tap()
+        XCTAssertTrue(app.navigationBars["Your running poster"].waitForExistence(timeout: 8))
+        let dimensions = app.staticTexts["review-poster-dimensions"]
+        XCTAssertTrue(dimensions.waitForExistence(timeout: 8))
+        XCTAssertTrue(dimensions.label.contains("1080 × 1350"))
+        let scope = app.staticTexts["review-poster-chart-scope"]
+        XCTAssertTrue(scope.label.contains("runs recorded in RunAnalytics only"))
+        let share = app.descendants(matching: .any)["review-poster-share"].firstMatch
+        XCTAssertTrue(share.waitForExistence(timeout: 12))
+        if !dark {
+            let image = app.descendants(matching: .any)["review-poster-image"].firstMatch
+            if !image.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(image.waitForExistence(timeout: 6))
+            XCTAssertTrue(image.label.contains("Distance by month"))
+            capture("Feed poster with monthly chart")
+            if tablet {
+                app.buttons["Stories"].firstMatch.tap()
+            } else {
+                app.swipeDown(velocity: .slow)
+                app.buttons["Stories"].firstMatch.tap()
+            }
+            let stories = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "1080 × 1920"),
+                                                    object: dimensions)
+            XCTAssertEqual(XCTWaiter.wait(for: [stories], timeout: 8), .completed)
+            if !image.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(image.waitForExistence(timeout: 12))
+            XCTAssertTrue(image.label.contains("Distance by month"))
+            capture("Stories poster with monthly chart")
+        }
+        app.buttons["review-poster-done"].tap()
         previous.tap()
-        XCTAssertTrue(app.staticTexts["year-in-review-chapter-4"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.staticTexts["year-in-review-chapter-5"].waitForExistence(timeout: 6))
         XCTAssertFalse(app.buttons["See Premium options"].exists)
     }
 

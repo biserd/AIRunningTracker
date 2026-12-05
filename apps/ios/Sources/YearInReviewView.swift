@@ -19,6 +19,23 @@ struct NativeYearInReview: Decodable {
             let distanceMeters: Double
             let months: [Month]
         }
+        struct Milestones: Decodable {
+            struct Steps: Decodable { let total: Int; let recordedRuns: Int; let estimatedRuns: Int }
+            struct Energy: Decodable { let kilocalories: Int; let runCount: Int }
+            struct Climb: Decodable { let meters: Double; let runCount: Int }
+            let steps: Steps?
+            let energy: Energy?
+            let ownClimb: Climb?
+        }
+        struct ShareableMileage: Decodable {
+            struct MonthDistance: Decodable, Identifiable {
+                let month: Int
+                let distanceMeters: Double
+                var id: Int { month }
+            }
+            let runCount: Int
+            let months: [MonthDistance]
+        }
         let weekdays: [Weekday]
         let activeWeeks: Int
         let longestWeekStreak: Int
@@ -30,6 +47,8 @@ struct NativeYearInReview: Decodable {
         let elevationGainMeters: Double?
         let elevationRunCount: Int
         let previous: Previous?
+        let milestones: Milestones?
+        let shareableMileage: ShareableMileage?
     }
     let year: Int
     let asOfDate: String
@@ -46,7 +65,7 @@ struct NativeYearInReview: Decodable {
 
     var miles: Bool { unitPreference == "miles" }
     var unit: String { miles ? "mi" : "km" }
-    var monthLimit: Int { inProgress ? Int(asOfDate.split(separator: "-").dropFirst().first ?? "") ?? 12 : 12 }
+    var monthLimit: Int { inProgress ? min(12, max(1, Int(asOfDate.split(separator: "-").dropFirst().first ?? "") ?? 12)) : 12 }
     var visibleMonths: [Month] { months.filter { $0.month <= monthLimit } }
     func scaledDistance(_ meters: Double) -> Double { meters / (miles ? 1609.344 : 1000) }
     func distance(_ meters: Double) -> String {
@@ -57,6 +76,31 @@ struct NativeYearInReview: Decodable {
         guard scaled.isFinite, scaled >= 0, scaled < Double(Int.max) else { return "Not recorded" }
         let value = Int(scaled.rounded())
         return "\(value / 60):\(String(format: "%02d", value % 60)) /\(unit)"
+    }
+    var period: String {
+        guard inProgress else { return String(year) }
+        let parts = asOfDate.split(separator: "-")
+        guard parts.count == 3, let month = Int(parts[1]), let day = Int(parts[2]), (1...12).contains(month) else {
+            return "\(year) so far"
+        }
+        return "\(year) so far · through \(monthLabel(month)) \(day) UTC"
+    }
+    var overviewHeadline: String {
+        if (story?.longestWeekStreak ?? 0) >= 6 { return "You kept showing up." }
+        if let last = story?.previous, last.distanceMeters > 0, distanceMeters - last.distanceMeters >= max(1000, last.distanceMeters * 0.1) {
+            return "You went farther."
+        }
+        if longestRunMeters >= 21_097.5 { return "You went the distance." }
+        return runCount == 1 ? "One run. Yours." : "The runs that made your year."
+    }
+    func climbDistance(_ meters: Double) -> String {
+        (meters * (miles ? 3.28084 : 1)).formatted(.number.precision(.fractionLength(0))) + (miles ? " ft" : " m")
+    }
+    // Cumulative ascent compared to the official summit elevation, not a summit claim.
+    func everest(_ meters: Double) -> String? {
+        let height = 8_848.86
+        guard meters.isFinite, meters >= height / 4 else { return nil }
+        return (meters / height).formatted(.number.precision(.fractionLength(0...1))) + "× Everest"
     }
     static var utc: Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -70,16 +114,17 @@ struct NativeYearInReview: Decodable {
 }
 
 private enum ReviewChapter: Int, CaseIterable, Identifiable {
-    case overview, momentum, rhythm, distance, effort, comparison
+    case overview, momentum, rhythm, distance, effort, comparison, closing
     var id: Int { rawValue }
     var label: String {
         switch self {
         case .overview: "Overview"
-        case .momentum: "Momentum"
-        case .rhythm: "Rhythm"
-        case .distance: "Long runs"
-        case .effort: "Pace & climb"
+        case .momentum: "By month"
+        case .rhythm: "Running rhythm"
+        case .distance: "Distance mix"
+        case .effort: "Pace & effort"
         case .comparison: "Year over year"
+        case .closing: "Closing"
         }
     }
     var icon: String {
@@ -90,6 +135,7 @@ private enum ReviewChapter: Int, CaseIterable, Identifiable {
         case .distance: "figure.run"
         case .effort: "mountain.2"
         case .comparison: "chart.line.uptrend.xyaxis"
+        case .closing: "flag"
         }
     }
 }
@@ -101,6 +147,8 @@ struct YearInReviewView: View {
     @State private var year = NativeYearInReview.initialYear()
     @State private var recap: NativeYearInReview?
     @State private var chapter: ReviewChapter = .overview
+    @State private var artwork: ReviewArtwork = .mountain
+    @State private var posterPresented = false
     @State private var failed = false
     @State private var attempt = 0
     private var currentYear: Int { NativeYearInReview.utc.component(.year, from: .now) }
@@ -132,9 +180,30 @@ struct YearInReviewView: View {
         .background(RunDesign.canvas)
         .navigationTitle("Year in Review")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let recap, recap.year == year, recap.runCount > 0 {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Menu {
+                        Picker("Artwork city", selection: $artwork) {
+                            ForEach(ReviewArtwork.allCases) { Text($0.title).tag($0) }
+                        }.pickerStyle(.inline)
+                    } label: {
+                        Image(systemName: "photo.on.rectangle")
+                    }.accessibilityLabel("Artwork city").accessibilityValue(artwork.title)
+                    Button { posterPresented = true } label: {
+                        Label("Make a poster", systemImage: "square.and.arrow.up").labelStyle(.iconOnly)
+                    }.accessibilityIdentifier("year-in-review-poster")
+                }
+            }
+        }
+        .sheet(isPresented: $posterPresented) {
+            if let recap, recap.year == year, recap.runCount > 0 {
+                ReviewPosterView(recap: recap, artwork: $artwork)
+            }
+        }
         .task(id: "\(account):\(year):\(attempt)") { await load() }
-        .onChange(of: year) { chapter = .overview }
-        .onChange(of: account) { recap = nil; chapter = .overview }
+        .onChange(of: year) { chapter = .overview; posterPresented = false }
+        .onChange(of: account) { recap = nil; chapter = .overview; artwork = .mountain; posterPresented = false }
     }
 
     private var header: some View {
@@ -151,7 +220,7 @@ struct YearInReviewView: View {
     }
 
     private var tagline: some View {
-        Text("Your running story").font(.subheadline.weight(.semibold)).foregroundStyle(RunDesign.mutedText)
+        Text("Your running story · Free").font(.subheadline.weight(.semibold)).foregroundStyle(RunDesign.mutedText)
     }
 
     private var yearPicker: some View {
@@ -162,51 +231,74 @@ struct YearInReviewView: View {
     }
 
     private func story(_ data: NativeYearInReview) -> some View {
-        let chapters = data.story == nil ? [.overview, .momentum] : ReviewChapter.allCases
-        return VStack(spacing: 0) {
-            if reduceMotion || typeSize.isAccessibilitySize {
-                page(chapter, data).id(chapter)
-            } else {
-                TabView(selection: $chapter) {
-                    ForEach(chapters) { item in page(item, data).tag(item) }
-                }
-                .tabViewStyle(.page(indexDisplayMode: .never))
-                .accessibilityIdentifier("year-in-review-pages")
+        let chapters = ReviewChapter.allCases.filter { item in
+            switch item {
+            case .overview, .closing: true
+            case .momentum: data.runCount > 1
+            case .rhythm: data.runCount > 1 && data.story != nil
+            case .distance: data.runCount > 1 && data.longestRunMeters > 0 && data.story != nil
+            case .effort: data.story?.milestones?.steps != nil || data.story?.milestones?.energy != nil ||
+                (data.story?.elevationGainMeters ?? 0) > 0 || (data.runCount > 1 && data.story?.paceSecondsPerKm != nil)
+            case .comparison: data.story?.previous != nil
             }
-            navigation(chapters)
+        }
+        return GeometryReader { space in
+            let wide = space.size.width >= 690 && !typeSize.isAccessibilitySize
+            let current = chapters.contains(chapter) ? chapter : .overview
+            VStack(spacing: 0) {
+                if reduceMotion || typeSize.isAccessibilitySize {
+                    page(current, data, wide: wide).id(current)
+                } else {
+                    TabView(selection: $chapter) {
+                        ForEach(chapters) { item in page(item, data, wide: wide).tag(item) }
+                    }
+                    .tabViewStyle(.page(indexDisplayMode: .never))
+                    .accessibilityIdentifier("year-in-review-pages")
+                }
+                navigation(chapters, current: current)
+            }
+            .onChange(of: chapters) { if !chapters.contains(chapter) { chapter = .overview } }
         }
     }
 
-    private func navigation(_ chapters: [ReviewChapter]) -> some View {
-        HStack(spacing: 8) {
-            Button { select(chapter.rawValue - 1, from: chapters) } label: {
+    private func navigation(_ chapters: [ReviewChapter], current: ReviewChapter) -> some View {
+        let index = chapters.firstIndex(of: current) ?? 0
+        let last = index == chapters.count - 1
+        return HStack(spacing: 8) {
+            Button { select(index - 1, from: chapters) } label: {
                 Image(systemName: "chevron.left").frame(width: 44, height: 44)
             }
-            .buttonStyle(.bordered).disabled(chapter == chapters.first)
+            .buttonStyle(.bordered).disabled(index == 0)
             .accessibilityLabel("Previous chapter").accessibilityIdentifier("year-in-review-previous")
             Spacer(minLength: 0)
             Menu {
                 ForEach(chapters) { item in
-                    Button { select(item.rawValue, from: chapters) } label: {
-                        if item == chapter { Label(item.label, systemImage: "checkmark") }
+                    Button {
+                        if let position = chapters.firstIndex(of: item) { select(position, from: chapters) }
+                    } label: {
+                        if item == current { Label(item.label, systemImage: "checkmark") }
                         else { Text(item.label) }
                     }
                 }
             } label: {
                 HStack(spacing: 5) {
-                    Text("\(chapter.rawValue + 1) / \(chapters.count)").monospacedDigit()
+                    Text("\(index + 1) / \(chapters.count)").monospacedDigit()
                     Image(systemName: "chevron.up.chevron.down").font(.caption)
                 }.frame(minHeight: 44)
             }
             .accessibilityLabel("Chapters")
-            .accessibilityValue("\(chapter.label), \(chapter.rawValue + 1) of \(chapters.count)")
+            .accessibilityValue("\(current.label), \(index + 1) of \(chapters.count)")
             .accessibilityIdentifier("year-in-review-chapters")
             Spacer(minLength: 0)
-            Button { select(chapter.rawValue + 1, from: chapters) } label: {
-                Image(systemName: "chevron.right").frame(width: 44, height: 44)
+            Button {
+                if last { posterPresented = true }
+                else { select(index + 1, from: chapters) }
+            } label: {
+                Image(systemName: last ? "square.and.arrow.up" : "chevron.right").frame(width: 44, height: 44)
             }
-            .buttonStyle(.borderedProminent).disabled(chapter == chapters.last)
-            .accessibilityLabel("Next chapter").accessibilityIdentifier("year-in-review-next")
+            .buttonStyle(.borderedProminent)
+            .accessibilityLabel(last ? "Make a poster" : "Next chapter")
+            .accessibilityIdentifier(last ? "year-in-review-finish-poster" : "year-in-review-next")
         }
         .padding(.horizontal, 20).padding(.vertical, 5)
         .frame(maxWidth: RunDesign.readableWidth)
@@ -220,17 +312,18 @@ struct YearInReviewView: View {
         }
     }
 
-    private func page(_ item: ReviewChapter, _ data: NativeYearInReview) -> some View {
+    private func page(_ item: ReviewChapter, _ data: NativeYearInReview, wide: Bool) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                heading(item, data)
-                switch item {
-                case .overview: overview(data)
-                case .momentum: ReviewMomentum(data: data)
-                case .rhythm: if let story = data.story { rhythm(story, data) }
-                case .distance: if let story = data.story { distances(story, data) }
-                case .effort: if let story = data.story { effort(story, data) }
-                case .comparison: if let story = data.story { comparison(story, data) }
+                if item == .overview || item == .closing {
+                    cover(item, data)
+                } else {
+                    let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 24)) :
+                        AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+                    layout {
+                        heading(item, data).frame(maxWidth: wide ? 295 : .infinity, alignment: .leading)
+                        chapterData(item, data).frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
                 if item == .overview {
                     Text("Only you can see this recap. It uses runs saved to your account, uses UTC dates, and counts clear Garmin and Strava matches once.")
@@ -238,42 +331,93 @@ struct YearInReviewView: View {
                 }
             }
             .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 24)
-            .frame(maxWidth: RunDesign.readableWidth).frame(maxWidth: .infinity, alignment: .center)
+            .frame(maxWidth: wide ? 1020 : RunDesign.readableWidth).frame(maxWidth: .infinity, alignment: .center)
         }
         .refreshable { await load() }
+    }
+
+    @ViewBuilder private func chapterData(_ item: ReviewChapter, _ data: NativeYearInReview) -> some View {
+        switch item {
+        case .overview, .closing: EmptyView()
+        case .momentum: ReviewMomentum(data: data)
+        case .rhythm: if let story = data.story { rhythm(story, data) }
+        case .distance: if let story = data.story { distances(story, data) }
+        case .effort: if let story = data.story { effort(story, data) }
+        case .comparison: if let story = data.story { comparison(story, data) }
+        }
     }
 
     private func heading(_ item: ReviewChapter, _ data: NativeYearInReview) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Label(item.label, systemImage: item.icon).font(.subheadline.weight(.semibold)).foregroundStyle(RunDesign.action)
-            Text(item == .overview ? (data.inProgress ? "Your year so far" : "Your year on the run") : chapterTitle(item))
+            Text(chapterTitle(item, data))
                 .font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("year-in-review-chapter-\(item.rawValue)")
+            Text(chapterCaption(item, data)).foregroundStyle(.secondary)
         }
     }
 
-    private func chapterTitle(_ item: ReviewChapter) -> String {
+    private func chapterTitle(_ item: ReviewChapter, _ data: NativeYearInReview) -> String {
         switch item {
-        case .overview: "Your year on the run"
-        case .momentum: "The miles added up"
-        case .rhythm: "How you showed up"
-        case .distance: "You went the distance"
-        case .effort: "What the runs took"
-        case .comparison: "A year apart"
+        case .overview: data.overviewHeadline
+        case .momentum: data.biggestMonth.map { "\(monthLabel($0, full: true)) stood out." } ?? "Run by run."
+        case .rhythm: (data.story?.longestWeekStreak ?? 0) >= 6 ? "\(data.story?.longestWeekStreak ?? 0) weeks in a row." : "Making time to run."
+        case .distance: "Your longest distance."
+        case .effort: data.everest(data.story?.elevationGainMeters ?? 0) != nil ? "The climb adds up." : "The effort adds up."
+        case .comparison: "Two years, side by side."
+        case .closing: data.inProgress ? "The year isn’t over." : "That was your year on the run."
         }
     }
 
-    private func overview(_ data: NativeYearInReview) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(data.distance(data.distanceMeters)).font(.system(.largeTitle, design: .rounded).weight(.heavy))
-                .monospacedDigit().accessibilityIdentifier("year-in-review-total")
-            Text("Total distance").foregroundStyle(.secondary)
-            metrics([
-                ("Runs", data.runCount.formatted()),
-                ("Active days", data.activeDays.formatted()),
-                ("Moving time", Duration.seconds(data.movingSeconds).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))
-            ])
-        }.recapPanel(prominent: true)
+    private func chapterCaption(_ item: ReviewChapter, _ data: NativeYearInReview) -> String {
+        switch item {
+        case .overview: "Here’s what stood out in the runs you logged."
+        case .momentum: "See how your runs and distance added up across the months."
+        case .rhythm: "The weeks and days you made time to get out."
+        case .distance: "The farthest you went in one outing, alongside the rest of your runs."
+        case .effort: "What your devices captured on the runs with enough data."
+        case .comparison: data.inProgress ? "Compare through the same point last year." : "Compare two full calendar years."
+        case .closing: "The numbers tell you how far you went. Only you know which run meant the most."
+        }
+    }
+
+    private func cover(_ item: ReviewChapter, _ data: NativeYearInReview) -> some View {
+        VStack(alignment: .leading, spacing: 13) {
+            Text(item == .overview ? data.period : "The closing frame").font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color(uiColor: artwork.tint))
+            Text(chapterTitle(item, data)).font(.largeTitle.weight(.heavy)).accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("year-in-review-chapter-\(item.rawValue)")
+            Text(chapterCaption(item, data)).foregroundStyle(.white.opacity(0.86))
+            if item == .overview {
+                Text(data.distanceMeters > 0 ? data.distance(data.distanceMeters) : "\(data.runCount) runs")
+                    .font(.system(.largeTitle, design: .rounded).weight(.heavy)).monospacedDigit()
+                    .accessibilityIdentifier("year-in-review-total")
+                Text("\(data.runCount.formatted()) runs · \(data.activeDays.formatted()) active days")
+                    .font(.subheadline.weight(.medium))
+                if data.movingSeconds > 0 {
+                    Text(Duration.seconds(data.movingSeconds).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)) + " moving time")
+                        .font(.subheadline)
+                }
+                if data.runCount == 1, let pace = data.story?.paceSecondsPerKm {
+                    Text("Moving pace: \(data.pace(pace))").font(.subheadline)
+                }
+            }
+        }
+        .foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading)
+        .padding(24).frame(minHeight: typeSize.isAccessibilitySize ? nil : 268, alignment: .leading)
+        .background {
+            GeometryReader { geometry in
+                ZStack {
+                    Color.black
+                    if let image = artwork.image {
+                        Image(uiImage: image).resizable().scaledToFill()
+                            .frame(width: geometry.size.width, height: geometry.size.height).clipped()
+                            .accessibilityHidden(true)
+                    }
+                    LinearGradient(colors: [.black.opacity(0.82), .black.opacity(0.50)], startPoint: .leading, endPoint: .trailing)
+                }
+            }
+        }.clipShape(RoundedRectangle(cornerRadius: RunDesign.panelRadius))
     }
 
     private func rhythm(_ story: NativeYearInReview.Story, _ data: NativeYearInReview) -> some View {
@@ -298,18 +442,35 @@ struct YearInReviewView: View {
 
     private func effort(_ story: NativeYearInReview.Story, _ data: NativeYearInReview) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Average moving pace").font(.headline)
-            Text(story.paceSecondsPerKm.map(data.pace) ?? "Not recorded").font(.title.bold()).monospacedDigit()
-            Text("Based on \(story.paceRunCount.formatted()) of \(data.runCount.formatted()) runs with distance and moving time.")
-                .foregroundStyle(.secondary)
-            Divider()
-            Text("Recorded elevation gain").font(.headline)
-            Text(story.elevationGainMeters.map { value in
-                (value * (data.miles ? 3.28084 : 1)).formatted(.number.precision(.fractionLength(0))) + (data.miles ? " ft" : " m")
-            } ?? "Not recorded").font(.title.bold()).monospacedDigit()
-            Text("Elevation was available for \(story.elevationRunCount.formatted()) of \(data.runCount.formatted()) runs.")
-                .foregroundStyle(.secondary)
+            if let pace = story.paceSecondsPerKm {
+                effortMetric("Average moving pace", data.pace(pace),
+                    "Based on \(story.paceRunCount.formatted()) of \(data.runCount.formatted()) runs with distance and moving time.")
+            }
+            if let ascent = story.elevationGainMeters, ascent > 0 {
+                if story.paceSecondsPerKm != nil { Divider() }
+                let milestone = data.everest(ascent)
+                effortMetric("Recorded elevation gain", milestone ?? data.climbDistance(ascent),
+                    "\(milestone == nil ? "" : data.climbDistance(ascent) + " of total ascent. ")Elevation recorded on \(story.elevationRunCount.formatted()) of \(data.runCount.formatted()) runs.")
+            }
+            if let steps = story.milestones?.steps {
+                Divider()
+                effortMetric("Steps on your runs", steps.total.formatted(),
+                    "\(steps.recordedRuns.formatted()) runs with recorded steps; \(steps.estimatedRuns.formatted()) estimated from cadence. Not included in your poster.")
+            }
+            if let energy = story.milestones?.energy {
+                Divider()
+                effortMetric("Device-reported energy", "\(energy.kilocalories.formatted()) kcal",
+                    "From \(energy.runCount.formatted()) runs. Not included in your poster.")
+            }
         }.recapPanel()
+    }
+
+    private func effortMetric(_ title: String, _ value: String, _ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+            Text(value).font(.title.bold()).monospacedDigit()
+            Text(detail).font(.subheadline).foregroundStyle(.secondary)
+        }
     }
 
     @ViewBuilder private func comparison(_ story: NativeYearInReview.Story, _ data: NativeYearInReview) -> some View {
@@ -351,6 +512,7 @@ struct YearInReviewView: View {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--test-year-in-review") {
             let populated = requested == NativeYearInReview.initialYear()
+            let imported = ProcessInfo.processInfo.arguments.contains("--test-review-imported")
             let months = (1...12).map { NativeYearInReview.Month(month: $0, runCount: $0 == 6 ? 14 : 10, distanceMeters: $0 == 6 ? 122_672 : 62_000) }
             let previous = NativeYearInReview.Story.Previous(year: requested - 1, asOfDate: "\(requested - 1)-12-31",
                 runCount: 80, activeDays: 72, distanceMeters: 600_000,
@@ -359,7 +521,12 @@ struct YearInReviewView: View {
                 activeWeeks: 38, longestWeekStreak: 11, biggestWeekMeters: 55_000, averageRunMeters: 6_489.3,
                 distanceBands: [.init(band: "under5k", runCount: 40), .init(band: "fiveTo10k", runCount: 60),
                                 .init(band: "tenToHalf", runCount: 20), .init(band: "halfPlus", runCount: 4)],
-                paceSecondsPerKm: 340, paceRunCount: 120, elevationGainMeters: 9_450, elevationRunCount: 96, previous: previous)
+                paceSecondsPerKm: 340, paceRunCount: 120, elevationGainMeters: 9_450, elevationRunCount: 96, previous: previous,
+                milestones: .init(steps: .init(total: 740_200, recordedRuns: 77, estimatedRuns: 32),
+                    energy: .init(kilocalories: 48_100, runCount: 96),
+                    ownClimb: imported ? nil : .init(meters: 9_450, runCount: 96)),
+                shareableMileage: imported ? nil : .init(runCount: 75,
+                    months: months.map { .init(month: $0.month, distanceMeters: $0.distanceMeters * 0.63) }))
             recap = NativeYearInReview(year: requested, asOfDate: "\(requested)-12-31", inProgress: false, unitPreference: "miles",
                 runCount: populated ? 124 : 0, activeDays: 99, distanceMeters: 804_672, movingSeconds: 216_000,
                 longestRunMeters: 21_097.5, biggestMonth: 6, months: months, story: story)
@@ -382,7 +549,7 @@ private extension View {
     }
 }
 
-private func monthLabel(_ month: Int, full: Bool = false) -> String {
+func monthLabel(_ month: Int, full: Bool = false) -> String {
     let names = full ? NativeYearInReview.utc.monthSymbols : NativeYearInReview.utc.shortMonthSymbols
     return names.indices.contains(month - 1) ? names[month - 1] : String(month)
 }
@@ -425,19 +592,24 @@ private struct ReviewMomentum: View {
     @State private var counts = false
     let data: NativeYearInReview
     var body: some View {
+        let usesCounts = counts || data.distanceMeters <= 0
         VStack(alignment: .leading, spacing: 12) {
+            Text(usesCounts ? "Runs by month" : "Distance by month").font(.headline)
+                .accessibilityAddTraits(.isHeader).accessibilityIdentifier("review-monthly-chart-title")
             if let biggest = data.biggestMonth, let month = data.months.first(where: { $0.month == biggest }) {
                 Text("\(monthLabel(biggest, full: true)) led with \(data.distance(month.distanceMeters)).")
-                    .font(.headline)
+                    .font(.subheadline).foregroundStyle(.secondary)
             }
-            Picker("Chart measure", selection: $counts) { Text("Distance").tag(false); Text("Runs").tag(true) }
-                .pickerStyle(.segmented).frame(minHeight: 44).accessibilityIdentifier("year-in-review-measure")
+            if data.distanceMeters > 0 {
+                Picker("Chart measure", selection: $counts) { Text("Distance").tag(false); Text("Runs").tag(true) }
+                    .pickerStyle(.segmented).frame(minHeight: 44).accessibilityIdentifier("year-in-review-measure")
+            }
             if typeSize.isAccessibilitySize {
                 monthDetails
             } else {
                 Chart(data.visibleMonths) { month in
-                    BarMark(x: .value("Month", Double(month.month)), y: .value(counts ? "Runs" : data.unit,
-                        counts ? Double(month.runCount) : data.scaledDistance(month.distanceMeters)))
+                    BarMark(x: .value("Month", Double(month.month)), y: .value(usesCounts ? "Runs" : data.unit,
+                        usesCounts ? Double(month.runCount) : data.scaledDistance(month.distanceMeters)))
                         .foregroundStyle(RunDesign.action)
                         .accessibilityLabel(monthLabel(month.month, full: true))
                         .accessibilityValue(measure(month))
@@ -448,7 +620,7 @@ private struct ReviewMomentum: View {
                         AxisValueLabel { if let month = value.as(Double.self) { Text(monthLabel(Int(month))) } }
                     }
                 }
-                .frame(height: 195).accessibilityLabel(counts ? "Runs by month" : "Distance by month")
+                .frame(height: 195).accessibilityLabel(usesCounts ? "Runs by month" : "Distance by month")
                 DisclosureGroup("Monthly values") { monthDetails.padding(.top, 8) }.frame(minHeight: 44)
             }
         }.recapPanel()
@@ -461,7 +633,7 @@ private struct ReviewMomentum: View {
         }.font(.subheadline)
     }
     private func measure(_ month: NativeYearInReview.Month) -> String {
-        counts ? "\(month.runCount.formatted()) runs" : data.distance(month.distanceMeters)
+        counts || data.distanceMeters <= 0 ? "\(month.runCount.formatted()) runs" : data.distance(month.distanceMeters)
     }
 }
 
