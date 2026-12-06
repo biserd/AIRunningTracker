@@ -50,7 +50,7 @@ final class YearInReviewUITests: XCTestCase {
         let streak = app.descendants(matching: .any)["review-reel-private-streak"].firstMatch
         XCTAssertTrue(streak.waitForExistence(timeout: 5))
         XCTAssertTrue(streak.label.contains("13 weeks"))
-        XCTAssertTrue(streak.label.contains("isn’t in the shared video"))
+        XCTAssertTrue(streak.label.contains("not in the shared video"))
         let share = app.descendants(matching: .any)["review-reel-share"].firstMatch
         XCTAssertTrue(share.waitForExistence(timeout: 95))
         XCTAssertTrue(share.isHittable && share.isEnabled)
@@ -71,9 +71,11 @@ final class YearInReviewUITests: XCTestCase {
         let app = openRecap(dark: true, fromHome: true, privateStreak: true)
         defer { XCUIDevice.shared.orientation = .portrait }
         let reel = app.buttons["year-in-review-reel"]
-        for _ in 0..<9 where !reel.isHittable { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(reel.isHittable)
+        // At accessibility sizes the recap intentionally puts totals first.
+        // Let XCTest scroll the native control into view before tapping it.
+        XCTAssertTrue(reel.waitForExistence(timeout: 8))
         reel.tap()
+        XCTAssertTrue(app.navigationBars["Your running reel"].waitForExistence(timeout: 8))
         let streak = app.descendants(matching: .any)["review-reel-private-streak"].firstMatch
         XCTAssertTrue(streak.waitForExistence(timeout: 8))
         for _ in 0..<3 where !streak.isHittable { app.swipeUp(velocity: .slow) }

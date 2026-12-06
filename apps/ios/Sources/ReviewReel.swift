@@ -614,7 +614,7 @@ struct ReviewReelView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text("\(streak.duration) · Longest weekly streak")
                 .font(.subheadline.weight(.semibold))
-            Label("Only you can see this streak. It isn’t in the shared video.", systemImage: "lock")
+            Label("Private · not in the shared video", systemImage: "lock")
                 .font(.footnote).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
