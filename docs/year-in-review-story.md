@@ -39,3 +39,10 @@ Verified production release: source `e406554`, Worker `9d127683-7317-485e-a45f-7
 - Release December 5, 2026: source `f01d97b`, production Worker `5d3a4dca-dcfc-4ad6-b63e-0f8831366e6d`, container v103 (`sha256:32aa01f51e9ebc2f49e81b852aa2f0e3e024a907999002cc3c832417f3c81c92`). The web build used the existing Cloudflare connection to `codex/ios-testflight`. TestFlight is tag-triggered; this shipped no iOS build or database migration.
 - `/running-year-in-review` is public and linked from the homepage and sitemap; its image is a labeled example. `/year-in-review` stays free and private. Returning runners can open it directly from their dashboard and use one click to download.
 - The production smoke check verified the live dashboard bundle, landing page, homepage link, sitemap, artwork, health and the guest API's 401. In the existing authorized runner session, active dates and moving time matched the prior saved-history recap. A real active-day selection worked and the downloaded 1080 × 1350 PNG showed no routes or start locations and contained no EXIF or text metadata.
+
+## Branded share release
+
+- Released December 5, 2026: source `4c3b5ea`, production Worker `66bebdeb-3d44-4f21-83e9-e659f8d9dd97`, container v104 (`sha256:aff077b3a05ff316edffee2d3871c95d4056e3387a2a57761d54064da93ade3d`). Web only; no migration.
+- In the signed-in production recap, the first section was the 300px-tall desktop Share your year panel (previously 75px in the same browser). The complete track artwork loaded with uncropped scaling. Standout runs and running rhythm sit directly below the totals.
+- Verified a fresh production download: 1080 × 1350 PNG with a cream background, orange track artwork, and no EXIF or text metadata. The renderer still uses the restricted share model and does not include routes or start locations.
+- The production smoke test confirmed the branded landing & sample poster, homepage link, sitemap, healthy service, and 401 for the signed-out recap API. Both staging instances and all 29 targeted regression tests passed before rollout.

@@ -63,7 +63,8 @@
   // Year in Review city artwork and effort milestones (e406554).
   // Year in Review analytics chapters and eligible monthly poster chart (f84cfe5).
   // Figma Year in Review and public recap landing (source f01d97b; no migrations).
-  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:32aa01f51e9ebc2f49e81b852aa2f0e3e024a907999002cc3c832417f3c81c92",
+  // RunAnalytics-styled recap, enlarged share panel, and orange-and-cream PNG (source 4c3b5ea).
+  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:aff077b3a05ff316edffee2d3871c95d4056e3387a2a57761d54064da93ade3d",
     "instance_type":"standard-1","max_instances":2 }],
   "durable_objects": { "bindings": [{ "name":"WEB","class_name":"RunAnalyticsProduction" }] },
   "migrations": [{ "tag":"v1","new_sqlite_classes":["RunAnalyticsProduction"] }],
