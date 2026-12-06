@@ -13,7 +13,7 @@ on:
         type: boolean
         default: false
       recap_only:
-        description: Build the full app and run only Year in Review tests
+        description: Build the full app and run the Year in Review and Run navigation regression tests
         type: boolean
         default: false
 permissions:
@@ -69,7 +69,7 @@ jobs:
           xcrun simctl list devices available | grep "$DEVICE_ID"
           TEST_SCOPE=()
           if [[ "$RECAP_ONLY" == true ]]; then
-            TEST_SCOPE+=("-parallel-testing-enabled" "NO" "-only-testing:AITrackerTests/ReviewPosterTests" "-only-testing:AITrackerTests/ReviewReelTests" "-only-testing:AITrackerUITests/YearInReviewUITests")
+            TEST_SCOPE+=("-parallel-testing-enabled" "NO" "-only-testing:AITrackerTests/ReviewPosterTests" "-only-testing:AITrackerTests/ReviewReelTests" "-only-testing:AITrackerTests/RunHistoryLayoutTests" "-only-testing:AITrackerUITests/YearInReviewUITests" "-only-testing:AITrackerUITests/RunHistoryUITests")
           fi
           xcodebuild -project AITracker.xcodeproj -scheme AITracker -destination "platform=iOS Simulator,id=$DEVICE_ID" -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO "${TEST_SCOPE[@]}" test
       - name: Verify recording background mode

@@ -5,27 +5,42 @@ final class YearInReviewUITests: XCTestCase {
     func testFreeRunnerCanOpenNativeRecap() { exercise(dark: false) }
     func testRecapRemainsAvailableAtAccessibilitySize() { exercise(dark: true) }
 
-    private func openRecap(dark: Bool) -> XCUIApplication {
+    private func openRecap(dark: Bool, fromHome: Bool = false, resize: Bool = false) -> XCUIApplication {
         let tablet = UIDevice.current.userInterfaceIdiom == .pad
         XCUIDevice.shared.orientation = tablet && !dark ? .landscapeLeft : .portrait
         let app = XCUIApplication()
         app.launchArguments = ["--test-standalone", "--test-year-in-review"]
         if dark { app.launchArguments += ["--test-dark-accessibility"] }
+        if resize { app.launchArguments += ["--test-history-resize"] }
         app.launch()
-        let sidebar = app.descendants(matching: .any)["sidebar-progress"].firstMatch
-        let progress = tablet && sidebar.waitForExistence(timeout: 3) ? sidebar : app.tabBars.buttons["Progress"]
-        XCTAssertTrue(progress.waitForExistence(timeout: 8))
-        progress.tap()
-        let recap = app.descendants(matching: .any)["year-in-review-link"].firstMatch
+        if !fromHome {
+            let sidebar = app.descendants(matching: .any)["sidebar-progress"].firstMatch
+            let progress = tablet && sidebar.waitForExistence(timeout: 3) ? sidebar : app.tabBars.buttons["Progress"]
+            XCTAssertTrue(progress.waitForExistence(timeout: 8))
+            progress.tap()
+        }
+        let recap = app.descendants(matching: .any)[fromHome ? "home-year-in-review" : "year-in-review-link"].firstMatch
         XCTAssertTrue(recap.waitForExistence(timeout: 8))
+        XCTAssertTrue(recap.isHittable, "The recap link must be reachable without scrolling")
+        if fromHome { capture(dark ? "Run home — dark, accessibility type" : "Run home — Year in Review first") }
         recap.tap()
         XCTAssertTrue(app.navigationBars["Year in Review"].waitForExistence(timeout: 8))
         return app
     }
 
     func testFreeRunnerCanGenerateAndPreviewReel() {
-        let app = openRecap(dark: false)
+        let tablet = UIDevice.current.userInterfaceIdiom == .pad
+        let app = openRecap(dark: false, fromHome: true, resize: tablet)
         defer { XCUIDevice.shared.orientation = .portrait }
+        if tablet {
+            let resize = app.buttons["history-test-resize"]
+            XCTAssertTrue(resize.waitForExistence(timeout: 5))
+            resize.tap()
+            XCTAssertTrue(app.navigationBars["Year in Review"].exists)
+            XCTAssertTrue(app.buttons["year-in-review-reel"].isHittable)
+            resize.tap()
+            XCTAssertTrue(app.navigationBars["Year in Review"].exists)
+        }
         let reel = app.buttons["year-in-review-reel"]
         XCTAssertTrue(reel.isHittable)
         reel.tap()
@@ -33,15 +48,19 @@ final class YearInReviewUITests: XCTestCase {
         let share = app.descendants(matching: .any)["review-reel-share"].firstMatch
         XCTAssertTrue(share.waitForExistence(timeout: 95))
         XCTAssertTrue(share.isHittable && share.isEnabled)
+        let advancing = app.staticTexts["review-reel-playback-advanced"]
+        XCTAssertTrue(advancing.waitForExistence(timeout: 8), "The exported reel must advance without a play tap")
         XCTAssertFalse(app.buttons["See Premium options"].exists)
-        capture("Generated 12-second reel ready to share")
+        capture("Generated reel playing before Share")
         app.buttons["review-reel-done"].tap()
         XCTAssertTrue(reel.waitForExistence(timeout: 5))
+        app.navigationBars["Year in Review"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["home-year-in-review"].firstMatch.waitForExistence(timeout: 5))
     }
 
     private func exercise(dark: Bool) {
         let tablet = UIDevice.current.userInterfaceIdiom == .pad
-        let app = openRecap(dark: dark)
+        let app = openRecap(dark: dark, fromHome: dark)
         defer { XCUIDevice.shared.orientation = .portrait }
         let total = app.descendants(matching: .any)["year-in-review-total"].firstMatch
         capture(dark ? "Recap overview — dark, accessibility type" : "Recap overview — default appearance")

@@ -30,4 +30,14 @@ final class RunHistoryLayoutTests: XCTestCase {
         XCTAssertEqual(RunHistoryLayout.progressStackPath(path, split: false), path)
         XCTAssertEqual(RunHistoryLayout.progressStackPath([.insights], split: true), [.insights])
     }
+
+    func testHomeRecapRemainsAStackDestinationAtAnyWidth() {
+        let recap: [NativeRunRoute] = [.yearInReview]
+        XCTAssertEqual(RunHistoryLayout.nativeStackPath(recap, split: true), recap)
+        XCTAssertEqual(RunHistoryLayout.nativeStackPath(recap, split: false), recap)
+        XCTAssertFalse(RunHistoryLayout.showsNativeSplit(recap, split: true))
+        XCTAssertTrue(RunHistoryLayout.showsNativeSplit([.history], split: true))
+        XCTAssertEqual(RunHistoryLayout.nativeStackPath([.history], split: true), [])
+        XCTAssertEqual(RunHistoryLayout.nativeStackPath([.history], split: false), [.history])
+    }
 }

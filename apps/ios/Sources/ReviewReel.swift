@@ -408,6 +408,7 @@ struct ReviewReelView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.scenePhase) private var scenePhase
     let content: ReviewReelContent
     @State private var player: AVPlayer?
     @State private var movie: ReviewMovie?
@@ -417,7 +418,14 @@ struct ReviewReelView: View {
     @State private var includesSound = false
     @State private var soundUnavailable = false
     @State private var completedKey: String?
+    @State private var autoplayedKey: String?
     @State private var silentMovie: (motionReduced: Bool, url: URL)?
+    #if DEBUG
+    @State private var playbackAdvanced = false
+    private var observingPlaybackForTests: Bool {
+        ProcessInfo.processInfo.arguments.contains("--test-year-in-review")
+    }
+    #endif
 
     private var renderKey: String { "\(attempt):\(reduceMotion):\(includesSound)" }
 
@@ -425,18 +433,21 @@ struct ReviewReelView: View {
         NavigationStack {
             GeometryReader { geometry in
                 let wide = geometry.size.width >= 540 && !typeSize.isAccessibilitySize
+                // Fit the moving preview into the initial compact viewport, with
+                // room for the action bar, while still scrolling at large type.
+                let mediaWidth = min(wide ? 252 : 290, max(112, (geometry.size.height - (wide ? 36 : 178)) * 9 / 16))
                 let layout = wide ? AnyLayout(HStackLayout(alignment: .center, spacing: 24)) :
                     AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
                 ScrollView {
                     layout {
-                        if wide { preview.frame(maxWidth: 232) }
+                        if wide { preview(width: mediaWidth) }
                         VStack(alignment: .leading, spacing: 12) {
                             Text("A Year in Motion").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                            Text("12 seconds · Vertical video").font(.subheadline).foregroundStyle(.secondary)
+                            previewLength
+                            if !wide { preview(width: mediaWidth) }
+                            if wide { actions }
                             Text("Just your highlights. No routes, start locations or GPS data.")
                                 .font(.subheadline).foregroundStyle(.secondary)
-                            actions
-                            if !wide { preview }
                             Toggle("Add sound effects", isOn: $includesSound)
                                 .frame(minHeight: RunDesign.minimumTarget)
                                 .accessibilityIdentifier("review-reel-sound")
@@ -449,6 +460,13 @@ struct ReviewReelView: View {
                         }.frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .padding(20).frame(maxWidth: 860).frame(maxWidth: .infinity)
+                }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if !wide {
+                        actions.padding(.horizontal, 20).padding(.vertical, 8)
+                            .frame(maxWidth: .infinity)
+                            .background(RunDesign.canvas)
+                    }
                 }
             }
             .background(RunDesign.canvas)
@@ -466,6 +484,9 @@ struct ReviewReelView: View {
             if sound { soundUnavailable = false }
             player?.pause()
             player = nil; movie = nil; failed = false; progress = 0; completedKey = nil
+            #if DEBUG
+            playbackAdvanced = false
+            #endif
             do {
                 let base: URL
                 if let cached = silentMovie, cached.motionReduced == motionReduced,
@@ -498,13 +519,53 @@ struct ReviewReelView: View {
             }
         }
         .onDisappear { player?.pause() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { player?.pause() }
+            else { startPreviewIfNew() }
+        }
     }
 
-    private var preview: some View {
+    private func startPreviewIfNew() {
+        guard !reduceMotion, scenePhase == .active, let player, let completedKey,
+              completedKey == renderKey, autoplayedKey != completedKey else { return }
+        autoplayedKey = completedKey
+        player.play()
+    }
+
+    private var previewLength: some View {
+        let label = Text("12 seconds · Vertical video").font(.subheadline).foregroundStyle(.secondary)
+        #if DEBUG
+        return label.accessibilityIdentifier(playbackAdvanced ? "review-reel-playback-advanced" : "review-reel-length")
+        #else
+        return label
+        #endif
+    }
+
+    private func preview(width: CGFloat) -> some View {
         Group {
             if let player, completedKey == renderKey {
                 VideoPlayer(player: player).accessibilityLabel("Reel preview")
                     .accessibilityIdentifier("review-reel-player")
+                    .id(completedKey)
+                    .task(id: completedKey) {
+                        // Start after the native player is mounted, not while the
+                        // loading poster is still occupying its place.
+                        startPreviewIfNew()
+                        #if DEBUG
+                        if observingPlaybackForTests, !reduceMotion {
+                            // The UI test observes decoded time advancing, not
+                            // merely a player being created or play() being called.
+                            for _ in 0..<80 {
+                                guard !Task.isCancelled, completedKey == renderKey else { break }
+                                if player.currentTime().seconds > 0.4 {
+                                    playbackAdvanced = true
+                                    break
+                                }
+                                try? await Task.sleep(for: .milliseconds(125))
+                            }
+                        }
+                        #endif
+                    }
             } else {
                 Canvas { context, size in
                     context.withCGContext { cg in
@@ -515,7 +576,7 @@ struct ReviewReelView: View {
             }
         }
         .aspectRatio(9 / 16.0, contentMode: .fit)
-        .frame(maxWidth: 270).frame(maxWidth: .infinity)
+        .frame(width: width).frame(maxWidth: .infinity)
         .clipShape(RoundedRectangle(cornerRadius: RunDesign.radius))
     }
 

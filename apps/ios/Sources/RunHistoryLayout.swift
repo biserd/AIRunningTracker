@@ -10,6 +10,7 @@ struct RunHistoryItem<Run: Identifiable>: Hashable where Run.ID: Hashable {
 }
 
 enum NativeRunRoute: Hashable {
+    case yearInReview
     case history
     case run(RunHistoryItem<NativeRun>)
 }
@@ -30,6 +31,15 @@ enum RunHistoryLayout {
 
     static func listWidth(for width: CGFloat) -> CGFloat {
         min(320, max(256, width * 0.32))
+    }
+
+    static func showsNativeSplit(_ path: [NativeRunRoute], split: Bool) -> Bool {
+        guard split, let first = path.first else { return false }
+        return first != .yearInReview
+    }
+
+    static func nativeStackPath(_ path: [NativeRunRoute], split: Bool) -> [NativeRunRoute] {
+        showsNativeSplit(path, split: split) ? [] : path
     }
 
     static func progressStackPath(_ path: [ProgressRoute], split: Bool) -> [ProgressRoute] {

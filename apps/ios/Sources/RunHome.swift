@@ -86,9 +86,9 @@ struct RunHome: View {
             let width = geometry.size.width
             #endif
             let wide = RunHistoryLayout.usesSplit(width: width, accessibilitySize: typeSize.isAccessibilitySize)
-            if wide {
-                NavigationStack {
-                    if recorder.draft == nil && !historyPath.isEmpty {
+            NavigationStack(path: nativeStackPath(wide: wide)) {
+                Group {
+                    if recorder.draft == nil && RunHistoryLayout.showsNativeSplit(historyPath, split: wide) {
                         RunHistorySplit(width: width) {
                             nativeHistory(wide: true)
                         } detail: {
@@ -107,21 +107,16 @@ struct RunHome: View {
                                 }.accessibilityIdentifier("native-history-back")
                             }
                         }
-                    } else {
-                        home(wide: true)
-                    }
+                    } else { home(wide: wide) }
                 }
-            } else {
-                NavigationStack(path: $historyPath) {
-                    home(wide: false)
-                        .navigationDestination(for: NativeRunRoute.self) { route in
-                            switch route {
-                            case .history: nativeHistory(wide: false).navigationTitle("Run history")
-                            case let .run(item):
-                                NativeRunSummary(run: currentRun(item.run), miles: miles, recorder: recorder)
-                                    .id(item.run.id)
-                            }
-                        }
+                .navigationDestination(for: NativeRunRoute.self) { route in
+                    switch route {
+                    case .yearInReview: YearInReviewView()
+                    case .history: nativeHistory(wide: false).navigationTitle("Run history")
+                    case let .run(item):
+                        NativeRunSummary(run: currentRun(item.run), miles: miles, recorder: recorder)
+                            .id(item.run.id)
+                    }
                 }
             }
         }
@@ -131,8 +126,44 @@ struct RunHome: View {
         }
     }
 
+    private func nativeStackPath(wide: Bool) -> Binding<[NativeRunRoute]> {
+        Binding(get: { RunHistoryLayout.nativeStackPath(historyPath, split: wide) }, set: { updated in
+            if updated != RunHistoryLayout.nativeStackPath(historyPath, split: wide) {
+                historyPath = updated
+            }
+        })
+    }
+
     private func home(wide: Bool) -> some View {
             List {
+                if recorder.draft == nil {
+                    Section {
+                        NavigationLink(value: NativeRunRoute.yearInReview) {
+                            HStack(alignment: .center, spacing: RunDesign.gap) {
+                                if !typeSize.isAccessibilitySize {
+                                    Image(systemName: "film")
+                                        .font(.title3.weight(.semibold))
+                                        .foregroundStyle(RunDesign.action)
+                                        .frame(width: 42, height: 42)
+                                        .background(RunDesign.surface, in: RoundedRectangle(cornerRadius: RunDesign.radius))
+                                        .accessibilityHidden(true)
+                                }
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("Year in Review").font(.headline).foregroundStyle(.primary)
+                                    Text("See your highlights and make a free reel.")
+                                        .font(.subheadline).foregroundStyle(RunDesign.mutedText)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .frame(minHeight: RunDesign.minimumTarget)
+                            .padding(.vertical, 5)
+                            .accessibilityElement(children: .combine)
+                        }
+                        .accessibilityIdentifier("home-year-in-review")
+                        .listRowBackground(RunDesign.highlight)
+                    }
+                }
                 Section {
                     VStack(alignment: .leading, spacing: RunDesign.gap) {
                         if let draft = recorder.draft {
