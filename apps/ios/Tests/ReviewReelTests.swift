@@ -13,6 +13,14 @@ final class ReviewReelTests: XCTestCase {
         XCTAssertFalse(family.localizedCaseInsensitiveContains("times"))
     }
 
+    func testStaticHoldsReuseFramesWithoutDroppingRevealOrLoop() {
+        XCTAssertEqual(ReviewReelFrames.drawingFrame(18, reduceMotion: false), 18)
+        XCTAssertEqual(ReviewReelFrames.drawingFrame(70, reduceMotion: false), 36)
+        XCTAssertEqual(ReviewReelFrames.drawingFrame(119, reduceMotion: false), 119)
+        XCTAssertEqual(ReviewReelFrames.drawingFrame(150, reduceMotion: true),
+                       ReviewReelFrames.drawingFrame(205, reduceMotion: true))
+    }
+
     func testExportUsesOnlyEligibleMonthsAndStreaks() {
         let eligible = ReviewReelContent(recap: fixture(eligible: true))
         XCTAssertEqual(eligible.peak, 2)

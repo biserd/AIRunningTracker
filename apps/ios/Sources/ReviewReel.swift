@@ -96,6 +96,18 @@ enum ReviewReelFrames {
         return font
     }
 
+    /// Hold each composition still after its reveal. The writer can reuse these
+    /// immutable frames while delivering the same real 30 fps output.
+    static func drawingFrame(_ frame: Int, reduceMotion: Bool) -> Int {
+        let sceneLength = Int(fps) * 4
+        let first = frame / sceneLength * sceneLength
+        if reduceMotion { return first + Int(fps) }
+        let elapsed = frame - first
+        let hold = Int(fps) * 6 / 5
+        let transition = Int(fps) * 362 / 100
+        return elapsed > hold && elapsed <= transition ? first + hold : frame
+    }
+
     static func draw(_ content: ReviewReelContent, frame: Int, reduceMotion: Bool, into context: CGContext) {
         let seconds = Double(frame % frameCount) / Double(fps)
         let scene = min(2, Int(seconds / 4))
@@ -294,53 +306,71 @@ enum ReviewReelEncoder {
         writer.startSession(atSourceTime: .zero)
         guard let pool = adapter.pixelBufferPool, let space = CGColorSpace(name: CGColorSpace.sRGB) else { throw Failure.setup }
         let deadline = ContinuousClock.now + .seconds(85)
-        for frame in 0..<ReviewReelFrames.frameCount {
+        let frameCount = ReviewReelFrames.frameCount
+        let audioSamples = includeSound ? ReviewReelFrames.duration * Int(ReviewReelSound.rate) : 0
+        var frame = 0, sample = 0
+        var lastDrawn: (index: Int, buffer: CVPixelBuffer)?
+        // Feed whichever input is ready. Waiting for audio can require draining
+        // video first (and vice versa), especially under simulator load.
+        while frame < frameCount || sample < audioSamples {
             try Task.checkCancellation()
-            if let audio, frame % 15 == 0 {
-                while !audio.input.isReadyForMoreMediaData {
-                    guard writer.status == .writing, ContinuousClock.now < deadline else { throw writer.error ?? Failure.timeout }
-                    try await Task.sleep(for: .milliseconds(6))
-                }
-                let start = frame * Int(ReviewReelSound.rate) / Int(fps)
-                guard let pcm = audio.soundtrack.sampleBuffer(start: start), audio.input.append(pcm) else {
+            guard writer.status == .writing else { throw writer.error ?? Failure.writer }
+            guard ContinuousClock.now < deadline else { throw Failure.timeout }
+            var advanced = false
+            if let audio, sample < audioSamples, audio.input.isReadyForMoreMediaData {
+                guard let pcm = audio.soundtrack.sampleBuffer(start: sample), audio.input.append(pcm) else {
                     throw writer.error ?? Failure.frame
                 }
+                sample += ReviewReelSound.chunk
+                if sample == audioSamples { audio.input.markAsFinished() }
+                advanced = true
             }
-            while !input.isReadyForMoreMediaData {
-                guard writer.status == .writing else { throw writer.error ?? Failure.writer }
-                guard ContinuousClock.now < deadline else { throw Failure.timeout }
-                try await Task.sleep(for: .milliseconds(6))
-            }
-            guard ContinuousClock.now < deadline else { throw Failure.timeout }
-            try autoreleasepool {
-                var buffer: CVPixelBuffer?
-                guard CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer) == kCVReturnSuccess, let buffer else { throw Failure.frame }
-                CVPixelBufferLockBaseAddress(buffer, [])
-                let bitmap = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
-                guard let context = CGContext(data: CVPixelBufferGetBaseAddress(buffer), width: width, height: height,
-                    bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(buffer), space: space, bitmapInfo: bitmap) else {
-                    CVPixelBufferUnlockBaseAddress(buffer, [])
-                    throw Failure.frame
+            if frame < frameCount, input.isReadyForMoreMediaData {
+                let drawing = ReviewReelFrames.drawingFrame(frame, reduceMotion: reduceMotion)
+                let buffer: CVPixelBuffer
+                if let lastDrawn, lastDrawn.index == drawing {
+                    buffer = lastDrawn.buffer
+                } else {
+                    buffer = try makeFrame(drawing, content: content, reduced: reduceMotion, pool: pool, space: space)
+                    lastDrawn = (drawing, buffer)
                 }
-                context.translateBy(x: 0, y: CGFloat(height))
-                context.scaleBy(x: CGFloat(width) / ReviewReelFrames.canvas.width, y: -CGFloat(height) / ReviewReelFrames.canvas.height)
-                ReviewReelFrames.draw(content, frame: frame, reduceMotion: reduceMotion, into: context)
-                CVPixelBufferUnlockBaseAddress(buffer, [])
                 guard adapter.append(buffer, withPresentationTime: CMTime(value: Int64(frame), timescale: fps)) else {
                     throw writer.error ?? Failure.writer
                 }
+                frame += 1
+                if frame == frameCount { input.markAsFinished() }
+                if frame % 15 == 0, frame < frameCount { await progress(Double(frame) / Double(frameCount)) }
+                advanced = true
             }
-            if frame % 15 == 0 { await progress(Double(frame) / Double(ReviewReelFrames.frameCount)) }
+            if !advanced { try await Task.sleep(for: .milliseconds(6)) }
         }
-        writer.endSession(atSourceTime: CMTime(value: Int64(ReviewReelFrames.frameCount), timescale: fps))
-        input.markAsFinished()
-        audio?.input.markAsFinished()
+        writer.endSession(atSourceTime: CMTime(value: Int64(frameCount), timescale: fps))
         await writer.finishWriting()
         try Task.checkCancellation()
         guard writer.status == .completed else { throw writer.error ?? Failure.writer }
         finished = true
         await progress(1)
         return output
+    }
+
+    private static func makeFrame(_ frame: Int, content: ReviewReelContent, reduced: Bool,
+                                  pool: CVPixelBufferPool, space: CGColorSpace) throws -> CVPixelBuffer {
+        try autoreleasepool {
+            let width = ReviewReelFrames.width, height = ReviewReelFrames.height
+            var fresh: CVPixelBuffer?
+            guard CVPixelBufferPoolCreatePixelBuffer(nil, pool, &fresh) == kCVReturnSuccess, let buffer = fresh,
+                  CVPixelBufferLockBaseAddress(buffer, []) == kCVReturnSuccess else { throw Failure.frame }
+            defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+            let bitmap = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
+            guard let context = CGContext(data: CVPixelBufferGetBaseAddress(buffer), width: width, height: height,
+                bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(buffer), space: space, bitmapInfo: bitmap) else {
+                throw Failure.frame
+            }
+            context.translateBy(x: 0, y: CGFloat(height))
+            context.scaleBy(x: CGFloat(width) / ReviewReelFrames.canvas.width, y: -CGFloat(height) / ReviewReelFrames.canvas.height)
+            ReviewReelFrames.draw(content, frame: frame, reduceMotion: reduced, into: context)
+            return buffer
+        }
     }
 
     private static func cleanExpired(in dir: URL) {
@@ -372,12 +402,12 @@ struct ReviewReelView: View {
     var body: some View {
         NavigationStack {
             GeometryReader { geometry in
-                let wide = geometry.size.width >= 660 && !typeSize.isAccessibilitySize
+                let wide = geometry.size.width >= 540 && !typeSize.isAccessibilitySize
                 let layout = wide ? AnyLayout(HStackLayout(alignment: .center, spacing: 24)) :
                     AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
                 ScrollView {
                     layout {
-                        if wide { preview }
+                        if wide { preview.frame(maxWidth: 232) }
                         VStack(alignment: .leading, spacing: 12) {
                             Text("A Year in Motion").font(.title2.bold()).accessibilityAddTraits(.isHeader)
                             Text("12 seconds · Vertical video").font(.subheadline).foregroundStyle(.secondary)
