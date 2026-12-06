@@ -1,41 +1,23 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "wouter";
+import { ChevronDown, Download, Film, Footprints, Mountain, Zap } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { type ReviewStreak, type YearInReview, type YearReviewStory, yearInReviewPagePath } from "@shared/yearInReview";
-import { figmaRecapAssets as assets, figmaReviewShareData, reviewClock, reviewDayKey, reviewDayMs, reviewDistance, reviewDuration, reviewElevation, reviewLocalClock, reviewLongDay, reviewMonth, reviewNumber, reviewShortDay, reviewStreakRange, reviewUnits, reviewWeekMs, reviewWeeks } from "@shared/yearReviewFigma";
+import { Button } from "@/components/ui/button";
+import { type ReviewStreak, type YearInReview, type YearReviewStory } from "@shared/yearInReview";
+import { figmaRecapAssets as assets, figmaReviewShareData, reviewClock, reviewDayKey, reviewDayMs, reviewDistance, reviewDuration, reviewElevation, reviewLocalClock, reviewLongDay, reviewMonth, reviewNumber, reviewShortDay, reviewStreakRange, reviewUnits, reviewWeekMs, reviewWeeks, yearReviewTrackArtwork } from "@shared/yearReviewFigma";
 import "./year-review-dashboard.css";
 
 const plural = (n: number, noun: string) => n + " " + noun + (n === 1 ? "" : "s");
 const weekLabels = ["Mon", "", "Wed", "", "Fri", "", "Sun"];
 const sectionLabel = (recap: YearInReview) => `JAN – ${reviewMonth(Number(recap.asOfDate.slice(5,7)),true).toUpperCase()} ${recap.year}`;
-const dayRange = (recap: YearInReview) => `01 JAN – ${recap.asOfDate.slice(8,10)} ${reviewMonth(Number(recap.asOfDate.slice(5,7)),true).toUpperCase()} ${recap.year}`;
-
-export function RecapNavigation({ runner, logout }: { runner?: string; logout: () => void }) {
-  return <header className="yrf-header"><div className="yrf-width yrf-nav">
-    <Link href="/dashboard" className="yrf-brand"><span><img src={assets+"track-logo.svg"} alt="" width="20" height="20" /></span>aitracker.run</Link>
-    <nav aria-label="Runner navigation">
-      <Link href="/dashboard">Overview</Link><Link href="/activities">Activities</Link><Link href={yearInReviewPagePath} aria-current="page">Year in Review</Link>
-    </nav>
-    <DropdownMenu>
-      <DropdownMenuTrigger className="yrf-account" aria-label="Account menu">
-        <span>{runner || "Account"}</span><img src={assets+"account-chevron.svg"} alt="" width="15" height="15" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {[["Recovery","/recovery"],["Coach Insights","/coach-insights"],["Training Plans","/training-plans"],["Settings","/settings"],["AI Coach Settings","/coach/settings"],["Chat History","/chat-history"]].map(([label,href])=>
-          <DropdownMenuItem asChild key={href}><Link href={href}>{label}</Link></DropdownMenuItem>)}
-        <DropdownMenuSeparator /><DropdownMenuItem onSelect={logout}>Sign out</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  </div></header>;
-}
 
 export function RecapHeading({ year, years, onYear }: { year:number; years:number[]; onYear:(year:number)=>void }) {
   return <div className="yrf-breadcrumb">
-    <nav aria-label="Breadcrumb"><Link href="/dashboard">Overview</Link><span aria-hidden="true">/</span><span aria-current="page">Year in Review</span></nav>
+    <h1 className="sr-only">Year in Review</h1>
+    <nav aria-label="Breadcrumb"><Link href="/dashboard">Dashboard</Link><span aria-hidden="true">/</span><span aria-current="page">Year in Review</span></nav>
     <label className="yrf-year"><span className="sr-only">Recap year</span>
       <select value={year} onChange={e=>onYear(Number(e.target.value))}>{years.map(y=><option key={y}>{y}</option>)}</select>
-      <img src={assets+"year-chevron.svg"} alt="" width="14" height="14" />
+      <ChevronDown aria-hidden="true" size={14} />
     </label>
   </div>;
 }
@@ -54,7 +36,7 @@ function AnnualTotals({ recap }: { recap:YearInReview }) {
     ["Time on feet", reviewDuration(recap.movingSeconds)],
     ["Elevation gain", climb[0], climb[1]],
   ];
-  return <section aria-labelledby="yrf-totals"><SectionHeader id="yrf-totals" name="Your year at a glance" tag="ALL LOGGED RUNS"/>
+  return <section aria-labelledby="yrf-totals"><SectionHeader id="yrf-totals" name="Your year at a glance" tag={recap.inProgress ? "YEAR TO DATE" : "ALL LOGGED RUNS"}/>
     <dl className="yrf-totals">{values.map(([label,value,unit])=><div className="yrf-card" key={label}><dt>{label}</dt><dd>{value}{unit&&<small> {unit}</small>}</dd></div>)}</dl>
   </section>;
 }
@@ -180,7 +162,7 @@ function Milestones({ recap }: { recap:YearInReview }) {
     <div className="yrf-milestones">
       <div className="yrf-card"><h3>Standout runs</h3>
         <dl className="yrf-run-list">{rows.map(([title,type,item,formatter])=><div key={title}>
-          <dt><span><img src={`${assets}milestone-${type}.svg`} alt="" width="16" height="16"/></span>{title}</dt>
+          <dt><span>{type==="distance" ? <Footprints aria-hidden="true" size={16}/> : type==="elevation" ? <Mountain aria-hidden="true" size={16}/> : <Zap aria-hidden="true" size={16}/>}</span>{title}</dt>
           <dd>{item?formatter(item.value):"—"}<small>{item?reviewShortDay(item.date):<span className="sr-only">Not available</span>}</small></dd>
         </div>)}</dl>
         <p className="yrf-milestone-note">5K and 10K use whole logged runs within 1% of the distance, not estimated splits.</p>
@@ -225,31 +207,33 @@ function ShareYear({ recap }: { recap:YearInReview }) {
       setTimeout(()=>URL.revokeObjectURL(url),30_000);
     } catch { setError(true); } finally { setBusy(false); }
   }
-  return <section className="yrf-share" aria-labelledby="yrf-share-title"><div>
-    <h2 id="yrf-share-title">Share your year</h2><p>Post your highlights. Routes and start locations stay private.</p>
-    {error&&<p role="alert">Couldn’t prepare your image. Try again.</p>}
-  </div><div className="yrf-share-actions">
-    <button type="button" className="yrf-share-main" onClick={download} disabled={busy}>
-      <img src={assets+"download-icon.svg"} alt="" width="15" height="15"/>{busy?"Preparing image…":"Download share image"}</button>
-    <Dialog><DialogTrigger className="yrf-share-secondary"><img src={assets+"storyboard-icon.svg"} alt="" width="15" height="15"/>Preview storyboard</DialogTrigger>
-      <DialogContent className="yrf-dialog"><DialogTitle>Your year in three frames</DialogTitle>
-        <DialogDescription>A storyboard preview, not a playable video.</DialogDescription><Storyboard recap={recap}/></DialogContent>
-    </Dialog>
-  </div></section>;
+  return <section className="yrf-share" aria-labelledby="yrf-share-title">
+    <div className="yrf-share-copy">
+      <h2 id="yrf-share-title">Share your year</h2>
+      <p>Post your highlights. Routes and start locations stay private.</p>
+      {error&&<p role="alert">Couldn’t prepare your image. Try again.</p>}
+    </div>
+    <div className="yrf-share-actions">
+      <Button type="button" className="yrf-share-main" onClick={download} disabled={busy}>
+        <Download aria-hidden="true" size={16}/>{busy?"Preparing image…":"Download share image"}</Button>
+      <Dialog><DialogTrigger asChild><Button variant="outline" className="yrf-share-secondary"><Film aria-hidden="true" size={16}/>Preview storyboard</Button></DialogTrigger>
+        <DialogContent className="yrf-dialog"><DialogTitle>Your year in three frames</DialogTitle>
+          <DialogDescription>A storyboard preview, not a playable video.</DialogDescription><Storyboard recap={recap}/></DialogContent>
+      </Dialog>
+    </div>
+    <div className="yrf-share-art" aria-hidden="true">
+      <img src={yearReviewTrackArtwork} alt="" width={960} height={640} decoding="async"/>
+    </div>
+  </section>;
 }
 
-export function YearReviewDashboard({ recap, runner }: { recap:YearInReview; runner?:string }) {
+export function YearReviewDashboard({ recap }: { recap:YearInReview }) {
   return <>
-    <header className="yrf-masthead">
-      <div className="yrf-masthead-art" aria-hidden="true"><img src={assets+"masthead-track.svg"} alt=""/></div>
-      <div className="yrf-masthead-copy"><p className="yrf-edition">{recap.year} / YEAR IN REVIEW</p>
-        <h1>A year in<br/>motion.</h1><p>{runner?`${runner}’s running recap`:"Your running recap"} · Free</p>
-      </div>
-      <p className="yrf-period">{dayRange(recap)}{recap.inProgress?" · SO FAR":""}</p>
-      <small className="yrf-lap" aria-hidden="true">LAP / {String(recap.year%1000).padStart(3,"0")}</small>
-    </header>
-    <AnnualTotals recap={recap}/><MonthlyDistance key={recap.year} recap={recap}/><Calendar key={`days-${recap.year}`} recap={recap}/>
-    <Milestones recap={recap}/><ShareYear recap={recap}/>
-    <footer className="yrf-footer"><Link href="/dashboard">aitracker.run</Link><p>{recap.year} recap · Only you can see this page</p></footer>
+    <ShareYear recap={recap}/>
+    <AnnualTotals recap={recap}/>
+    <Milestones recap={recap}/>
+    <MonthlyDistance key={recap.year} recap={recap}/>
+    <Calendar key={`days-${recap.year}`} recap={recap}/>
+    <footer className="yrf-footer"><p>Only you can see your {recap.year} recap.</p></footer>
   </>;
 }

@@ -4,6 +4,7 @@ import { renderYearReviewLanding } from "./yearReviewLanding";
 import { isPrivateCrawlerPath } from "./crawlerPolicy";
 import { yearInReviewLandingPath, yearInReviewPagePath, yearInReviewPath } from "../../shared/yearInReview";
 import { sanitizeReturnTo } from "../../shared/upgradeIntent";
+import { publicSiteNavigation } from "../../shared/publicSiteNavigation";
 
 test("public landing is separate from private pages and points sign-in back to the recap", () => {
   const html = renderYearReviewLanding();
@@ -16,6 +17,10 @@ test("public landing is separate from private pages and points sign-in back to t
   assert.match(html, /href="\/auth\?redirect=%2Fyear-in-review"/);
   assert.match(html, /href="#example"/);
   assert.match(html, /SAMPLE DATA/);
+  assert.match(html, /src="\/year-review-sample-feed-v3\.jpg"/);
+  assert.match(html, /href="\/running-year-in-review-v2\.css"/);
+  assert.match(html, /<details class="yr-menu">/);
+  for (const link of publicSiteNavigation) assert.ok(html.includes(`href="${link.href}"`));
   assert.match(html, /No card or trial needed/);
   assert.doesNotMatch(html, /api\/runs\/year-in-review|auth_token|<script/);
 });

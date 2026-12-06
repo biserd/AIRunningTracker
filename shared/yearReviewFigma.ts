@@ -2,6 +2,7 @@ import { reviewWeekStart, type ReviewStreak, type YearInReview } from "./yearInR
 import { recapDistance } from "./yearReviewNarrative";
 
 export const figmaRecapAssets = "/year-review-figma/";
+export const yearReviewTrackArtwork = "/year-review-share-track-v1.jpg";
 export const reviewDayMs = 86_400_000;
 export const reviewWeekMs = reviewDayMs * 7;
 export const reviewDayKey = (ms: number) => new Date(ms).toISOString().slice(0, 10);

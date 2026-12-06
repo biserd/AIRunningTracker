@@ -16,13 +16,19 @@ const contents = async (path, expected = 200) => {
 };
 const landing = await contents("/running-year-in-review");
 assert.match(landing.body, /Your miles\./);
-assert.match(landing.body, /year-review-sample-feed-v2\.jpg/);
+const samplePath = landing.body.match(/src="(\/year-review-sample-feed-v[23]\.jpg)"/)?.[1];
+assert.ok(samplePath, "The public landing should display a versioned sample poster");
+const brandedPoster = samplePath.endsWith("-v3.jpg");
+if (process.argv.includes("--branded")) {
+  assert.ok(brandedPoster, "The orange-and-cream sample is not live");
+  assert.match(landing.body, /href="\/running-year-in-review-v2\.css"/);
+}
 assert.match(landing.body, /rel="canonical" href="https:\/\/aitracker\.run\/running-year-in-review"/);
 assert.match(landing.body, /\/auth\?redirect=%2Fyear-in-review/);
 const [page, home, sitemap, privateApi, artwork, sample, health, shoes] = await Promise.all([
   contents("/year-in-review"), contents("/"), isProduction ? contents("/sitemap.xml") : null,
   contents("/api/runs/year-in-review", 401),
-  get("/year-review-figma/poster-track.svg"), get("/year-review-sample-feed-v2.jpg"),
+  get(brandedPoster ? "/year-review-share-track-v1.jpg" : "/year-review-figma/poster-track.svg"), get(samplePath),
   contents("/health"), contents("/tools/shoe-finder"),
 ]);
 assert.match(page.response.headers.get("x-robots-tag") ?? "", /noindex/);
@@ -33,8 +39,13 @@ if (sitemap) {
 }
 assert.doesNotMatch(privateApi.body, /distanceMeters|activeDays|startDate/);
 assert.equal(artwork.status, 200);
-assert.match(artwork.headers.get("content-type") ?? "", /image\/svg\+xml/);
-assert.match(await artwork.text(), /<svg\b/);
+if (brandedPoster) {
+  assert.match(artwork.headers.get("content-type") ?? "", /image\/jpeg/);
+  assert.ok((await artwork.arrayBuffer()).byteLength > 50_000);
+} else {
+  assert.match(artwork.headers.get("content-type") ?? "", /image\/svg\+xml/);
+  assert.match(await artwork.text(), /<svg\b/);
+}
 assert.equal(sample.status, 200);
 assert.match(sample.headers.get("content-type") ?? "", /image\/jpeg/);
 assert.ok((await sample.arrayBuffer()).byteLength > 50_000);

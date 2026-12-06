@@ -1,8 +1,10 @@
 import React from "react";
-import { yearInReviewLandingPath, yearInReviewSignInPath } from "./yearInReview";
+import { Activity, ArrowRight, ChevronDown, Menu } from "lucide-react";
+import { publicSiteNavigation } from "./publicSiteNavigation";
+import { yearInReviewLandingPath, yearInReviewPagePath, yearInReviewSignInPath } from "./yearInReview";
 
-export const yearReviewSamplePoster = "/year-review-sample-feed-v2.jpg";
-export const yearReviewLandingCss = "/running-year-in-review-v1.css";
+export const yearReviewSamplePoster = "/year-review-sample-feed-v3.jpg";
+export const yearReviewLandingCss = "/running-year-in-review-v2.css";
 export const yearReviewLandingMeta = {
   title: "Running Year in Review | Run Analytics",
   description: "See your running year in monthly mileage, a daily activity grid, and running streaks. Download a shareable recap, free with a Run Analytics account.",
@@ -13,27 +15,41 @@ export function YearReviewLandingContent({ siteOrigin = "", signInHref = siteOri
   siteOrigin?: string; signInHref?: string;
 }) {
   return <div className="yr-landing">
-    <header className="yr-shell yr-header">
-      <a className="yr-brand" href={siteOrigin + "/"} aria-label="Run Analytics home"><i aria-hidden="true"><span /></i> Run Analytics</a>
-      <span className="yr-header-caption">YEAR IN REVIEW</span>
+    <a className="yr-skip" href="#yr-main">Skip to content</a>
+    <header className="yr-header">
+      <div className="yr-shell yr-header-inner">
+        <a className="yr-brand" href={siteOrigin + "/"} aria-label="RunAnalytics home"><span><Activity size={20} aria-hidden="true"/></span>RunAnalytics</a>
+        <nav className="yr-desktop-nav" aria-label="Main navigation">
+          {publicSiteNavigation.map(link => <a key={link.href} href={siteOrigin + link.href}>{link.label}</a>)}
+        </nav>
+        <a className="yr-header-signin" href={signInHref}>{signInHref === yearInReviewPagePath ? "My recap" : "Sign in"}</a>
+        <details className="yr-menu">
+          <summary><Menu size={20} aria-hidden="true"/> <span>Menu</span></summary>
+          <nav aria-label="Mobile navigation">
+            {publicSiteNavigation.map(link => <a key={link.href} href={siteOrigin + link.href}>{link.label}</a>)}
+          </nav>
+        </details>
+      </div>
     </header>
-    <main>
-      <section className="yr-shell yr-hero" aria-labelledby="yr-heading">
+    <main id="yr-main">
+      <section className="yr-hero" aria-labelledby="yr-heading">
+        <div className="yr-shell yr-hero-grid">
         <div className="yr-intro">
           <p className="yr-kicker">FREE YEAR IN REVIEW</p>
           <h1 id="yr-heading">Your miles.<br /><span>Your story.</span></h1>
           <p className="yr-lead">See the months you found your rhythm, the runs that pushed you farther, and how it all added up. Then take your year with you in a poster worth sharing.</p>
           <div className="yr-hero-actions">
-            <a className="yr-button" href={signInHref}>Get my recap <span aria-hidden="true">↗</span></a>
-            <a className="yr-sample-link" href="#example">See the sample <span aria-hidden="true">↓</span></a>
+            <a className="yr-button" href={signInHref}>Get my recap <ArrowRight size={18} aria-hidden="true"/></a>
+            <a className="yr-sample-link" href="#example">See the sample <ChevronDown size={17} aria-hidden="true"/></a>
           </div>
           <p className="yr-no-charge">Free with your account. No card or trial needed.</p>
         </div>
         <figure className="yr-example" id="example">
           <figcaption><strong>THE RUNNING EDITION</strong><span>SAMPLE DATA</span></figcaption>
           <img src={yearReviewSamplePoster} width="800" height="1000"
-            alt="Example indigo running recap poster with abstract track lanes, total distance, a weekly streak, total runs and time on feet." />
+            alt="Sample orange-and-cream running recap poster with an oval track, total distance, a weekly streak, total runs and time on feet." />
         </figure>
+        </div>
       </section>
       <section className="yr-shell yr-contents" aria-labelledby="yr-contents-heading">
         <p className="yr-kicker">WHAT YOU'LL SEE</p>
@@ -44,12 +60,20 @@ export function YearReviewLandingContent({ siteOrigin = "", signInHref = siteOri
           <article><span className="yr-number" aria-hidden="true">03</span><h3>Share the highlights</h3><p>Download a 4:5 recap poster. The optional weekly streak uses only runs recorded in Run Analytics.</p></article>
         </div>
       </section>
-      <section className="yr-shell yr-start" aria-labelledby="yr-start-heading">
+      <section className="yr-start-wrap" aria-labelledby="yr-start-heading"><div className="yr-shell yr-start">
         <div><p className="yr-kicker">YOUR RECAP STAYS PRIVATE</p><h2 id="yr-start-heading">Start with the runs you have.</h2>
         <p>Sign in with your Run Analytics account. Runs you saved in the app or synced from <a href={siteOrigin + "/strava"}>Strava</a> or <a href={siteOrigin + "/garmin"}>Garmin</a> can count toward your private recap. You decide whether to share the poster; it doesn’t include your name, routes, or GPS data.</p></div>
-        <a className="yr-button" href={signInHref}>Get my recap <span aria-hidden="true">↗</span></a>
-      </section>
+        <a className="yr-button" href={signInHref}>Get my recap <ArrowRight size={18} aria-hidden="true"/></a>
+      </div></section>
     </main>
-    <footer className="yr-shell yr-footer"><a href={siteOrigin + "/"}>Run Analytics</a><a href={siteOrigin + "/privacy"}>Privacy</a></footer>
+    <footer className="yr-footer"><div className="yr-shell yr-footer-inner">
+      <a className="yr-brand" href={siteOrigin + "/"}><span><Activity size={17} aria-hidden="true"/></span>RunAnalytics</a>
+      <nav aria-label="Footer">
+        <a href={siteOrigin + "/ios-app"}>iPhone &amp; iPad</a>
+        <a href={siteOrigin + "/tools"}>Free tools</a>
+        <a href={siteOrigin + "/privacy"}>Privacy</a>
+        <a href={siteOrigin + "/terms"}>Terms</a>
+      </nav>
+    </div></footer>
   </div>;
 }

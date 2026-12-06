@@ -3,16 +3,7 @@ import { Activity, ArrowLeft, Menu, X } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-
-const NAV_LINKS = [
-  { label: "iOS App", href: "/ios-app" },
-  { label: "Connections", href: "/integrations" },
-  { label: "Pricing", href: "/pricing" },
-  { label: "Guide", href: "/ai-running-coaching-guide" },
-  { label: "Tools", href: "/tools" },
-  { label: "Blog", href: "/blog" },
-  { label: "Features", href: "/features" },
-];
+import { publicSiteNavigation as NAV_LINKS } from "@shared/publicSiteNavigation";
 
 export default function PublicHeader() {
   const { isAuthenticated } = useAuth();
