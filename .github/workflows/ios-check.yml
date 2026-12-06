@@ -77,6 +77,8 @@ jobs:
       - name: Verify the actual silent and scored reel exports
         working-directory: apps/ios
         run: |
+          # xcodebuild can shut down this simulator after the test runner exits.
+          xcrun simctl bootstatus "$RECAP_SIMULATOR_ID" -b
           CONTAINER=$(xcrun simctl get_app_container "$RECAP_SIMULATOR_ID" run.aitracker.coach data)
           swift scripts/verify-reel-exports.swift "$CONTAINER/Library/Application Support/ReviewReelVerification" reel-exports
       - name: Verify recording background mode
