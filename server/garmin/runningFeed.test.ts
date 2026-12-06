@@ -11,6 +11,7 @@ import {garminFeedRun,mergeRunningFeed,type FeedRun} from '../../shared/runningF
 import type {GarminRun} from '../../shared/garmin';
 import {FREE_ACTIVITY_LIMIT} from '../../shared/entitlements';
 import {summarizeYear} from '../../shared/yearInReview';
+import {createYearReviewRecorded5k} from '../services/yearReviewRecorded5k';
 const g=(id='g1',overrides:Partial<GarminRun>={}):GarminRun=>({id,name:'Garmin morning run',type:'RUNNING',startDate:'2026-11-07T12:00:00.000Z',offsetSeconds:-18000,distance:5000,duration:1800,averageSpeed:5000/1800,averageHeartRate:145,maxHeartRate:165,cadence:170,elevationGain:null,calories:350,device:'Garmin',manual:false,...overrides});
 const s=(id='s1',overrides:Partial<FeedRun>={}):FeedRun=>({...garminFeedRun(g()),id,source:'strava',sources:['strava'],name:'Strava run',stravaRecordId:1,garminActivityId:null,detailUrl:'/activity/1',deleteUrl:'/api/activities/1',grade:'B',...overrides});
 test('one run on both services counts once, retains the Strava link and both source IDs without modifying either input',()=>{
@@ -37,7 +38,7 @@ test('arrival order yields one displayed run and deleting either source reveals 
 function fixture(){
   const sqlite=new DatabaseSync(':memory:');sqlite.exec(`PRAGMA foreign_keys=ON;CREATE TABLE users(id INTEGER PRIMARY KEY,unit_preference TEXT,subscription_plan TEXT,subscription_status TEXT,strava_connected INTEGER);
     INSERT INTO users VALUES(1,'km','premium','active',1),(2,'miles','free','active',0);
-    CREATE TABLE activities(id INTEGER PRIMARY KEY,user_id INTEGER,name TEXT,start_date TEXT,type TEXT,distance REAL,moving_time INTEGER,elapsed_time INTEGER,average_speed REAL,average_heartrate REAL,total_elevation_gain REAL,cached_grade TEXT,locked_for_free INTEGER,elev_high REAL,timezone TEXT);
+    CREATE TABLE activities(id INTEGER PRIMARY KEY,user_id INTEGER,name TEXT,start_date TEXT,type TEXT,distance REAL,moving_time INTEGER,elapsed_time INTEGER,average_speed REAL,average_heartrate REAL,total_elevation_gain REAL,cached_grade TEXT,locked_for_free INTEGER,elev_high REAL,timezone TEXT,strava_id TEXT);
     CREATE TABLE garmin_connections(user_id INTEGER PRIMARY KEY,status TEXT,permissions TEXT);
     CREATE TABLE garmin_activity_summaries(user_id INTEGER,activity_id TEXT,start_date TEXT,summary TEXT,PRIMARY KEY(user_id,activity_id));
     INSERT INTO garmin_connections VALUES(1,'connected','["ACTIVITY_EXPORT"]'),(2,'connected','[]');`);
@@ -46,7 +47,7 @@ function fixture(){
   sqlite.exec(readFileSync('apps/d1-migration/migrations/0043_phone_run_details.sql','utf8'));
   const db:AtomicSqlDatabase={prepare(sql){let params:(string|number|null)[]=[];const statement:SqlStatement={bind(...values){params=values;return statement;},async first<T>(){return (sqlite.prepare(sql).get(...params)??null) as T|null;},async all<T>(){return {results:sqlite.prepare(sql).all(...params) as T[]};},async run(){const result=sqlite.prepare(sql).run(...params);return {meta:{changes:Number(result.changes)}};}};return statement;},async batch(statements){const results=[];for(const statement of statements)results.push(await statement.run());return results;}};
   const addG=(owner:number,run:GarminRun)=>sqlite.prepare('INSERT INTO garmin_activity_summaries VALUES(?,?,?,?)').run(owner,run.id,run.startDate,JSON.stringify(run));
-  const addS=(owner:number,id:number,run=g(),locked=0)=>sqlite.prepare('INSERT INTO activities VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id,owner,run.name,run.startDate,'Run',run.distance,run.duration,run.duration,run.averageSpeed,run.averageHeartRate,run.elevationGain,'A',locked,900,'(GMT-05:00) America/New_York');
+  const addS=(owner:number,id:number,run=g(),locked=0)=>sqlite.prepare('INSERT INTO activities VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id,owner,run.name,run.startDate,'Run',run.distance,run.duration,run.duration,run.averageSpeed,run.averageHeartRate,run.elevationGain,'A',locked,900,'(GMT-05:00) America/New_York',String(9000000+id));
   return {sqlite,db,addG,addS,feed:new RunningFeed(db)};
 }
 test('steps and energy use authorized run summaries only, without other users or matched provider duplicates',async()=>{
@@ -137,7 +138,7 @@ test('free Year in Review includes older saved and locked runs only as private, 
     assert.equal(response.status,200);
     assert.match(response.headers.get('cache-control')??'',/private, no-store/);
     const body=await response.text(), review=JSON.parse(body);
-    assert.doesNotMatch(body,/private-title|another-owner|stravaRecordId|garminActivityId|detailUrl/);
+    assert.doesNotMatch(body,/private-title|another-owner|stravaRecordId|reviewStravaActivityId|garminActivityId|detailUrl/);
     assert.equal(review.runCount,FREE_ACTIVITY_LIMIT+4);
     assert.equal(review.longestRunMeters,6500);
     assert.equal(review.distanceMeters,(FREE_ACTIVITY_LIMIT+3)*5000+6500);
@@ -151,4 +152,35 @@ test('free Year in Review includes older saved and locked runs only as private, 
     const empty=await(await get('?year=2024')).json();
     assert.equal(empty.runCount,0);assert.equal(empty.biggestMonth,null);assert.equal(empty.inProgress,false);
   }finally{server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));f.sqlite.close();}
+});
+
+test('authenticated recap uses the exact 5K effort from a 5.17K race without exposing the activity ID',async()=>{
+  const f=fixture(),app=express();
+  let reads=0;
+  f.addS(1,100,g('race',{name:'5K race',distance:5166,duration:1820}),1);
+  f.addS(2,99,g('other',{name:'Other 5K race',distance:5100,duration:1700}));
+  const recorded5k=createYearReviewRecorded5k(async(owner,activity)=>{
+    assert.equal(owner,1);assert.equal(activity,'9000100');reads++;
+    return [{name:'5k',distance:5000,elapsed_time:1741,moving_time:1640}];
+  });
+  registerRunningFeed(app,{authenticate(req,res,next){
+    const owner=req.get('authorization'); if(!['Bearer 1','Bearer 2'].includes(owner??''))return res.sendStatus(401);
+    (req as any).user={id:owner==='Bearer 1'?1:2};next();
+  },db:async()=>f.db,now:()=>new Date('2026-11-07T21:00:00Z'),recorded5k});
+  const server=app.listen(0,'127.0.0.1');await new Promise<void>(resolve=>server.once('listening',resolve));
+  const url='http://127.0.0.1:'+(server.address() as AddressInfo).port+'/api/runs/year-in-review';
+  try {
+    assert.equal((await fetch(url)).status,401);
+    const disconnected=await(await fetch(url,{headers:{authorization:'Bearer 2'}})).json();
+    assert.equal(disconnected.story.activity.standouts.fastest5k,null);
+    assert.equal(reads,0);
+    const response=await fetch(url+'?userId=2',{headers:{authorization:'Bearer 1'}});
+    const body=await response.text(), recap=JSON.parse(body);
+    assert.equal(response.status,200);
+    assert.equal(recap.runCount,1);
+    assert.deepEqual(recap.story.activity.standouts.fastest5k,{date:'2026-11-07',value:1741});
+    assert.doesNotMatch(body,/9000100|reviewStravaActivityId|5K race/);
+    await fetch(url,{headers:{authorization:'Bearer 1'}}).then(r=>r.json());
+    assert.equal(reads,1);
+  } finally {server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));f.sqlite.close();}
 });

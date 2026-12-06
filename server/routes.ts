@@ -18,6 +18,7 @@ import { GarminClient, garminConfig } from './garmin/client';
 import { signupRemindersEnabled } from "../shared/signupReminders";
 import { getJwtSecret } from "./config/security";
 import { stravaClient } from "./services/stravaClient";
+import { createYearReviewRecorded5k } from "./services/yearReviewRecorded5k";
 import { jobQueue, createListActivitiesJob, createHydrateActivityJob, metrics } from "./services/queue";
 import { aiService } from "./services/ai";
 import { mlService } from "./services/ml";
@@ -421,7 +422,8 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
     if (remaining?.status === 'disconnect_pending') throw new Error('Please retry account deletion after Garmin disconnection completes.');
   };
   registerPhoneRuns(app,{authenticate:authenticateJWT,db:async()=>(await garminStore()).db});
-  registerRunningFeed(app,{authenticate:authenticateJWT,db:async()=>(await garminStore()).db});
+  registerRunningFeed(app,{authenticate:authenticateJWT,db:async()=>(await garminStore()).db,
+    recorded5k:createYearReviewRecorded5k((owner,id,signal)=>stravaClient.getRecordedRunEfforts(owner,id,signal))});
   registerGarminOnboarding(app,{authenticate:authenticateJWT,store:garminStore,user:id=>storage.getUser(id)});
   registerGarminRoutes(app, { authenticate: authenticateJWT, store: garminStore,
     planDays:async(userId,planId)=>{

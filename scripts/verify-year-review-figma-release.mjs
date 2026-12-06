@@ -58,6 +58,9 @@ const tree = spa ? (await contents(`/assets/${spa}`)).body : bootstrap;
 const recap = tree.match(/\byear-in-review-[\w-]+\.js/)?.[0];
 assert.ok(recap);
 const {body: dashboard} = await contents(`/assets/${recap}`);
+if (process.argv.includes("--recorded-5k")) {
+  assert.ok(dashboard.includes("Fastest recorded 5K"), "The recorded 5K recap is not live");
+}
 assert.match(dashboard, /Your year, day by day/);
 assert.match(dashboard, /Longest weekly streak/);
 assert.match(dashboard, /Download share image/);

@@ -145,7 +145,7 @@ function Milestones({ recap }: { recap:YearInReview }) {
   const unit=reviewUnits(recap), pace=s?.paceSecondsPerKm;
   const rows = [
     ["Longest run","distance",st?.longestRun, (n:number)=>reviewDistance(n,recap)],
-    ["Fastest logged 5K","5k",st?.fastest5k,reviewClock],
+    ["Fastest recorded 5K","5k",st?.fastest5k,reviewClock],
     ["Fastest logged 10K","5k",st?.fastest10k,reviewClock],
     ["Most elevation gained","elevation",st?.biggestClimb,(n:number)=>reviewElevation(n,recap)],
     ["Highest point reached","distance",st?.highestPoint,(n:number)=>reviewElevation(n,recap)],
@@ -165,7 +165,7 @@ function Milestones({ recap }: { recap:YearInReview }) {
           <dt><span>{type==="distance" ? <Footprints aria-hidden="true" size={16}/> : type==="elevation" ? <Mountain aria-hidden="true" size={16}/> : <Zap aria-hidden="true" size={16}/>}</span>{title}</dt>
           <dd>{item?formatter(item.value):"—"}<small>{item?reviewShortDay(item.date):<span className="sr-only">Not available</span>}</small></dd>
         </div>)}</dl>
-        <p className="yrf-milestone-note">5K and 10K use whole logged runs within 1% of the distance, not estimated splits.</p>
+        <p className="yrf-milestone-note">5K uses available Strava Best Efforts or a whole run within 1% of 5K. 10K uses whole runs only. We never guess from average pace.</p>
       </div>
       <div className="yrf-card"><h3>Your running rhythm</h3>
         <dl className="yrf-rhythm">{rhythm.map(([title,note,value])=><div key={title}><dt>{title}<small>{note}</small></dt><dd>{value}</dd></div>)}</dl>

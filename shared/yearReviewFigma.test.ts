@@ -38,6 +38,15 @@ test("standouts use actual measurements and do not estimate 5K splits from longe
   assert.equal(s?.mostCalories?.value,500);
 });
 
+test("a recorded 5K inside an oversize run uses its elapsed effort rather than whole-run pace",()=>{
+  const recap=summarizeYear([
+    {...ownRun("2025-01-01",5166),movingTime:1830,elapsedTime:1900,reviewRecorded5k:1730},
+    {...ownRun("2025-01-02",5100),movingTime:1300},
+    {...ownRun("2025-01-03"),movingTime:1690,elapsedTime:1810},
+  ],2025,"km",now);
+  assert.deepEqual(recap.story?.activity?.standouts.fastest5k,{date:"2025-01-01",value:1730});
+});
+
 test("public image allowlist excludes identifying fields, imported weekly patterns and imported elevation",()=>{
   const privateRun={...ownRun("2025-01-13"),source:"strava" as const,sources:["strava" as const],
     route:"secret-polyline",startLatitude:40.7845,startLongitude:-73.9746,

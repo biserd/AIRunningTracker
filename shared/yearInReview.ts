@@ -67,7 +67,7 @@ export interface YearReviewStory {
 }
 
 type ReviewRun = Pick<FeedRun, "startDate" | "distance" | "movingTime"> &
-  Partial<Pick<FeedRun, "totalElevationGain" | "reviewEffort" | "reviewHighestPoint" | "reviewLocalStart" | "source" | "sources">>;
+  Partial<Pick<FeedRun, "elapsedTime" | "reviewRecorded5k" | "totalElevationGain" | "reviewEffort" | "reviewHighestPoint" | "reviewLocalStart" | "source" | "sources">>;
 const dayMs = 86_400_000, weekMs = 7 * dayMs;
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 export function reviewWeekStart(ms: number) {
@@ -161,9 +161,14 @@ function summarizeReviewPeriod(rows: readonly ReviewRun[], year: number, units: 
       record("longestRun", distance, day);
       distanceRuns++;
       distanceBands[distance < 5_000 ? 0 : distance < 10_000 ? 1 : distance < 21_097.5 ? 2 : 3].runCount++;
+      const whole5kTime = inRange(row.elapsedTime, seconds || 1, Number.MAX_SAFE_INTEGER) ? row.elapsedTime : seconds;
+      if (inRange(row.reviewRecorded5k, 1, Number.MAX_SAFE_INTEGER)) {
+        record("fastest5k", row.reviewRecorded5k, day, true);
+      } else if (whole5kTime > 0 && Math.abs(distance - 5_000) <= 50) {
+        record("fastest5k", whole5kTime, day, true);
+      }
       if (seconds > 0) {
-        // Whole logged runs near the target; never invent splits from longer runs.
-        if (Math.abs(distance - 5_000) <= 50) record("fastest5k", seconds, day, true);
+        // The 10K still uses only whole logged runs near the target.
         if (Math.abs(distance - 10_000) <= 100) record("fastest10k", seconds, day, true);
         paceRunCount++;
         pacedMeters += distance;

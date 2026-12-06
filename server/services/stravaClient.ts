@@ -28,6 +28,7 @@ export interface StravaRequestOptions {
   params?: Record<string, string | number>;
   body?: any;
   skipRateLimitCheck?: boolean;
+  signal?: AbortSignal;
 }
 
 export interface StravaResponse<T = any> {
@@ -184,7 +185,8 @@ class StravaClient {
   }
 
   async request<T = any>(options: StravaRequestOptions, isRetry = false): Promise<StravaResponse<T>> {
-    const { userId, method, path, params, body, skipRateLimitCheck } = options;
+    const { userId, method, path, params, body, skipRateLimitCheck, signal } = options;
+    signal?.throwIfAborted();
 
     if (!skipRateLimitCheck && this.isRateLimited()) {
       const waitTime = this.rateLimitState.pauseUntil 
@@ -205,6 +207,7 @@ class StravaClient {
 
     const fetchOptions: RequestInit = {
       method,
+      signal,
       headers: {
         'Authorization': `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
@@ -226,6 +229,7 @@ class StravaClient {
     }
 
     if (response.status === 401 && !isRetry) {
+      signal?.throwIfAborted();
       console.log(`[StravaClient] 401 received, refreshing token for user ${userId}`);
       await this.refreshTokenWithLock(userId);
       return this.request<T>(options, true);
@@ -271,6 +275,14 @@ class StravaClient {
         key_by_type: 'true',
       },
     });
+  }
+
+  async getRecordedRunEfforts(userId: number, activityId: string, signal: AbortSignal) {
+    if (!/^[1-9]\d{0,18}$/.test(activityId)) throw new Error('Invalid Strava activity ID');
+    const {data} = await this.request<{best_efforts?: unknown; flagged?: boolean}>({
+      userId, method: 'GET', path: `/activities/${activityId}`, params: {include_all_efforts: 'false'}, signal,
+    });
+    return data.flagged ? [] : data.best_efforts;
   }
 
   async getActivityLaps(userId: number, activityId: number) {

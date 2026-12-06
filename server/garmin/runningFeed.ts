@@ -8,7 +8,7 @@ import {getDashboardCalendarPeriods,getLastMonthComparisonEnd,partitionDashboard
 import {defaultReviewYear,summarizeYear,yearInReviewPath} from '../../shared/yearInReview';
 import {yearReviewEditorialPath} from '../../shared/yearReviewNarrative';
 import {selectYearReviewTone} from '../services/yearReviewEditorial';
-interface StravaRow {id:number;name:string;start_date:string;type:string;distance:number;moving_time:number;elapsed_time:number|null;average_speed:number;average_heartrate:number|null;total_elevation_gain:number|null;cached_grade:string|null;locked_for_free:number|null;elev_high?:number|null;timezone?:string|null;}
+interface StravaRow {id:number;name:string;start_date:string;type:string;distance:number;moving_time:number;elapsed_time:number|null;average_speed:number;average_heartrate:number|null;total_elevation_gain:number|null;cached_grade:string|null;locked_for_free:number|null;elev_high?:number|null;timezone?:string|null;strava_id?:string|null;}
 function localStart(shifted: number) {
   if (!Number.isFinite(shifted)) return undefined;
   const date = new Date(shifted);
@@ -48,13 +48,14 @@ export class RunningFeed {
     // Fetch bounded transport pages, not a truncated history. Deduplicate before
     // distance/date filtering or pagination so page boundaries cannot double-count.
     for(let offset=0;recapYear===undefined||user.strava_connected;offset+=1000){
-      const rows=await this.db.prepare(`SELECT id,name,start_date,type,distance,moving_time,elapsed_time,average_speed,average_heartrate,total_elevation_gain,cached_grade,locked_for_free${window.length?",elev_high,timezone":""} FROM activities
+      const rows=await this.db.prepare(`SELECT id,name,start_date,type,distance,moving_time,elapsed_time,average_speed,average_heartrate,total_elevation_gain,cached_grade,locked_for_free${window.length?",elev_high,timezone,strava_id":""} FROM activities
         WHERE user_id=? AND type IN ('Run','TrailRun','VirtualRun') AND (?=0 OR coalesce(locked_for_free,0)=0)${within} ORDER BY start_date DESC,id DESC LIMIT 1000 OFFSET ?`).bind(userId,cap===null?0:1,...window,offset).all<StravaRow>();
       strava.push(...rows.results.map(row=>{
         const run=stravaRun(row);
         if(window.length) {
           run.reviewHighestPoint=row.elev_high??undefined;
           run.reviewLocalStart=stravaLocalStart(row.start_date,row.timezone,recapFormatters);
+          run.reviewStravaActivityId=row.strava_id??undefined;
         }
         return run;
       }));if(rows.results.length<1000)break;
@@ -122,7 +123,8 @@ export function runningOverview(rows:FeedRun[],units:string,range:string,now=new
   const chartData=Array.from(buckets).sort(([a],[b])=>a.localeCompare(b)).map(([key,runs])=>({week:key,pace:distance(runs)>0?duration(runs)/60/(distance(runs)/divisor):null,distance:distance(runs)/divisor}));
   return {stats,chartData};
 }
-export function registerRunningFeed(app:Express,deps:{authenticate:RequestHandler;db:()=>Promise<AtomicSqlDatabase>;now?:()=>Date}){
+export function registerRunningFeed(app:Express,deps:{authenticate:RequestHandler;db:()=>Promise<AtomicSqlDatabase>;now?:()=>Date;
+  recorded5k?:(owner:number, rows:FeedRun[],year:number,now:Date)=>Promise<void>}){
   const read=async(userId:number)=>new RunningFeed(await deps.db()).read(userId);
   app.get(yearReviewEditorialPath,deps.authenticate,async(_req,res)=>{
     res.set({'Cache-Control':'private, no-store','X-Robots-Tag':'noindex'});
@@ -135,7 +137,9 @@ export function registerRunningFeed(app:Express,deps:{authenticate:RequestHandle
       typeof requested==='string'&&/^\d{4}$/.test(requested)?Number(requested):NaN;
     if(!Number.isInteger(year)||year<2000||year>now.getUTCFullYear())return res.status(400).json({message:'Invalid recap year.'});
     try{
-      const feed=await new RunningFeed(await deps.db()).read((req as any).user.id,year,true);
+      const owner=(req as any).user.id;
+      const feed=await new RunningFeed(await deps.db()).read(owner,year,true);
+      if(feed.stravaConnected&&deps.recorded5k)await deps.recorded5k(owner,feed.all,year,now);
       return res.json(summarizeYear(feed.all,year,feed.unitPreference,now));
     }catch{return res.status(503).json({message:'Your Year in Review is temporarily unavailable.'});}
   });

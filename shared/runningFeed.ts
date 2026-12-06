@@ -8,6 +8,9 @@ export interface FeedRun {
   effort?:number;notes?:string;splits?:unknown;laps?:unknown;
   reviewEffort?: { steps?:number; cadenceSpm?:number; activeKilocalories?:number };
   reviewHighestPoint?: number;
+  /** Private recap input. Never included in public feeds or posters. */
+  reviewStravaActivityId?: string;
+  reviewRecorded5k?: number;
   reviewLocalStart?: { date: string; minutes: number };
   manual?:boolean; possibleDuplicate?:boolean;
   separateMatch?:{stravaRecordId:number;garminActivityId:string};
