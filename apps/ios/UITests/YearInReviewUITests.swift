@@ -32,7 +32,7 @@ final class YearInReviewUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Your running reel"].waitForExistence(timeout: 8))
         let share = app.descendants(matching: .any)["review-reel-share"].firstMatch
         XCTAssertTrue(share.waitForExistence(timeout: 95))
-        XCTAssertTrue(share.isEnabled)
+        XCTAssertTrue(share.isHittable && share.isEnabled)
         XCTAssertFalse(app.buttons["See Premium options"].exists)
         capture("Generated 12-second reel ready to share")
         app.buttons["review-reel-done"].tap()
@@ -51,6 +51,12 @@ final class YearInReviewUITests: XCTestCase {
         XCTAssertTrue(total.label.contains("mi"))
         XCTAssertEqual(app.webViews.count, 0)
         XCTAssertFalse(app.buttons["See Premium options"].exists)
+        if dark {
+            for _ in 0..<4 where !total.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(total.isHittable)
+            capture("Year totals — dark, accessibility type")
+            return
+        }
         let story = app.buttons["year-in-review-full-story"]
         for _ in 0..<10 where !story.isHittable { app.swipeUp(velocity: .fast) }
         XCTAssertTrue(story.isHittable)

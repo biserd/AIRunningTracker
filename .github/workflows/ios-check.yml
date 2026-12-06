@@ -69,7 +69,7 @@ jobs:
           xcrun simctl list devices available | grep "$DEVICE_ID"
           TEST_SCOPE=()
           if [[ "$RECAP_ONLY" == true ]]; then
-            TEST_SCOPE+=("-only-testing:AITrackerTests/ReviewPosterTests" "-only-testing:AITrackerTests/ReviewReelTests" "-only-testing:AITrackerUITests/YearInReviewUITests")
+            TEST_SCOPE+=("-parallel-testing-enabled" "NO" "-only-testing:AITrackerTests/ReviewPosterTests" "-only-testing:AITrackerTests/ReviewReelTests" "-only-testing:AITrackerUITests/YearInReviewUITests")
           fi
           xcodebuild -project AITracker.xcodeproj -scheme AITracker -destination "platform=iOS Simulator,id=$DEVICE_ID" -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO "${TEST_SCOPE[@]}" test
       - name: Verify recording background mode

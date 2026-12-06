@@ -80,6 +80,21 @@ enum ReviewReelFrames {
     static var frameCount: Int { duration * Int(fps) }
     private typealias P = ReviewFilmPalette
     private static let margin: CGFloat = 30
+    private static let fonts: NSCache<NSString, CTFont> = {
+        let cache = NSCache<NSString, CTFont>()
+        cache.countLimit = 40
+        return cache
+    }()
+
+    static func systemFont(size: CGFloat, emphasized: Bool) -> CTFont {
+        let key = "\(size):\(emphasized)" as NSString
+        if let cached = fonts.object(forKey: key) { return cached }
+        // UIFont's private .SFUI-* PostScript names cannot be reopened by name.
+        let font = CTFontCreateUIFontForLanguage(emphasized ? .emphasizedSystem : .system, size, nil) ??
+            CTFontCreateWithName((emphasized ? "HelveticaNeue-Bold" : "HelveticaNeue") as CFString, size, nil)
+        fonts.setObject(font, forKey: key)
+        return font
+    }
 
     static func draw(_ content: ReviewReelContent, frame: Int, reduceMotion: Bool, into context: CGContext) {
         let seconds = Double(frame % frameCount) / Double(fps)
@@ -199,8 +214,7 @@ enum ReviewReelFrames {
 
     private static func label(_ text: String, _ x: CGFloat, _ baseline: CGFloat, _ size: CGFloat, _ color: CGColor,
                               _ ctx: CGContext, width: CGFloat = 300, weight: UIFont.Weight) {
-        let uiFont = UIFont.systemFont(ofSize: size, weight: weight)
-        let font = CTFontCreateWithName(uiFont.fontName as CFString, size, nil)
+        let font = systemFont(size: size, emphasized: weight.rawValue >= UIFont.Weight.bold.rawValue)
         let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [
             NSAttributedString.Key(kCTFontAttributeName as String): font,
             NSAttributedString.Key(kCTForegroundColorAttributeName as String): color
@@ -242,7 +256,8 @@ enum ReviewReelEncoder {
             ],
             AVVideoCompressionPropertiesKey: [
                 AVVideoAverageBitRateKey: 6_000_000, AVVideoExpectedSourceFrameRateKey: Int(fps),
-                AVVideoMaxKeyFrameIntervalKey: Int(fps) * 2
+                AVVideoMaxKeyFrameIntervalKey: Int(fps) * 2,
+                AVVideoAllowFrameReorderingKey: false
             ]
         ])
         input.expectsMediaDataInRealTime = false
@@ -252,7 +267,8 @@ enum ReviewReelEncoder {
             kCVPixelBufferCGImageCompatibilityKey as String: true,
             kCVPixelBufferCGBitmapContextCompatibilityKey as String: true
         ])
-        writer.shouldOptimizeForNetworkUse = true
+        // Sharing a local file does not need a post-encode pass to relocate the MP4 index.
+        writer.shouldOptimizeForNetworkUse = false
         writer.metadata = []
         var finished = false
         defer {
@@ -367,12 +383,11 @@ struct ReviewReelView: View {
                             Text("12 seconds · Vertical video").font(.subheadline).foregroundStyle(.secondary)
                             Text("Just your highlights. No routes, start locations or GPS data.")
                                 .font(.subheadline).foregroundStyle(.secondary)
-                            if !wide && !typeSize.isAccessibilitySize { preview }
                             actions
+                            if !wide { preview }
                             Toggle("Add sound effects", isOn: $includesSound)
                                 .frame(minHeight: RunDesign.minimumTarget)
                                 .accessibilityIdentifier("review-reel-sound")
-                            if !wide && typeSize.isAccessibilitySize { preview }
                             DisclosureGroup("Reel summary") { Text(content.accessibleSummary).padding(.vertical, 6) }
                                 .frame(minHeight: RunDesign.minimumTarget)
                         }.frame(maxWidth: .infinity, alignment: .leading)

@@ -1,9 +1,18 @@
 import AVFoundation
+import AudioToolbox
 import CoreMedia
+import CoreText
+import UIKit
 import XCTest
 @testable import AITracker
 
 final class ReviewReelTests: XCTestCase {
+    func testFilmUsesSystemSansSerifInsteadOfPrivateFontNameFallback() {
+        let font = ReviewReelFrames.systemFont(size: 71, emphasized: true)
+        let family = CTFontCopyFamilyName(font) as String
+        XCTAssertFalse(family.localizedCaseInsensitiveContains("times"))
+    }
+
     func testExportUsesOnlyEligibleMonthsAndStreaks() {
         let eligible = ReviewReelContent(recap: fixture(eligible: true))
         XCTAssertEqual(eligible.peak, 2)
@@ -65,6 +74,10 @@ final class ReviewReelTests: XCTestCase {
             let frame = try await generator.image(at: CMTime(value: Int64(second), timescale: 1))
             XCTAssertEqual(frame.image.width, 1080)
             XCTAssertEqual(frame.image.height, 1920)
+            let still = XCTAttachment(image: UIImage(cgImage: frame.image))
+            still.name = "Reel frame at \(second) seconds"
+            still.lifetime = .keepAlways
+            add(still)
         }
         let attachment = XCTAttachment(contentsOfFile: url)
         attachment.name = "Year in Review demo reel · synthetic runner"

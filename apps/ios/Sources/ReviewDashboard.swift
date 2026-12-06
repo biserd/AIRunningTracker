@@ -111,8 +111,9 @@ struct ReviewDashboard: View {
             let wide = available.size.width >= 690 && !typeSize.isAccessibilitySize
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
+                    if typeSize.isAccessibilitySize { totals }
                     sharePanel(wide: wide)
-                    totals
+                    if !typeSize.isAccessibilitySize { totals }
                     standoutGroup(wide: wide)
                     VStack(alignment: .leading, spacing: 9) {
                         heading("Month by month")
@@ -167,15 +168,22 @@ struct ReviewDashboard: View {
             heading("Your year at a glance")
             Text(recap.inProgress ? "Year to date" : "All logged runs")
                 .font(.caption).foregroundStyle(.secondary)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 240 : 136), spacing: 8)], spacing: 8) {
-                RunMetricTile(title: "Distance", value: recap.distance(recap.distanceMeters), prominent: false)
-                    .accessibilityElement(children: .ignore).accessibilityLabel(recap.distance(recap.distanceMeters))
-                    .accessibilityIdentifier("year-in-review-total")
-                RunMetricTile(title: "Runs", value: recap.runCount.formatted())
-                RunMetricTile(title: "Time on feet", value: ReviewDates.duration(recap.movingSeconds))
-                RunMetricTile(title: "Elevation gain", value: recap.story?.elevationGainMeters.map(recap.climbDistance) ?? "Not recorded")
+            if typeSize.isAccessibilitySize {
+                VStack(spacing: 8) { totalTiles }
+            } else {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 136), spacing: 8)], spacing: 8) { totalTiles }
             }
         }
+    }
+
+    @ViewBuilder private var totalTiles: some View {
+        let distance = recap.distance(recap.distanceMeters)
+        RunMetricTile(title: "Distance", value: distance)
+            .accessibilityElement(children: .ignore).accessibilityLabel("Distance, " + distance)
+            .accessibilityIdentifier("year-in-review-total")
+        RunMetricTile(title: "Runs", value: recap.runCount.formatted())
+        RunMetricTile(title: "Time on feet", value: ReviewDates.duration(recap.movingSeconds))
+        RunMetricTile(title: "Elevation gain", value: recap.story?.elevationGainMeters.map(recap.climbDistance) ?? "Not recorded")
     }
 
     private func standoutGroup(wide: Bool) -> some View {
