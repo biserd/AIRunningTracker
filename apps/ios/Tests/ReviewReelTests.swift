@@ -55,7 +55,7 @@ final class ReviewReelTests: XCTestCase {
 
     func testEncoderWritesPlayableVerticalH264WithoutLocationMetadata() async throws {
         let url = try await ReviewReelEncoder.encode(ReviewReelContent(recap: fixture(eligible: true)),
-                                                    reduceMotion: false, includeSound: true)
+                                                    reduceMotion: false)
         defer { try? FileManager.default.removeItem(at: url) }
         let asset = AVURLAsset(url: url)
         let duration = try await asset.load(.duration)
@@ -70,9 +70,7 @@ final class ReviewReelTests: XCTestCase {
         let frameRate = try await track.load(.nominalFrameRate)
         XCTAssertEqual(frameRate, 30, accuracy: 0.5)
         let audioTracks = try await asset.loadTracks(withMediaType: .audio)
-        let audio = try XCTUnwrap(audioTracks.first)
-        let audioFormats = try await audio.load(.formatDescriptions)
-        XCTAssertEqual(CMFormatDescriptionGetMediaSubType(try XCTUnwrap(audioFormats.first)), kAudioFormatMPEG4AAC)
+        XCTAssertTrue(audioTracks.isEmpty)
         let metadata = try await asset.load(.metadata)
         XCTAssertFalse(metadata.contains { $0.identifier?.rawValue.localizedCaseInsensitiveContains("location") == true })
         let generator = AVAssetImageGenerator(asset: asset)
@@ -91,6 +89,25 @@ final class ReviewReelTests: XCTestCase {
         attachment.name = "Year in Review demo reel · synthetic runner"
         attachment.lifetime = .keepAlways
         add(attachment)
+
+        let withSound = try await ReviewReelEncoder.addingSound(to: url)
+        defer { try? FileManager.default.removeItem(at: withSound) }
+        let scored = AVURLAsset(url: withSound)
+        let scoredDuration = try await scored.load(.duration)
+        XCTAssertEqual(CMTimeGetSeconds(scoredDuration), 12, accuracy: 0.08)
+        let scoredAudio = try await scored.loadTracks(withMediaType: .audio)
+        let audio = try XCTUnwrap(scoredAudio.first)
+        let audioFormats = try await audio.load(.formatDescriptions)
+        XCTAssertEqual(CMFormatDescriptionGetMediaSubType(try XCTUnwrap(audioFormats.first)), kAudioFormatMPEG4AAC)
+        let scoredVideo = try await scored.loadTracks(withMediaType: .video)
+        let scoredDimensions = try await XCTUnwrap(scoredVideo.first).load(.naturalSize)
+        XCTAssertEqual(scoredDimensions, dimensions)
+        let scoredMetadata = try await scored.load(.metadata)
+        XCTAssertFalse(scoredMetadata.contains { $0.identifier?.rawValue.localizedCaseInsensitiveContains("location") == true })
+        let scoredAttachment = XCTAttachment(contentsOfFile: withSound)
+        scoredAttachment.name = "Year in Review demo reel with sound · synthetic runner"
+        scoredAttachment.lifetime = .keepAlways
+        add(scoredAttachment)
     }
 
     private func fixture(eligible: Bool) -> NativeYearInReview {

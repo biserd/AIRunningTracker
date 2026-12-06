@@ -1,53 +1,35 @@
+import AVFAudio
 import AudioToolbox
-import CoreMedia
 import Foundation
 
 /// Original synthetic sound cues. No recorded voice, external assets, or microphone use.
-struct ReviewReelSound {
-    static let rate: Int32 = 48_000
-    static let chunk = Int(rate) / 2
-    let format: CMAudioFormatDescription
+enum ReviewReelSound {
+    private static let rate = 48_000
+    private static let chunk = 4096
 
-    init?() {
-        var stream = AudioStreamBasicDescription(
-            mSampleRate: Double(Self.rate), mFormatID: kAudioFormatLinearPCM,
-            mFormatFlags: kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked,
-            mBytesPerPacket: 2, mFramesPerPacket: 1, mBytesPerFrame: 2, mChannelsPerFrame: 1,
-            mBitsPerChannel: 16, mReserved: 0)
-        var description: CMAudioFormatDescription?
-        let result = CMAudioFormatDescriptionCreate(allocator: kCFAllocatorDefault, asbd: &stream,
-            layoutSize: 0, layout: nil, magicCookieSize: 0, magicCookie: nil, extensions: nil,
-            formatDescriptionOut: &description)
-        guard result == noErr, let description else { return nil }
-        format = description
-    }
-
-    func sampleBuffer(start: Int) -> CMSampleBuffer? {
-        let count = Self.chunk
-        let byteCount = count * MemoryLayout<Int16>.size
-        var storage: CMBlockBuffer?
-        guard CMBlockBufferCreateWithMemoryBlock(allocator: kCFAllocatorDefault, memoryBlock: nil,
-            blockLength: byteCount, blockAllocator: kCFAllocatorDefault, customBlockSource: nil, offsetToData: 0,
-            dataLength: byteCount, flags: CMBlockBufferFlags(kCMBlockBufferAssureMemoryNowFlag),
-            blockBufferOut: &storage) == kCMBlockBufferNoErr, let storage else { return nil }
-        let pcm = (start..<(start + count)).map { index in Int16(sample(index) * Double(Int16.max)).littleEndian }
-        let status = pcm.withUnsafeBytes { bytes -> OSStatus in
-            guard let address = bytes.baseAddress else { return -1 }
-            return CMBlockBufferReplaceDataBytes(with: address, blockBuffer: storage,
-                                                 offsetIntoDestination: 0, dataLength: byteCount)
+    static func write(to url: URL, seconds: Int) throws {
+        let file = try AVAudioFile(forWriting: url, settings: [
+            AVFormatIDKey: kAudioFormatMPEG4AAC,
+            AVSampleRateKey: Double(rate),
+            AVNumberOfChannelsKey: 1,
+            AVEncoderBitRateKey: 96_000
+        ], commonFormat: .pcmFormatFloat32, interleaved: false)
+        defer { if #available(iOS 18, *) { file.close() } }
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(chunk)),
+              let channel = buffer.floatChannelData?[0] else { throw CocoaError(.fileWriteUnknown) }
+        let total = rate * seconds
+        var start = 0
+        while start < total {
+            try Task.checkCancellation()
+            let count = min(chunk, total - start)
+            buffer.frameLength = AVAudioFrameCount(count)
+            for frame in 0..<count { channel[frame] = Float(sample(start + frame)) }
+            try file.write(from: buffer)
+            start += count
         }
-        guard status == kCMBlockBufferNoErr else { return nil }
-        var timing = CMSampleTimingInfo(duration: CMTime(value: 1, timescale: Self.rate),
-            presentationTimeStamp: CMTime(value: Int64(start), timescale: Self.rate), decodeTimeStamp: .invalid)
-        var sampleSize = MemoryLayout<Int16>.size
-        var result: CMSampleBuffer?
-        guard CMSampleBufferCreateReady(allocator: kCFAllocatorDefault, dataBuffer: storage, formatDescription: format,
-            sampleCount: count, sampleTimingEntryCount: 1, sampleTimingArray: &timing, sampleSizeEntryCount: 1,
-            sampleSizeArray: &sampleSize, sampleBufferOut: &result) == noErr else { return nil }
-        return result
     }
 
-    private func sample(_ index: Int) -> Double {
+    private static func sample(_ index: Int) -> Double {
         let t = Double(index) / Double(Self.rate)
         let tau = Double.pi * 2
         func tone(at start: Double, duration: Double, frequency: Double, volume: Double) -> Double {

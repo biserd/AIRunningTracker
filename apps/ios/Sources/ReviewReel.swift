@@ -1,6 +1,5 @@
 import AVFoundation
 import AVKit
-import AudioToolbox
 import CoreGraphics
 import CoreText
 import CoreTransferable
@@ -248,9 +247,9 @@ struct ReviewMovie: Transferable {
 }
 
 enum ReviewReelEncoder {
-    private enum Failure: Error { case setup, frame, writer, timeout }
+    private enum Failure: Error { case setup, frame, writer, timeout, soundtrack }
 
-    static func encode(_ content: ReviewReelContent, reduceMotion: Bool, includeSound: Bool = false,
+    static func encode(_ content: ReviewReelContent, reduceMotion: Bool,
                        progress: @Sendable (Double) async -> Void = { _ in }) async throws -> URL {
         let width = ReviewReelFrames.width, height = ReviewReelFrames.height, fps = ReviewReelFrames.fps
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("RunAnalyticsRecapReels", isDirectory: true)
@@ -268,8 +267,7 @@ enum ReviewReelEncoder {
             ],
             AVVideoCompressionPropertiesKey: [
                 AVVideoAverageBitRateKey: 6_000_000, AVVideoExpectedSourceFrameRateKey: Int(fps),
-                AVVideoMaxKeyFrameIntervalKey: Int(fps) * 2,
-                AVVideoAllowFrameReorderingKey: false
+                AVVideoMaxKeyFrameIntervalKey: Int(fps) * 2
             ]
         ])
         input.expectsMediaDataInRealTime = false
@@ -279,8 +277,7 @@ enum ReviewReelEncoder {
             kCVPixelBufferCGImageCompatibilityKey as String: true,
             kCVPixelBufferCGBitmapContextCompatibilityKey as String: true
         ])
-        // Sharing a local file does not need a post-encode pass to relocate the MP4 index.
-        writer.shouldOptimizeForNetworkUse = false
+        writer.shouldOptimizeForNetworkUse = true
         writer.metadata = []
         var finished = false
         defer {
@@ -291,65 +288,88 @@ enum ReviewReelEncoder {
         }
         guard writer.canAdd(input) else { throw Failure.setup }
         writer.add(input)
-        let audio: (input: AVAssetWriterInput, soundtrack: ReviewReelSound)?
-        if includeSound {
-            guard let soundtrack = ReviewReelSound() else { throw Failure.setup }
-            let audioInput = AVAssetWriterInput(mediaType: .audio, outputSettings: [
-                AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: Int(ReviewReelSound.rate),
-                AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 96_000
-            ], sourceFormatHint: soundtrack.format)
-            guard writer.canAdd(audioInput) else { throw Failure.setup }
-            writer.add(audioInput)
-            audio = (audioInput, soundtrack)
-        } else { audio = nil }
         guard writer.startWriting() else { throw writer.error ?? Failure.writer }
         writer.startSession(atSourceTime: .zero)
         guard let pool = adapter.pixelBufferPool, let space = CGColorSpace(name: CGColorSpace.sRGB) else { throw Failure.setup }
         let deadline = ContinuousClock.now + .seconds(85)
         let frameCount = ReviewReelFrames.frameCount
-        let audioSamples = includeSound ? ReviewReelFrames.duration * Int(ReviewReelSound.rate) : 0
-        var frame = 0, sample = 0
         var lastDrawn: (index: Int, buffer: CVPixelBuffer)?
-        // Feed whichever input is ready. Waiting for audio can require draining
-        // video first (and vice versa), especially under simulator load.
-        while frame < frameCount || sample < audioSamples {
+        for frame in 0..<frameCount {
+            while !input.isReadyForMoreMediaData {
+                try Task.checkCancellation()
+                guard writer.status == .writing else { throw writer.error ?? Failure.writer }
+                guard ContinuousClock.now < deadline else { throw Failure.timeout }
+                try await Task.sleep(for: .milliseconds(6))
+            }
             try Task.checkCancellation()
-            guard writer.status == .writing else { throw writer.error ?? Failure.writer }
-            guard ContinuousClock.now < deadline else { throw Failure.timeout }
-            var advanced = false
-            if let audio, sample < audioSamples, audio.input.isReadyForMoreMediaData {
-                guard let pcm = audio.soundtrack.sampleBuffer(start: sample), audio.input.append(pcm) else {
-                    throw writer.error ?? Failure.frame
-                }
-                sample += ReviewReelSound.chunk
-                if sample == audioSamples { audio.input.markAsFinished() }
-                advanced = true
+            let drawing = ReviewReelFrames.drawingFrame(frame, reduceMotion: reduceMotion)
+            let buffer: CVPixelBuffer
+            if let lastDrawn, lastDrawn.index == drawing {
+                buffer = lastDrawn.buffer
+            } else {
+                buffer = try makeFrame(drawing, content: content, reduced: reduceMotion, pool: pool, space: space)
+                lastDrawn = (drawing, buffer)
             }
-            if frame < frameCount, input.isReadyForMoreMediaData {
-                let drawing = ReviewReelFrames.drawingFrame(frame, reduceMotion: reduceMotion)
-                let buffer: CVPixelBuffer
-                if let lastDrawn, lastDrawn.index == drawing {
-                    buffer = lastDrawn.buffer
-                } else {
-                    buffer = try makeFrame(drawing, content: content, reduced: reduceMotion, pool: pool, space: space)
-                    lastDrawn = (drawing, buffer)
-                }
-                guard adapter.append(buffer, withPresentationTime: CMTime(value: Int64(frame), timescale: fps)) else {
-                    throw writer.error ?? Failure.writer
-                }
-                frame += 1
-                if frame == frameCount { input.markAsFinished() }
-                if frame % 15 == 0, frame < frameCount { await progress(Double(frame) / Double(frameCount)) }
-                advanced = true
+            guard adapter.append(buffer, withPresentationTime: CMTime(value: Int64(frame), timescale: fps)) else {
+                throw writer.error ?? Failure.writer
             }
-            if !advanced { try await Task.sleep(for: .milliseconds(6)) }
+            if (frame + 1) % 15 == 0, frame + 1 < frameCount { await progress(Double(frame + 1) / Double(frameCount)) }
         }
         writer.endSession(atSourceTime: CMTime(value: Int64(frameCount), timescale: fps))
+        input.markAsFinished()
         await writer.finishWriting()
         try Task.checkCancellation()
         guard writer.status == .completed else { throw writer.error ?? Failure.writer }
         finished = true
         await progress(1)
+        return output
+    }
+
+    /// Encode the audio independently, then copy the compressed video and audio into
+    /// the share file without a second video render or competing writer inputs.
+    static func addingSound(to movie: URL) async throws -> URL {
+        try Task.checkCancellation()
+        let folder = movie.deletingLastPathComponent()
+        let name = "run-analytics-sound-\(UUID().uuidString)"
+        let sound = folder.appendingPathComponent(name).appendingPathExtension("m4a")
+        let output = folder.appendingPathComponent(name).appendingPathExtension("mp4")
+        var completed = false
+        defer {
+            try? FileManager.default.removeItem(at: sound)
+            if !completed { try? FileManager.default.removeItem(at: output) }
+        }
+        try ReviewReelSound.write(to: sound, seconds: ReviewReelFrames.duration)
+        let picture = AVURLAsset(url: movie)
+        let soundtrack = AVURLAsset(url: sound)
+        guard let video = try await picture.loadTracks(withMediaType: .video).first,
+              let audio = try await soundtrack.loadTracks(withMediaType: .audio).first else { throw Failure.soundtrack }
+        let videoRange = try await video.load(.timeRange)
+        let audioRange = try await audio.load(.timeRange)
+        let composition = AVMutableComposition()
+        guard let videoLayer = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
+              let soundLayer = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else {
+            throw Failure.soundtrack
+        }
+        try videoLayer.insertTimeRange(videoRange, of: video, at: .zero)
+        let audioDuration = CMTimeMinimum(audioRange.duration, videoRange.duration)
+        try soundLayer.insertTimeRange(CMTimeRange(start: audioRange.start, duration: audioDuration), of: audio, at: .zero)
+        guard let exporter = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetPassthrough),
+              exporter.supportedFileTypes.contains(.mp4) else { throw Failure.soundtrack }
+        exporter.metadata = []
+        if #available(iOS 18, *) {
+            try await exporter.export(to: output, as: .mp4)
+        } else {
+            exporter.outputURL = output
+            exporter.outputFileType = .mp4
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                exporter.exportAsynchronously {
+                    if exporter.status == .completed { continuation.resume() }
+                    else { continuation.resume(throwing: exporter.error ?? Failure.soundtrack) }
+                }
+            }
+        }
+        try Task.checkCancellation()
+        completed = true
         return output
     }
 
@@ -377,7 +397,7 @@ enum ReviewReelEncoder {
         let key = URLResourceKey.contentModificationDateKey
         let cutoff = Date().addingTimeInterval(-86_400)
         for file in (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [key])) ?? [] {
-            guard file.pathExtension == "mp4", file.lastPathComponent.hasPrefix("run-analytics-"),
+            guard ["mp4", "m4a"].contains(file.pathExtension), file.lastPathComponent.hasPrefix("run-analytics-"),
                   let date = try? file.resourceValues(forKeys: [key]).contentModificationDate, date < cutoff else { continue }
             try? FileManager.default.removeItem(at: file)
         }
@@ -395,7 +415,9 @@ struct ReviewReelView: View {
     @State private var failed = false
     @State private var attempt = 0
     @State private var includesSound = false
+    @State private var soundUnavailable = false
     @State private var completedKey: String?
+    @State private var silentMovie: (motionReduced: Bool, url: URL)?
 
     private var renderKey: String { "\(attempt):\(reduceMotion):\(includesSound)" }
 
@@ -418,6 +440,10 @@ struct ReviewReelView: View {
                             Toggle("Add sound effects", isOn: $includesSound)
                                 .frame(minHeight: RunDesign.minimumTarget)
                                 .accessibilityIdentifier("review-reel-sound")
+                            if soundUnavailable {
+                                Text("Sound couldn’t be added. You can still share the silent reel.")
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
                             DisclosureGroup("Reel summary") { Text(content.accessibleSummary).padding(.vertical, 6) }
                                 .frame(minHeight: RunDesign.minimumTarget)
                         }.frame(maxWidth: .infinity, alignment: .leading)
@@ -436,11 +462,30 @@ struct ReviewReelView: View {
         .task(id: renderKey) {
             let requested = renderKey
             let sound = includesSound
+            let motionReduced = reduceMotion
+            if sound { soundUnavailable = false }
             player?.pause()
             player = nil; movie = nil; failed = false; progress = 0; completedKey = nil
             do {
-                let url = try await ReviewReelEncoder.encode(content, reduceMotion: reduceMotion, includeSound: sound) { value in
-                    await MainActor.run { if renderKey == requested { progress = value } }
+                let base: URL
+                if let cached = silentMovie, cached.motionReduced == motionReduced,
+                   FileManager.default.fileExists(atPath: cached.url.path) {
+                    base = cached.url
+                } else {
+                    base = try await ReviewReelEncoder.encode(content, reduceMotion: motionReduced) { value in
+                        await MainActor.run { if renderKey == requested { progress = value * 0.94 } }
+                    }
+                    guard !Task.isCancelled, requested == renderKey else { return }
+                    silentMovie = (motionReduced, base)
+                }
+                progress = 0.94
+                let url: URL
+                do { url = sound ? try await ReviewReelEncoder.addingSound(to: base) : base }
+                catch {
+                    guard !Task.isCancelled, requested == renderKey else { return }
+                    soundUnavailable = true
+                    includesSound = false
+                    return
                 }
                 guard !Task.isCancelled, requested == renderKey else { return }
                 let preview = AVPlayer(url: url)
