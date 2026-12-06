@@ -4,10 +4,11 @@ import UIKit
 import UniformTypeIdentifiers
 
 enum ReviewArtwork: String, CaseIterable, Identifiable {
-    case mountain, newYork, london, sanFrancisco, tokyo
+    case track, mountain, newYork, london, sanFrancisco, tokyo
     var id: Self { self }
     var title: String {
         switch self {
+        case .track: "Orange track"
         case .mountain: "Mountain sunset"
         case .newYork: "New York"
         case .london: "London"
@@ -17,6 +18,7 @@ enum ReviewArtwork: String, CaseIterable, Identifiable {
     }
     var file: String {
         switch self {
+        case .track: "RecapArt-Track"
         case .mountain: "RecapArt-Mountain"
         case .newYork: "RecapArt-NewYork"
         case .london: "RecapArt-London"
@@ -26,6 +28,7 @@ enum ReviewArtwork: String, CaseIterable, Identifiable {
     }
     var crop: CGFloat {
         switch self {
+        case .track: 0.5
         case .mountain: 0.87
         case .newYork, .london: 0.65
         case .sanFrancisco, .tokyo: 0.6
@@ -33,6 +36,7 @@ enum ReviewArtwork: String, CaseIterable, Identifiable {
     }
     var tint: UIColor {
         switch self {
+        case .track: UIColor(cgColor: ReviewFilmPalette.rust)
         case .mountain, .newYork: UIColor(red: 1, green: 0.79, blue: 0.60, alpha: 1)
         case .london: UIColor(red: 0.98, green: 0.84, blue: 0.56, alpha: 1)
         case .sanFrancisco: UIColor(red: 0.65, green: 0.92, blue: 0.86, alpha: 1)
@@ -107,20 +111,34 @@ struct ReviewPNGShare: Transferable {
         rendererFormat.opaque = true
         let renderer = UIGraphicsImageRenderer(size: size, format: rendererFormat)
         let margin: CGFloat = 88, safeWidth = size.width - 2 * margin
-        let stories = format == .stories, accent = artwork.tint, ink = UIColor(white: 0.98, alpha: 1)
+        let stories = format == .stories, branded = artwork == .track, accent = artwork.tint
+        let ink = branded ? UIColor(cgColor: ReviewFilmPalette.ink) : UIColor(white: 0.98, alpha: 1)
+        let line = branded ? UIColor(cgColor: ReviewFilmPalette.line) : UIColor.white.withAlphaComponent(0.24)
         let chart = content.mileage
         return renderer.image { context in
             let cg = context.cgContext
-            UIColor.black.setFill()
+            let top: CGFloat = stories ? (branded ? 189 : 244) : (branded ? 79 : 114)
+            let bottom: CGFloat = chart.isEmpty ? (stories ? 1400 : 952) : (stories ? 1290 : 831)
+            cg.setFillColor(branded ? ReviewFilmPalette.paper : UIColor.black.cgColor)
             cg.fill(CGRect(origin: .zero, size: size))
-            let scale = max(size.width / image.size.width, size.height / image.size.height)
-            let drawSize = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-            image.draw(in: CGRect(x: (size.width - drawSize.width) * artwork.crop,
-                                  y: (size.height - drawSize.height) * 0.5, width: drawSize.width, height: drawSize.height))
-            let colors = [0.65, 0.29, 0.02, 0.47, 0.96].map { UIColor(white: 0.03, alpha: $0).cgColor }
-            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray,
-                                         locations: [0, 0.36, 0.54, 0.74, 1]) {
-                cg.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
+            if branded {
+                let box = CGRect(x: margin, y: top + 365, width: safeWidth, height: bottom - top - 404)
+                let scale = min(box.width / image.size.width, box.height / image.size.height)
+                let drawSize = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+                UIColor(cgColor: ReviewFilmPalette.tint).setFill()
+                UIBezierPath(roundedRect: box, cornerRadius: 18).fill()
+                image.draw(in: CGRect(x: box.midX - drawSize.width / 2, y: box.midY - drawSize.height / 2,
+                                      width: drawSize.width, height: drawSize.height))
+            } else {
+                let scale = max(size.width / image.size.width, size.height / image.size.height)
+                let drawSize = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+                image.draw(in: CGRect(x: (size.width - drawSize.width) * artwork.crop,
+                                      y: (size.height - drawSize.height) * 0.5, width: drawSize.width, height: drawSize.height))
+                let colors = [0.65, 0.29, 0.02, 0.47, 0.96].map { UIColor(white: 0.03, alpha: $0).cgColor }
+                if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray,
+                                             locations: [0, 0.36, 0.54, 0.74, 1]) {
+                    cg.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
+                }
             }
             func text(_ value: String, x suppliedX: CGFloat? = nil, y: CGFloat, width suppliedWidth: CGFloat? = nil, size: CGFloat,
                       weight: UIFont.Weight = .bold, color suppliedColor: UIColor? = nil, centered: Bool = false) {
@@ -136,7 +154,6 @@ struct ReviewPNGShare: Transferable {
                 string.draw(in: CGRect(x: x, y: y, width: width, height: font.lineHeight + 6),
                             withAttributes: [.font: font, .foregroundColor: color, .paragraphStyle: paragraph])
             }
-            let top: CGFloat = stories ? 244 : 114
             text("RUN ANALYTICS / YEAR IN REVIEW", y: top, size: 31, weight: .heavy, color: accent)
             text(content.recap.period.uppercased(), y: top + 47, size: 27, weight: .semibold)
             let words = content.headline.uppercased().split(separator: " ")
@@ -150,7 +167,6 @@ struct ReviewPNGShare: Transferable {
                 }
             }
             for (i, line) in lines.enumerated() { text(line, y: top + 119 + CGFloat(i) * 105, size: 104, weight: .black) }
-            let bottom: CGFloat = chart.isEmpty ? (stories ? 1400 : 952) : (stories ? 1290 : 831)
             text(content.recap.distanceMeters > 0 ? "TOTAL DISTANCE" : "RUNS LOGGED", y: bottom, size: 28, color: accent)
             let total = content.recap.distanceMeters > 0 ? content.recap.distance(content.recap.distanceMeters) : content.recap.runCount.formatted()
             text(total, y: bottom + 26, size: chart.isEmpty ? 119 : 98, weight: .black)
@@ -171,14 +187,15 @@ struct ReviewPNGShare: Transferable {
             if !chart.isEmpty {
                 let chartY = statsY + 119
                 let box = UIBezierPath(roundedRect: CGRect(x: margin, y: chartY, width: safeWidth, height: 170), cornerRadius: 18)
-                UIColor(red: 0.075, green: 0.06, blue: 0.09, alpha: 0.94).setFill(); box.fill()
-                UIColor.white.withAlphaComponent(0.28).setStroke(); box.lineWidth = 2; box.stroke()
+                (branded ? UIColor(cgColor: ReviewFilmPalette.tint) : UIColor(red: 0.075, green: 0.06, blue: 0.09, alpha: 0.94)).setFill()
+                box.fill()
+                line.setStroke(); box.lineWidth = 2; box.stroke()
                 text("DISTANCE BY MONTH", x: margin + 21, y: chartY + 13, width: 350, size: 24, weight: .heavy)
                 let count = content.recap.story?.shareableMileage?.runCount ?? 0
                 text("RUNANALYTICS RECORDINGS · \(count) RUNS", x: margin + 418, y: chartY + 16, width: 465, size: 20, color: accent)
                 let innerWidth = safeWidth - 44, left = margin + 22, baseline = chartY + 127
                 let peak = max(chart.map(\.distanceMeters).max() ?? 0, 1)
-                cg.setStrokeColor(UIColor.white.withAlphaComponent(0.22).cgColor)
+                cg.setStrokeColor(line.cgColor)
                 cg.setLineWidth(1.5)
                 for y in [baseline, baseline - 33, baseline - 66] {
                     cg.move(to: CGPoint(x: left, y: y)); cg.addLine(to: CGPoint(x: left + innerWidth, y: y)); cg.strokePath()
@@ -188,7 +205,8 @@ struct ReviewPNGShare: Transferable {
                     let x = left + slot * CGFloat(index)
                     let barHeight = CGFloat(month.distanceMeters / peak) * 66
                     if barHeight > 0 {
-                        cg.setFillColor((month.distanceMeters == peak ? accent : ink.withAlphaComponent(0.63)).cgColor)
+                        cg.setFillColor((month.distanceMeters == peak ? accent :
+                            branded ? UIColor(cgColor: ReviewFilmPalette.apricot) : ink.withAlphaComponent(0.63)).cgColor)
                         cg.fill(CGRect(x: x + slot * 0.21, y: baseline - barHeight, width: slot * 0.58, height: barHeight))
                     }
                     text(monthLabel(month.month).uppercased(), x: x, y: baseline + 8, width: slot, size: 19, centered: true)
@@ -259,9 +277,9 @@ struct ReviewPosterView: View {
     }
     private var controls: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("The city is scenery you choose, not a record of where you ran. No names, routes or GPS data.")
+            Text("Artwork is just scenery. The poster never includes names, routes or GPS data.")
                 .font(.subheadline).foregroundStyle(.secondary)
-            Picker("Artwork city", selection: $artwork) {
+            Picker("Artwork", selection: $artwork) {
                 ForEach(ReviewArtwork.allCases) { Text($0.title).tag($0) }
             }.pickerStyle(.menu).frame(minHeight: 44).accessibilityIdentifier("review-poster-artwork")
             Group {

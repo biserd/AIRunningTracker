@@ -1,0 +1,92 @@
+import AVFoundation
+import CoreMedia
+import XCTest
+@testable import AITracker
+
+final class ReviewReelTests: XCTestCase {
+    func testExportUsesOnlyEligibleMonthsAndStreaks() {
+        let eligible = ReviewReelContent(recap: fixture(eligible: true))
+        XCTAssertEqual(eligible.peak, 2)
+        XCTAssertEqual(eligible.bars.map(\.month), [1, 2])
+        XCTAssertEqual(eligible.closingValue, "4 weeks")
+        XCTAssertFalse(eligible.accessibleSummary.contains("2026-02-12"))
+        XCTAssertFalse(eligible.accessibleSummary.contains("secret"))
+        let imported = ReviewReelContent(recap: fixture(eligible: false))
+        XCTAssertNil(imported.peak)
+        XCTAssertEqual(imported.bars.count, 0)
+        XCTAssertEqual(imported.secondaryValue, "12 runs")
+        XCTAssertEqual(imported.closingLabel, "TIME ON FEET")
+        XCTAssertFalse(imported.accessibleSummary.contains("FASTEST"))
+    }
+
+    func testGridUsesMondayRowsAndDoesNotFillFutureDays() {
+        let recap = fixture(eligible: true)
+        let calendar = ReviewCalendarGrid(recap: recap, days: [
+            .init(date: "2026-01-01", runCount: 2),
+            .init(date: "2026-01-05", runCount: 1),
+            .init(date: "2026-04-08", runCount: 3)
+        ])
+        XCTAssertEqual(calendar.weeks, 53)
+        XCTAssertEqual(calendar.cells.first?.row, 3)
+        XCTAssertEqual(calendar.cells.first?.runs, 2)
+        XCTAssertEqual(calendar.cells[4].row, 0)
+        XCTAssertEqual(calendar.cells[4].column, 1)
+        XCTAssertEqual(calendar.cells[4].runs, 1)
+        XCTAssertEqual(calendar.cells.last?.runs, -1)
+        XCTAssertNil(ReviewDates.parse("2026-02-29"))
+    }
+
+    func testEncoderWritesPlayableVerticalH264WithoutLocationMetadata() async throws {
+        let url = try await ReviewReelEncoder.encode(ReviewReelContent(recap: fixture(eligible: true)), reduceMotion: false)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let asset = AVURLAsset(url: url)
+        let duration = try await asset.load(.duration)
+        XCTAssertEqual(CMTimeGetSeconds(duration), 12, accuracy: 0.08)
+        let tracks = try await asset.loadTracks(withMediaType: .video)
+        let track = try XCTUnwrap(tracks.first)
+        let dimensions = try await track.load(.naturalSize)
+        XCTAssertEqual(dimensions, CGSize(width: 1080, height: 1920))
+        let formats = try await track.load(.formatDescriptions)
+        let format = try XCTUnwrap(formats.first)
+        XCTAssertEqual(CMFormatDescriptionGetMediaSubType(format), kCMVideoCodecType_H264)
+        let frameRate = try await track.load(.nominalFrameRate)
+        XCTAssertEqual(frameRate, 30, accuracy: 0.5)
+        let metadata = try await asset.load(.metadata)
+        XCTAssertFalse(metadata.contains { $0.identifier?.rawValue.localizedCaseInsensitiveContains("location") == true })
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.requestedTimeToleranceBefore = .zero
+        generator.requestedTimeToleranceAfter = .zero
+        for second in [1, 5, 9] {
+            let frame = try await generator.image(at: CMTime(value: Int64(second), timescale: 1))
+            XCTAssertEqual(frame.image.width, 1080)
+            XCTAssertEqual(frame.image.height, 1920)
+        }
+        let attachment = XCTAttachment(contentsOfFile: url)
+        attachment.name = "Year in Review demo reel · synthetic runner"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func fixture(eligible: Bool) -> NativeYearInReview {
+        let decoded = """
+        {
+          "year":2026,"asOfDate":"2026-02-28","inProgress":true,"unitPreference":"miles",
+          "runCount":12,"activeDays":10,"distanceMeters":128750,"movingSeconds":42000,
+          "longestRunMeters":14000,"biggestMonth":2,
+          "months":[{"month":1,"runCount":5,"distanceMeters":40750},{"month":2,"runCount":7,"distanceMeters":88000}],
+          "story":{
+            "weekdays":[],"activeWeeks":6,"longestWeekStreak":6,"biggestWeekMeters":22000,
+            "distanceBands":[],"paceRunCount":12,"elevationRunCount":1,
+            "activity":{"days":[{"date":"2026-02-12","runCount":1}],"completedWeeks":8,"activeCompletedWeeks":6,
+              "standouts":{"fastest5k":{"value":1440,"date":"2026-02-12"}}}
+            \(eligible ? """
+            ,"shareableMileage":{"runCount":5,"months":[{"month":1,"distanceMeters":11000},{"month":2,"distanceMeters":36800},
+                                                     {"month":3,"distanceMeters":329500}]},
+             "shareableWeeks":{"longest":{"length":4,"startDate":"2026-01-12","endDate":"2026-02-08"}}
+            """ : "")
+          },"privateRoute":"secret"
+        }
+        """
+        return try! JSONDecoder().decode(NativeYearInReview.self, from: Data(decoded.utf8))
+    }
+}

@@ -35,7 +35,7 @@ final class ReviewPosterTests: XCTestCase {
             .init(month: 1, distanceMeters: 62_000), .init(month: 3, distanceMeters: 37_000)
         ], recordedClimb: 9_450))
         for (format, expectedHeight) in [(ReviewPosterFormat.feed, 1350), (.stories, 1920)] {
-            let image = try XCTUnwrap(ReviewPosterRenderer.render(content, artwork: .newYork, format: format))
+            let image = try XCTUnwrap(ReviewPosterRenderer.render(content, artwork: .track, format: format))
             XCTAssertEqual(image.cgImage?.width, 1080)
             XCTAssertEqual(image.cgImage?.height, expectedHeight)
             let png = try XCTUnwrap(image.pngData())

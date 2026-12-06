@@ -12,6 +12,10 @@ on:
         description: Also test a compact iPhone and compact iPad
         type: boolean
         default: false
+      recap_only:
+        description: Build the full app and run only Year in Review tests
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -39,6 +43,7 @@ jobs:
         working-directory: apps/ios
         env:
           SIMULATOR_CLASS: ${{ matrix.device }}
+          RECAP_ONLY: ${{ inputs.recap_only }}
         run: |
           DEVICE_ID=$(xcrun simctl list devices available -j | python3 -c 'import json,os,re,sys
           data=json.load(sys.stdin)["devices"]
@@ -62,7 +67,11 @@ jobs:
                   break
           else: sys.exit("No simulator found for " + group)')
           xcrun simctl list devices available | grep "$DEVICE_ID"
-          xcodebuild -project AITracker.xcodeproj -scheme AITracker -destination "platform=iOS Simulator,id=$DEVICE_ID" -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO test
+          TEST_SCOPE=()
+          if [[ "$RECAP_ONLY" == true ]]; then
+            TEST_SCOPE+=("-only-testing:AITrackerTests/ReviewPosterTests" "-only-testing:AITrackerTests/ReviewReelTests" "-only-testing:AITrackerUITests/YearInReviewUITests")
+          fi
+          xcodebuild -project AITracker.xcodeproj -scheme AITracker -destination "platform=iOS Simulator,id=$DEVICE_ID" -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO "${TEST_SCOPE[@]}" test
       - name: Verify recording background mode
         working-directory: apps/ios
         run: |

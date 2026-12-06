@@ -49,6 +49,8 @@ struct NativeYearInReview: Decodable {
         let previous: Previous?
         let milestones: Milestones?
         let shareableMileage: ShareableMileage?
+        var activity: ReviewActivitySummary? = nil
+        var shareableWeeks: ReviewShareableWeeks? = nil
     }
     let year: Int
     let asOfDate: String
@@ -148,8 +150,10 @@ struct YearInReviewView: View {
     @State private var year = NativeYearInReview.initialYear()
     @State private var recap: NativeYearInReview?
     @State private var chapter: ReviewChapter = .overview
-    @State private var artwork: ReviewArtwork = .mountain
+    @State private var artwork: ReviewArtwork = .track
     @State private var posterPresented = false
+    @State private var reelPresented = false
+    @State private var storyPresented = false
     @State private var failed = false
     @State private var attempt = 0
     private var currentYear: Int { NativeYearInReview.utc.component(.year, from: .now) }
@@ -159,7 +163,9 @@ struct YearInReviewView: View {
         VStack(spacing: 0) {
             header
             if let recap, recap.year == year, recap.runCount > 0 {
-                story(recap)
+                ReviewDashboard(recap: recap, makeReel: { reelPresented = true },
+                    makePoster: { posterPresented = true }, openStory: { chapter = .overview; storyPresented = true })
+                    .id(recap.year).refreshable { await load() }
             } else if let recap, recap.year == year {
                 ScrollView {
                     ContentUnavailableView("No saved runs for \(year)", systemImage: "figure.run",
@@ -181,20 +187,9 @@ struct YearInReviewView: View {
         .background(RunDesign.canvas)
         .navigationTitle("Year in Review")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if let recap, recap.year == year, recap.runCount > 0 {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Menu {
-                        Picker("Artwork city", selection: $artwork) {
-                            ForEach(ReviewArtwork.allCases) { Text($0.title).tag($0) }
-                        }.pickerStyle(.inline)
-                    } label: {
-                        Image(systemName: "photo.on.rectangle")
-                    }.accessibilityLabel("Artwork city").accessibilityValue(artwork.title)
-                    Button { posterPresented = true } label: {
-                        Label("Make a poster", systemImage: "square.and.arrow.up").labelStyle(.iconOnly)
-                    }.accessibilityIdentifier("year-in-review-poster")
-                }
+        .navigationDestination(isPresented: $storyPresented) {
+            if let recap, recap.year == year {
+                story(recap).navigationTitle("Your running story").navigationBarTitleDisplayMode(.inline)
             }
         }
         .sheet(isPresented: $posterPresented) {
@@ -202,9 +197,21 @@ struct YearInReviewView: View {
                 ReviewPosterView(recap: recap, artwork: $artwork)
             }
         }
+        .sheet(isPresented: $reelPresented) {
+            if let recap, recap.year == year, recap.runCount > 0 {
+                ReviewReelView(content: ReviewReelContent(recap: recap))
+            }
+        }
         .task(id: "\(account):\(year):\(attempt)") { await load() }
-        .onChange(of: year) { chapter = .overview; posterPresented = false }
-        .onChange(of: account) { recap = nil; chapter = .overview; artwork = .mountain; posterPresented = false }
+        .onChange(of: year) { resetShareState() }
+        .onChange(of: account) { recap = nil; artwork = .track; resetShareState() }
+    }
+
+    private func resetShareState() {
+        chapter = .overview
+        posterPresented = false
+        reelPresented = false
+        storyPresented = false
     }
 
     private var header: some View {
@@ -527,7 +534,18 @@ struct YearInReviewView: View {
                     energy: .init(kilocalories: 48_100, runCount: 96),
                     ownClimb: imported ? nil : .init(meters: 9_450, runCount: 96)),
                 shareableMileage: imported ? nil : .init(runCount: 75,
-                    months: months.map { .init(month: $0.month, distanceMeters: $0.distanceMeters * 0.63) }))
+                    months: months.map { .init(month: $0.month, distanceMeters: $0.distanceMeters * 0.63) }),
+                activity: .init(days: [
+                    .init(date: "\(requested)-01-01", runCount: 2),
+                    .init(date: "\(requested)-01-02", runCount: 1),
+                    .init(date: "\(requested)-04-12", runCount: 1)
+                ], longestDaily: .init(length: 2, startDate: "\(requested)-01-01", endDate: "\(requested)-01-02"),
+                    longestWeekly: .init(length: 11, startDate: "\(requested)-01-01", endDate: "\(requested)-03-17"),
+                    completedWeeks: 52, activeCompletedWeeks: 38,
+                    standouts: .init(longestRun: .init(value: 21_097.5, date: "\(requested)-08-05"),
+                        fastest5k: .init(value: 1411, date: "\(requested)-04-12"),
+                        fastest10k: nil, biggestClimb: nil, highestPoint: nil, mostCalories: nil, earliestLocalStart: nil)),
+                shareableWeeks: imported ? nil : .init(longest: .init(length: 8, startDate: "\(requested)-01-01", endDate: "\(requested)-02-25")))
             recap = NativeYearInReview(year: requested, asOfDate: "\(requested)-12-31", inProgress: false, unitPreference: "miles",
                 runCount: populated ? 124 : 0, activeDays: 99, distanceMeters: 804_672, movingSeconds: 216_000,
                 longestRunMeters: 21_097.5, biggestMonth: 6, months: months, story: story)
@@ -588,7 +606,7 @@ private struct ReviewBars: View {
     }
 }
 
-private struct ReviewMomentum: View {
+struct ReviewMomentum: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var counts = false
     let data: NativeYearInReview

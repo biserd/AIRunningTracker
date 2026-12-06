@@ -5,10 +5,9 @@ final class YearInReviewUITests: XCTestCase {
     func testFreeRunnerCanOpenNativeRecap() { exercise(dark: false) }
     func testRecapRemainsAvailableAtAccessibilitySize() { exercise(dark: true) }
 
-    private func exercise(dark: Bool) {
+    private func openRecap(dark: Bool) -> XCUIApplication {
         let tablet = UIDevice.current.userInterfaceIdiom == .pad
         XCUIDevice.shared.orientation = tablet && !dark ? .landscapeLeft : .portrait
-        defer { XCUIDevice.shared.orientation = .portrait }
         let app = XCUIApplication()
         app.launchArguments = ["--test-standalone", "--test-year-in-review"]
         if dark { app.launchArguments += ["--test-dark-accessibility"] }
@@ -21,13 +20,41 @@ final class YearInReviewUITests: XCTestCase {
         XCTAssertTrue(recap.waitForExistence(timeout: 8))
         recap.tap()
         XCTAssertTrue(app.navigationBars["Year in Review"].waitForExistence(timeout: 8))
-        let total = app.staticTexts["year-in-review-total"]
+        return app
+    }
+
+    func testFreeRunnerCanGenerateAndPreviewReel() {
+        let app = openRecap(dark: false)
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let reel = app.buttons["year-in-review-reel"]
+        XCTAssertTrue(reel.isHittable)
+        reel.tap()
+        XCTAssertTrue(app.navigationBars["Your running reel"].waitForExistence(timeout: 8))
+        let share = app.descendants(matching: .any)["review-reel-share"].firstMatch
+        XCTAssertTrue(share.waitForExistence(timeout: 95))
+        XCTAssertTrue(share.isEnabled)
+        XCTAssertFalse(app.buttons["See Premium options"].exists)
+        capture("Generated 12-second reel ready to share")
+        app.buttons["review-reel-done"].tap()
+        XCTAssertTrue(reel.waitForExistence(timeout: 5))
+    }
+
+    private func exercise(dark: Bool) {
+        let tablet = UIDevice.current.userInterfaceIdiom == .pad
+        let app = openRecap(dark: dark)
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let total = app.descendants(matching: .any)["year-in-review-total"].firstMatch
         XCTAssertTrue(total.waitForExistence(timeout: 8))
         XCTAssertTrue(total.label.contains("500"))
         XCTAssertTrue(total.label.contains("mi"))
         XCTAssertEqual(app.webViews.count, 0)
         XCTAssertFalse(app.buttons["See Premium options"].exists)
         capture(dark ? "Recap overview — dark, accessibility type" : "Recap overview — default appearance")
+        let story = app.buttons["year-in-review-full-story"]
+        for _ in 0..<10 where !story.isHittable { app.swipeUp(velocity: .fast) }
+        XCTAssertTrue(story.isHittable)
+        story.tap()
+        XCTAssertTrue(app.navigationBars["Your running story"].waitForExistence(timeout: 8))
         let next = app.buttons["year-in-review-next"], previous = app.buttons["year-in-review-previous"]
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         XCTAssertFalse(previous.isEnabled)
