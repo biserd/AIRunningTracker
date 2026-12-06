@@ -51,7 +51,7 @@ export function appleAPI(env, request = fetch) {
       const source = typeof parameter === 'string' && /^[a-zA-Z0-9_[\].-]{1,80}$/.test(parameter) ? `; parameter ${parameter}` : '';
       throw new Error(`Apple signing request ${method} ${path.split('?')[0]} failed: HTTP ${response.status} (${error.errors?.[0]?.code || 'UNKNOWN'}${source}).`);
     }
-    return response.json();
+    return response.status === 204 ? null : response.json();
   };
 }
 

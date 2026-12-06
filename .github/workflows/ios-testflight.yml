@@ -105,6 +105,7 @@ jobs:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          DISTRIBUTE_INTERNAL_TESTERS: ${{ endsWith(github.ref_name, '-internal-testers') }}
         run: node apps/ios/scripts/verify-testflight-build.mjs
       - name: Remove temporary signing material
         if: always()

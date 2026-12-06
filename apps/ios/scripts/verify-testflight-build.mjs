@@ -3,6 +3,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {appleAPI} from './prepare-testflight-signing.mjs';
 import {compareMarketingVersions, findAppID} from './testflight-version.mjs';
+import {assignInternalTesters} from './testflight-testers.mjs';
 
 export function confirmUploadReceipt(log) {
   if (/\bUPLOAD FAILED\b|\bFailed to upload package\.|\bValidation failed \(\d+\)|\bERROR: \[altool\b/i.test(log)) {
@@ -37,10 +38,17 @@ async function main() {
     confirmUploadReceipt(readFileSync(process.argv[3], 'utf8'));
     return;
   }
-  const result = await waitForBuild(appleAPI(process.env), process.env.GITHUB_RUN_NUMBER, process.env.EXPECTED_MARKETING_VERSION);
+  const api = appleAPI(process.env);
+  const result = await waitForBuild(api, process.env.GITHUB_RUN_NUMBER, process.env.EXPECTED_MARKETING_VERSION);
   const message = `TestFlight ${result.marketingVersion} (${result.version}): ${result.state}. App Store Connect build ID: ${result.buildID}.`;
   console.log(message);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, message + '\n');
+  if (process.env.DISTRIBUTE_INTERNAL_TESTERS === 'true') {
+    const {groupName} = await assignInternalTesters(api, result);
+    const assignment = `TestFlight ${result.marketingVersion} (${result.version}) is assigned to internal group ${JSON.stringify(groupName)}.`;
+    console.log(assignment);
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, assignment + '\n');
+  }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   main().catch(error => { console.error(error.message); process.exitCode = 1; });
