@@ -22,14 +22,38 @@ enum ReviewFilmPalette {
     static let tint = srgb(252, 235, 218)
 }
 
+/// The owner-only streak is read from the same field as the private recap.
+/// A first-party streak may be exported only if it reaches the same length.
+struct ReviewReelStreak {
+    let weeks: Int
+    let isShareable: Bool
+
+    init?(recap: NativeYearInReview) {
+        guard let story = recap.story else { return nil }
+        let candidates: [Int?] = [story.activity?.longestWeekly?.length, story.longestWeekStreak]
+        guard let weeks = candidates.compactMap({ $0 }).first(where: { (1...54).contains($0) }) else { return nil }
+        self.weeks = weeks
+        isShareable = story.shareableWeeks?.longest.length == weeks
+    }
+
+    var duration: String {
+        weeks == 1 ? "1 week" : "\(weeks.formatted()) weeks"
+    }
+}
+
 /// The encoder receives this allowlisted snapshot only: no source IDs, dates of runs, titles,
-/// health, precise location, exported files from providers, or all-source monthly data.
+/// health, precise location, exported files from providers, all-source monthly data,
+/// or an imported-data-dependent weekly streak.
 struct ReviewReelContent: Sendable {
     struct Bar: Sendable {
         let month: Int
         let value: Double
     }
-    let period, number, numberLabel, active, secondaryTitle, secondaryValue, secondaryLabel, closingValue, closingLabel: String
+    struct Closing: Sendable {
+        let value, label: String
+    }
+    let period, number, numberLabel, active, secondaryTitle, secondaryValue, secondaryLabel: String
+    let closing: Closing?
     let year: Int
     let bars: [Bar]
     let peak: Int?
@@ -55,20 +79,18 @@ struct ReviewReelContent: Sendable {
             secondaryValue = recap.runCount == 1 ? "1 run" : "\(recap.runCount.formatted()) runs"
             secondaryLabel = "SAVED THIS YEAR"
         }
-        if let streak = recap.story?.shareableWeeks?.longest.length, streak > 0, streak <= 54 {
-            closingValue = streak == 1 ? "1 week" : "\(streak) weeks"
-            closingLabel = "STREAK · RUNANALYTICS RECORDINGS"
+        if let streak = ReviewReelStreak(recap: recap) {
+            closing = streak.isShareable ? Closing(value: streak.duration, label: "LONGEST WEEKLY STREAK") : nil
         } else if recap.movingSeconds > 0 {
-            closingValue = ReviewDates.duration(recap.movingSeconds)
-            closingLabel = "TIME ON FEET"
+            closing = Closing(value: ReviewDates.duration(recap.movingSeconds), label: "TIME ON FEET")
         } else {
-            closingValue = "\(recap.activeDays.formatted())"
-            closingLabel = recap.activeDays == 1 ? "ACTIVE DAY" : "ACTIVE DAYS"
+            closing = Closing(value: recap.activeDays.formatted(), label: recap.activeDays == 1 ? "ACTIVE DAY" : "ACTIVE DAYS")
         }
     }
 
     var accessibleSummary: String {
-        "\(period). \(number) \(numberLabel). \(active) \(secondaryTitle): \(secondaryValue), \(secondaryLabel). \(closingValue), \(closingLabel)."
+        let base = "\(period). \(number) \(numberLabel). \(active) \(secondaryTitle): \(secondaryValue), \(secondaryLabel)."
+        return closing.map { base + " \($0.value), \($0.label)." } ?? base
     }
 }
 
@@ -76,6 +98,7 @@ struct ReviewReelContent: Sendable {
 enum ReviewReelFrames {
     static let canvas = CGSize(width: 360, height: 640)
     static let width = 1080, height = 1920, fps: Int32 = 30, duration = 12
+    static let closingCard = CGRect(x: 30, y: 359, width: 300, height: 80)
     static var frameCount: Int { duration * Int(fps) }
     private typealias P = ReviewFilmPalette
     private static let margin: CGFloat = 30
@@ -84,6 +107,10 @@ enum ReviewReelFrames {
         cache.countLimit = 40
         return cache
     }()
+
+    static func showsPrivateFinale(at seconds: Double, reduceMotion: Bool) -> Bool {
+        seconds >= 8 && seconds < (reduceMotion ? Double(duration) : 11.62)
+    }
 
     static func systemFont(size: CGFloat, emphasized: Bool) -> CTFont {
         let key = "\(size):\(emphasized)" as NSString
@@ -160,9 +187,11 @@ enum ReviewReelFrames {
             label("See you", 30, 230, 57, P.ink, ctx, weight: .heavy)
             label("out there.", 30, 287, 57, P.ink, ctx, weight: .heavy)
             label("Here’s to the next one.", 30, 318, 16, P.muted, ctx, weight: .medium)
-            fill(CGRect(x: 30, y: 359, width: 300, height: 80), P.tint, ctx, radius: 13)
-            label(item.closingValue, 45, 394, 27, P.rust, ctx, weight: .heavy)
-            label(item.closingLabel, 45, 420, 10, P.muted, ctx, width: 270, weight: .bold)
+            if let closing = item.closing {
+                fill(closingCard, P.tint, ctx, radius: 13)
+                label(closing.value, 45, 394, 27, P.rust, ctx, weight: .heavy)
+                label(closing.label, 45, 420, 10, P.muted, ctx, width: 270, weight: .bold)
+            }
         }
         // Safe positioning keeps essentials away from overlaid social controls.
         label("aitracker.run", 30, 91, 17, P.ink, ctx, weight: .heavy)
@@ -444,6 +473,7 @@ struct ReviewReelView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.scenePhase) private var scenePhase
     let content: ReviewReelContent
+    let streak: ReviewReelStreak?
     @State private var player: AVPlayer?
     @State private var movie: ReviewMovie?
     @State private var progress = 0.0
@@ -454,6 +484,7 @@ struct ReviewReelView: View {
     @State private var completedKey: String?
     @State private var autoplayedKey: String?
     @State private var silentMovie: (motionReduced: Bool, url: URL)?
+    @State private var privateFinaleVisible = false
     #if DEBUG
     @State private var playbackAdvanced = false
     private var observingPlaybackForTests: Bool {
@@ -462,6 +493,7 @@ struct ReviewReelView: View {
     #endif
 
     private var renderKey: String { "\(attempt):\(reduceMotion):\(includesSound)" }
+    private var previewOnlyStreak: ReviewReelStreak? { streak?.isShareable == false ? streak : nil }
 
     var body: some View {
         NavigationStack {
@@ -469,7 +501,8 @@ struct ReviewReelView: View {
                 let wide = geometry.size.width >= 540 && !typeSize.isAccessibilitySize
                 // Fit the moving preview into the initial compact viewport, with
                 // room for the action bar, while still scrolling at large type.
-                let mediaWidth = min(wide ? 252 : 290, max(112, (geometry.size.height - (wide ? 36 : 178)) * 9 / 16))
+                let inset: CGFloat = wide ? 36 : previewOnlyStreak == nil ? 178 : 242
+                let mediaWidth = min(wide ? 252 : 290, max(112, (geometry.size.height - inset) * 9 / 16))
                 let layout = wide ? AnyLayout(HStackLayout(alignment: .center, spacing: 24)) :
                     AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
                 ScrollView {
@@ -478,6 +511,7 @@ struct ReviewReelView: View {
                         VStack(alignment: .leading, spacing: 12) {
                             Text("A Year in Motion").font(.title2.bold()).accessibilityAddTraits(.isHeader)
                             previewLength
+                            if let streak = previewOnlyStreak { privateStreakNote(streak) }
                             if !wide { preview(width: mediaWidth) }
                             if wide { actions }
                             Text("Just your highlights. No routes, start locations or GPS data.")
@@ -518,6 +552,7 @@ struct ReviewReelView: View {
             if sound { soundUnavailable = false }
             player?.pause()
             player = nil; movie = nil; failed = false; progress = 0; completedKey = nil
+            privateFinaleVisible = false
             #if DEBUG
             playbackAdvanced = false
             #endif
@@ -575,10 +610,26 @@ struct ReviewReelView: View {
         #endif
     }
 
+    private func privateStreakNote(_ streak: ReviewReelStreak) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("\(streak.duration) · Longest weekly streak")
+                .font(.subheadline.weight(.semibold))
+            Label("Only you can see this streak. It isn’t in the shared video.", systemImage: "lock")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("review-reel-private-streak")
+        #if DEBUG
+        .accessibilityValue(privateFinaleVisible ? "Private finale visible" : "")
+        #endif
+    }
+
     private func preview(width: CGFloat) -> some View {
         Group {
             if let player, completedKey == renderKey {
-                VideoPlayer(player: player).accessibilityLabel("Reel preview")
+                ReviewReelPlayer(player: player, privateStreak: previewOnlyStreak,
+                                 reduceMotion: reduceMotion, finaleVisible: $privateFinaleVisible)
+                    .accessibilityLabel("Reel preview")
                     .accessibilityIdentifier("review-reel-player")
                     .id(completedKey)
                     .task(id: completedKey) {
@@ -626,6 +677,60 @@ struct ReviewReelView: View {
         } else {
             ProgressView("Making your reel…", value: progress)
                 .accessibilityIdentifier("review-reel-progress")
+        }
+    }
+}
+
+/// This overlay belongs to the on-screen player only. ShareLink still receives
+/// the original export URL, never a recording or capture of this view.
+private struct ReviewReelPlayer: View {
+    let player: AVPlayer
+    let privateStreak: ReviewReelStreak?
+    let reduceMotion: Bool
+    @Binding var finaleVisible: Bool
+    @State private var timeObserver: Any?
+
+    var body: some View {
+        VideoPlayer(player: player) {
+            if let privateStreak, finaleVisible {
+                GeometryReader { geometry in
+                    let scale = min(geometry.size.width / ReviewReelFrames.canvas.width,
+                                    geometry.size.height / ReviewReelFrames.canvas.height)
+                    let centerY = geometry.size.height / 2 +
+                        (ReviewReelFrames.closingCard.midY - ReviewReelFrames.canvas.height / 2) * scale
+                    VStack(alignment: .leading, spacing: 5 * scale) {
+                        Text(privateStreak.duration)
+                            .font(.system(size: 27 * scale, weight: .heavy))
+                            .foregroundStyle(Color(cgColor: ReviewFilmPalette.rust))
+                        Text("LONGEST WEEKLY STREAK")
+                            .font(.system(size: 12 * scale, weight: .bold))
+                            .foregroundStyle(Color(cgColor: ReviewFilmPalette.muted))
+                    }
+                    .padding(.horizontal, 15 * scale)
+                    .frame(width: ReviewReelFrames.closingCard.width * scale,
+                           height: ReviewReelFrames.closingCard.height * scale, alignment: .leading)
+                    .background(Color(cgColor: ReviewFilmPalette.tint), in: RoundedRectangle(cornerRadius: 13 * scale))
+                    .position(x: geometry.size.width / 2, y: centerY)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true) // The scalable note exposes the same value throughout playback.
+            }
+        }
+        .onAppear {
+            guard privateStreak != nil, timeObserver == nil else { return }
+            let motion = reduceMotion
+            let visible = $finaleVisible
+            finaleVisible = ReviewReelFrames.showsPrivateFinale(at: player.currentTime().seconds, reduceMotion: motion)
+            timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 10), queue: .main) { time in
+                MainActor.assumeIsolated {
+                    let next = ReviewReelFrames.showsPrivateFinale(at: time.seconds, reduceMotion: motion)
+                    if visible.wrappedValue != next { visible.wrappedValue = next }
+                }
+            }
+        }
+        .onDisappear {
+            if let timeObserver { player.removeTimeObserver(timeObserver) }
+            timeObserver = nil
         }
     }
 }

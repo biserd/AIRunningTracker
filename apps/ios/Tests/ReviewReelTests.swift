@@ -41,15 +41,43 @@ final class ReviewReelTests: XCTestCase {
         let eligible = ReviewReelContent(recap: fixture(eligible: true))
         XCTAssertEqual(eligible.peak, 2)
         XCTAssertEqual(eligible.bars.map(\.month), [1, 2])
-        XCTAssertEqual(eligible.closingValue, "4 weeks")
+        XCTAssertEqual(eligible.closing?.value, "4 weeks")
         XCTAssertFalse(eligible.accessibleSummary.contains("2026-02-12"))
         XCTAssertFalse(eligible.accessibleSummary.contains("secret"))
         let imported = ReviewReelContent(recap: fixture(eligible: false))
         XCTAssertNil(imported.peak)
         XCTAssertEqual(imported.bars.count, 0)
         XCTAssertEqual(imported.secondaryValue, "12 runs")
-        XCTAssertEqual(imported.closingLabel, "TIME ON FEET")
+        XCTAssertNil(imported.closing)
         XCTAssertFalse(imported.accessibleSummary.contains("FASTEST"))
+    }
+
+    func testFullPrivateStreakNeverBecomesAShorterOrImportedExportStreak() throws {
+        let recap = fixture(eligible: true, activityWeeks: 13, ownWeeks: 1)
+        let visible = try XCTUnwrap(ReviewReelStreak(recap: recap))
+        XCTAssertEqual(visible.duration, "13 weeks")
+        XCTAssertFalse(visible.isShareable)
+        let export = ReviewReelContent(recap: recap)
+        XCTAssertNil(export.closing)
+        XCTAssertFalse(export.accessibleSummary.contains("13 weeks"))
+        XCTAssertFalse(export.accessibleSummary.contains("1 week"))
+
+        let ownOnly = fixture(eligible: true, longestWeeks: 1, ownWeeks: 1)
+        XCTAssertTrue(try XCTUnwrap(ReviewReelStreak(recap: ownOnly)).isShareable)
+        XCTAssertEqual(ReviewReelContent(recap: ownOnly).closing?.value, "1 week")
+
+        let noStreak = fixture(eligible: false, longestWeeks: 0)
+        XCTAssertNil(ReviewReelStreak(recap: noStreak))
+        XCTAssertEqual(ReviewReelContent(recap: noStreak).closing?.label, "TIME ON FEET")
+    }
+
+    func testPrivateFinaleOnlyAppearsInClosingScene() {
+        XCTAssertFalse(ReviewReelFrames.showsPrivateFinale(at: 7.99, reduceMotion: false))
+        XCTAssertTrue(ReviewReelFrames.showsPrivateFinale(at: 8, reduceMotion: false))
+        XCTAssertFalse(ReviewReelFrames.showsPrivateFinale(at: 11.63, reduceMotion: false))
+        XCTAssertTrue(ReviewReelFrames.showsPrivateFinale(at: 11.99, reduceMotion: true))
+        XCTAssertFalse(ReviewReelFrames.showsPrivateFinale(at: 12, reduceMotion: true))
+        XCTAssertFalse(ReviewReelFrames.showsPrivateFinale(at: .nan, reduceMotion: false))
     }
 
     func testGridUsesMondayRowsAndDoesNotFillFutureDays() {
@@ -126,7 +154,7 @@ final class ReviewReelTests: XCTestCase {
         add(scoredAttachment)
     }
 
-    private func fixture(eligible: Bool) -> NativeYearInReview {
+    private func fixture(eligible: Bool, longestWeeks: Int = 4, activityWeeks: Int? = nil, ownWeeks: Int = 4) -> NativeYearInReview {
         let decoded = """
         {
           "year":2026,"asOfDate":"2026-02-28","inProgress":true,"unitPreference":"miles",
@@ -134,14 +162,15 @@ final class ReviewReelTests: XCTestCase {
           "longestRunMeters":14000,"biggestMonth":2,
           "months":[{"month":1,"runCount":5,"distanceMeters":40750},{"month":2,"runCount":7,"distanceMeters":88000}],
           "story":{
-            "weekdays":[],"activeWeeks":6,"longestWeekStreak":6,"biggestWeekMeters":22000,
+            "weekdays":[],"activeWeeks":6,"longestWeekStreak":\(longestWeeks),"biggestWeekMeters":22000,
             "distanceBands":[],"paceRunCount":12,"elevationRunCount":1,
             "activity":{"days":[{"date":"2026-02-12","runCount":1}],"completedWeeks":8,"activeCompletedWeeks":6,
+              \(activityWeeks.map { #""longestWeekly":{"length":\#($0),"startDate":"2026-01-01","endDate":"2026-03-29"},"# } ?? "")
               "standouts":{"fastest5k":{"value":1440,"date":"2026-02-12"}}}
             \(eligible ? """
             ,"shareableMileage":{"runCount":5,"months":[{"month":1,"distanceMeters":11000},{"month":2,"distanceMeters":36800},
                                                      {"month":3,"distanceMeters":329500}]},
-             "shareableWeeks":{"longest":{"length":4,"startDate":"2026-01-12","endDate":"2026-02-08"}}
+             "shareableWeeks":{"longest":{"length":\(ownWeeks),"startDate":"2026-01-12","endDate":"2026-02-08"}}
             """ : "")
           },"privateRoute":"secret"
         }

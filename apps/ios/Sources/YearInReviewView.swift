@@ -199,7 +199,7 @@ struct YearInReviewView: View {
         }
         .sheet(isPresented: $reelPresented) {
             if let recap, recap.year == year, recap.runCount > 0 {
-                ReviewReelView(content: ReviewReelContent(recap: recap))
+                ReviewReelView(content: ReviewReelContent(recap: recap), streak: ReviewReelStreak(recap: recap))
             }
         }
         .task(id: "\(account):\(year):\(attempt)") { await load() }
@@ -521,12 +521,14 @@ struct YearInReviewView: View {
         if ProcessInfo.processInfo.arguments.contains("--test-year-in-review") {
             let populated = requested == NativeYearInReview.initialYear()
             let imported = ProcessInfo.processInfo.arguments.contains("--test-review-imported")
+            let privateStreak = ProcessInfo.processInfo.arguments.contains("--test-review-private-streak")
+            let longestWeeks = privateStreak ? 13 : 11
             let months = (1...12).map { NativeYearInReview.Month(month: $0, runCount: $0 == 6 ? 14 : 10, distanceMeters: $0 == 6 ? 122_672 : 62_000) }
             let previous = NativeYearInReview.Story.Previous(year: requested - 1, asOfDate: "\(requested - 1)-12-31",
                 runCount: 80, activeDays: 72, distanceMeters: 600_000,
                 months: (1...12).map { .init(month: $0, runCount: 6, distanceMeters: 50_000) })
             let story = NativeYearInReview.Story(weekdays: (1...7).map { .init(weekday: $0, runCount: 12 + $0) },
-                activeWeeks: 38, longestWeekStreak: 11, biggestWeekMeters: 55_000, averageRunMeters: 6_489.3,
+                activeWeeks: 38, longestWeekStreak: longestWeeks, biggestWeekMeters: 55_000, averageRunMeters: 6_489.3,
                 distanceBands: [.init(band: "under5k", runCount: 40), .init(band: "fiveTo10k", runCount: 60),
                                 .init(band: "tenToHalf", runCount: 20), .init(band: "halfPlus", runCount: 4)],
                 paceSecondsPerKm: 340, paceRunCount: 120, elevationGainMeters: 9_450, elevationRunCount: 96, previous: previous,
@@ -540,12 +542,13 @@ struct YearInReviewView: View {
                     .init(date: "\(requested)-01-02", runCount: 1),
                     .init(date: "\(requested)-04-12", runCount: 1)
                 ], longestDaily: .init(length: 2, startDate: "\(requested)-01-01", endDate: "\(requested)-01-02"),
-                    longestWeekly: .init(length: 11, startDate: "\(requested)-01-01", endDate: "\(requested)-03-17"),
+                    longestWeekly: .init(length: longestWeeks, startDate: "\(requested)-01-01", endDate: "\(requested)-03-\(privateStreak ? "29" : "17")"),
                     completedWeeks: 52, activeCompletedWeeks: 38,
                     standouts: .init(longestRun: .init(value: 21_097.5, date: "\(requested)-08-05"),
                         fastest5k: .init(value: 1411, date: "\(requested)-04-12"),
                         fastest10k: nil, biggestClimb: nil, highestPoint: nil, mostCalories: nil, earliestLocalStart: nil)),
-                shareableWeeks: imported ? nil : .init(longest: .init(length: 8, startDate: "\(requested)-01-01", endDate: "\(requested)-02-25")))
+                shareableWeeks: imported ? nil : .init(longest: .init(length: privateStreak ? 1 : longestWeeks,
+                    startDate: "\(requested)-01-01", endDate: privateStreak ? "\(requested)-01-04" : "\(requested)-03-17")))
             recap = NativeYearInReview(year: requested, asOfDate: "\(requested)-12-31", inProgress: false, unitPreference: "miles",
                 runCount: populated ? 124 : 0, activeDays: 99, distanceMeters: 804_672, movingSeconds: 216_000,
                 longestRunMeters: 21_097.5, biggestMonth: 6, months: months, story: story)

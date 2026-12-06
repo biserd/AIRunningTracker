@@ -5,13 +5,14 @@ final class YearInReviewUITests: XCTestCase {
     func testFreeRunnerCanOpenNativeRecap() { exercise(dark: false) }
     func testRecapRemainsAvailableAtAccessibilitySize() { exercise(dark: true) }
 
-    private func openRecap(dark: Bool, fromHome: Bool = false, resize: Bool = false) -> XCUIApplication {
+    private func openRecap(dark: Bool, fromHome: Bool = false, resize: Bool = false, privateStreak: Bool = false) -> XCUIApplication {
         let tablet = UIDevice.current.userInterfaceIdiom == .pad
         XCUIDevice.shared.orientation = tablet && !dark ? .landscapeLeft : .portrait
         let app = XCUIApplication()
         app.launchArguments = ["--test-standalone", "--test-year-in-review"]
         if dark { app.launchArguments += ["--test-dark-accessibility"] }
         if resize { app.launchArguments += ["--test-history-resize"] }
+        if privateStreak { app.launchArguments += ["--test-review-private-streak"] }
         app.launch()
         if !fromHome {
             let sidebar = app.descendants(matching: .any)["sidebar-progress"].firstMatch
@@ -30,7 +31,7 @@ final class YearInReviewUITests: XCTestCase {
 
     func testFreeRunnerCanGenerateAndPreviewReel() {
         let tablet = UIDevice.current.userInterfaceIdiom == .pad
-        let app = openRecap(dark: false, fromHome: true, resize: tablet)
+        let app = openRecap(dark: false, fromHome: true, resize: tablet, privateStreak: true)
         defer { XCUIDevice.shared.orientation = .portrait }
         if tablet {
             let resize = app.buttons["history-test-resize"]
@@ -45,6 +46,10 @@ final class YearInReviewUITests: XCTestCase {
         XCTAssertTrue(reel.isHittable)
         reel.tap()
         XCTAssertTrue(app.navigationBars["Your running reel"].waitForExistence(timeout: 8))
+        let streak = app.descendants(matching: .any)["review-reel-private-streak"].firstMatch
+        XCTAssertTrue(streak.waitForExistence(timeout: 5))
+        XCTAssertTrue(streak.label.contains("13 weeks"))
+        XCTAssertTrue(streak.label.contains("isn’t in the shared video"))
         let share = app.descendants(matching: .any)["review-reel-share"].firstMatch
         XCTAssertTrue(share.waitForExistence(timeout: 95))
         XCTAssertTrue(share.isHittable && share.isEnabled)
@@ -52,10 +57,27 @@ final class YearInReviewUITests: XCTestCase {
         XCTAssertTrue(advancing.waitForExistence(timeout: 8), "The exported reel must advance without a play tap")
         XCTAssertFalse(app.buttons["See Premium options"].exists)
         capture("Generated reel playing before Share")
+        let finale = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Private finale visible"), object: streak)
+        XCTAssertEqual(XCTWaiter.wait(for: [finale], timeout: 12), .completed)
+        capture("Full private 13-week streak in the final lap")
         app.buttons["review-reel-done"].tap()
         XCTAssertTrue(reel.waitForExistence(timeout: 5))
         app.navigationBars["Year in Review"].buttons.firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any)["home-year-in-review"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    func testPrivateStreakIsReadableAtAccessibilitySize() {
+        let app = openRecap(dark: true, fromHome: true, privateStreak: true)
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let reel = app.buttons["year-in-review-reel"]
+        for _ in 0..<4 where !reel.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(reel.isHittable)
+        reel.tap()
+        let streak = app.descendants(matching: .any)["review-reel-private-streak"].firstMatch
+        XCTAssertTrue(streak.waitForExistence(timeout: 8))
+        XCTAssertTrue(streak.isHittable)
+        XCTAssertTrue(streak.label.contains("13 weeks"))
+        capture("Full private streak in dark mode at accessibility size")
     }
 
     private func exercise(dark: Bool) {
