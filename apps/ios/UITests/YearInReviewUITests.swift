@@ -13,7 +13,9 @@ final class YearInReviewUITests: XCTestCase {
         if dark { app.launchArguments += ["--test-dark-accessibility"] }
         if resize { app.launchArguments += ["--test-history-resize"] }
         if privateStreak { app.launchArguments += ["--test-review-private-streak"] }
-        if privateStreak && !dark { app.launchArguments += ["--test-hold-reel-finale"] }
+        if privateStreak && !dark {
+            app.launchArguments += ["--test-hold-reel-finale", "--test-capture-reel-exports"]
+        }
         app.launch()
         if !fromHome {
             let sidebar = app.descendants(matching: .any)["sidebar-progress"].firstMatch
@@ -61,6 +63,14 @@ final class YearInReviewUITests: XCTestCase {
         let finale = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Private finale visible"), object: streak)
         XCTAssertEqual(XCTWaiter.wait(for: [finale], timeout: 18), .completed)
         capture("Full private 13-week streak in the final lap")
+        #if targetEnvironment(simulator)
+        let sound = app.switches.matching(identifier: "review-reel-sound").firstMatch
+        XCTAssertTrue(sound.waitForExistence(timeout: 5))
+        sound.tap()
+        let scoredShare = app.descendants(matching: .any)["review-reel-share-with-sound"].firstMatch
+        XCTAssertTrue(scoredShare.waitForExistence(timeout: 25), "The same reel must be available with optional sound")
+        XCTAssertEqual(sound.value as? String, "1")
+        #endif
         app.buttons["review-reel-done"].tap()
         XCTAssertTrue(reel.waitForExistence(timeout: 5))
         app.navigationBars["Year in Review"].buttons.firstMatch.tap()

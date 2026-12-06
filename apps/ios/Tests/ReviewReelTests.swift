@@ -1,8 +1,5 @@
 import AVFoundation
-import AudioToolbox
-import CoreMedia
 import CoreText
-import UIKit
 import XCTest
 @testable import AITracker
 
@@ -95,63 +92,6 @@ final class ReviewReelTests: XCTestCase {
         XCTAssertEqual(calendar.cells[4].runs, 1)
         XCTAssertEqual(calendar.cells.last?.runs, -1)
         XCTAssertNil(ReviewDates.parse("2026-02-29"))
-    }
-
-    func testEncoderWritesPlayableVerticalH264WithoutLocationMetadata() async throws {
-        let url = try await ReviewReelEncoder.encode(ReviewReelContent(recap: fixture(eligible: true)),
-                                                    reduceMotion: false)
-        defer { try? FileManager.default.removeItem(at: url) }
-        let asset = AVURLAsset(url: url)
-        let duration = try await asset.load(.duration)
-        XCTAssertEqual(CMTimeGetSeconds(duration), 12, accuracy: 0.08)
-        let tracks = try await asset.loadTracks(withMediaType: .video)
-        let track = try XCTUnwrap(tracks.first)
-        let dimensions = try await track.load(.naturalSize)
-        XCTAssertEqual(dimensions, CGSize(width: 1080, height: 1920))
-        let formats = try await track.load(.formatDescriptions)
-        let format = try XCTUnwrap(formats.first)
-        XCTAssertEqual(CMFormatDescriptionGetMediaSubType(format), kCMVideoCodecType_H264)
-        let frameRate = try await track.load(.nominalFrameRate)
-        XCTAssertEqual(frameRate, 30, accuracy: 0.5)
-        let audioTracks = try await asset.loadTracks(withMediaType: .audio)
-        XCTAssertTrue(audioTracks.isEmpty)
-        let metadata = try await asset.load(.metadata)
-        XCTAssertFalse(metadata.contains { $0.identifier?.rawValue.localizedCaseInsensitiveContains("location") == true })
-        let generator = AVAssetImageGenerator(asset: asset)
-        generator.requestedTimeToleranceBefore = .zero
-        generator.requestedTimeToleranceAfter = .zero
-        for sample in [(15, "0.5"), (84, "2.8"), (150, "5"), (270, "9")] {
-            let frame = try await generator.image(at: CMTime(value: Int64(sample.0), timescale: 30))
-            XCTAssertEqual(frame.image.width, 1080)
-            XCTAssertEqual(frame.image.height, 1920)
-            let still = XCTAttachment(image: UIImage(cgImage: frame.image))
-            still.name = "Reel frame at \(sample.1) seconds"
-            still.lifetime = .keepAlways
-            add(still)
-        }
-        let attachment = XCTAttachment(contentsOfFile: url)
-        attachment.name = "Year in Review demo reel · synthetic runner"
-        attachment.lifetime = .keepAlways
-        add(attachment)
-
-        let withSound = try await ReviewReelEncoder.addingSound(to: url)
-        defer { try? FileManager.default.removeItem(at: withSound) }
-        let scored = AVURLAsset(url: withSound)
-        let scoredDuration = try await scored.load(.duration)
-        XCTAssertEqual(CMTimeGetSeconds(scoredDuration), 12, accuracy: 0.08)
-        let scoredAudio = try await scored.loadTracks(withMediaType: .audio)
-        let audio = try XCTUnwrap(scoredAudio.first)
-        let audioFormats = try await audio.load(.formatDescriptions)
-        XCTAssertEqual(CMFormatDescriptionGetMediaSubType(try XCTUnwrap(audioFormats.first)), kAudioFormatMPEG4AAC)
-        let scoredVideo = try await scored.loadTracks(withMediaType: .video)
-        let scoredDimensions = try await XCTUnwrap(scoredVideo.first).load(.naturalSize)
-        XCTAssertEqual(scoredDimensions, dimensions)
-        let scoredMetadata = try await scored.load(.metadata)
-        XCTAssertFalse(scoredMetadata.contains { $0.identifier?.rawValue.localizedCaseInsensitiveContains("location") == true })
-        let scoredAttachment = XCTAttachment(contentsOfFile: withSound)
-        scoredAttachment.name = "Year in Review demo reel with sound · synthetic runner"
-        scoredAttachment.lifetime = .keepAlways
-        add(scoredAttachment)
     }
 
     private func fixture(eligible: Bool, longestWeeks: Int = 4, activityWeeks: Int? = nil, ownWeeks: Int = 4) -> NativeYearInReview {

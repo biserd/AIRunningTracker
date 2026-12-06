@@ -302,6 +302,24 @@ struct ReviewMovie: Transferable {
     }
 }
 
+#if DEBUG && targetEnvironment(simulator)
+/// Only the offline UI-test fixture can preserve the files passed to ShareLink
+/// for the independent macOS media inspection. Never records UI overlays.
+private enum ReviewReelVerification {
+    static let enabled = ["--test-standalone", "--test-year-in-review", "--test-capture-reel-exports"]
+        .allSatisfy(ProcessInfo.processInfo.arguments.contains)
+
+    static func save(_ file: URL, withSound: Bool) throws {
+        let storage = try FileManager.default.url(for: .applicationSupportDirectory,
+            in: .userDomainMask, appropriateFor: nil, create: true)
+        let directory = storage.appendingPathComponent("ReviewReelVerification", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let name = withSound ? "with-sound.mp4" : "silent.mp4"
+        try Data(contentsOf: file).write(to: directory.appendingPathComponent(name), options: .atomic)
+    }
+}
+#endif
+
 enum ReviewReelEncoder {
     private enum Failure: Error { case setup, frame, writer, timeout, soundtrack }
 
@@ -494,6 +512,12 @@ struct ReviewReelView: View {
 
     private var renderKey: String { "\(attempt):\(reduceMotion):\(includesSound)" }
     private var previewOnlyStreak: ReviewReelStreak? { streak?.isShareable == false ? streak : nil }
+    private var shareIdentifier: String {
+        #if DEBUG && targetEnvironment(simulator)
+        if ReviewReelVerification.enabled && includesSound { return "review-reel-share-with-sound" }
+        #endif
+        return "review-reel-share"
+    }
 
     var body: some View {
         NavigationStack {
@@ -578,6 +602,9 @@ struct ReviewReelView: View {
                     return
                 }
                 guard !Task.isCancelled, requested == renderKey else { return }
+                #if DEBUG && targetEnvironment(simulator)
+                if ReviewReelVerification.enabled { try ReviewReelVerification.save(url, withSound: sound) }
+                #endif
                 let preview = AVPlayer(url: url)
                 preview.isMuted = !sound
                 player = preview
@@ -669,7 +696,7 @@ struct ReviewReelView: View {
         if let movie, completedKey == renderKey {
             ShareLink(item: movie, preview: SharePreview("Run Analytics · Year in Review")) {
                 Label("Share reel", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, minHeight: RunDesign.minimumTarget)
-            }.buttonStyle(.borderedProminent).tint(RunDesign.action).accessibilityIdentifier("review-reel-share")
+            }.buttonStyle(.borderedProminent).tint(RunDesign.action).accessibilityIdentifier(shareIdentifier)
         } else if failed {
             Text("The reel couldn’t be generated. Your recap and poster are still available.")
                 .font(.footnote).foregroundStyle(.secondary)
