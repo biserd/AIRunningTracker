@@ -4,6 +4,9 @@ import SwiftUI
     @UIApplicationDelegateAdaptor(PushAppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var store = CoachStore()
+    #if DEBUG
+    @State private var installedStandaloneFixture = false
+    #endif
     var body: some Scene {
         WindowGroup {
             Group {
@@ -35,9 +38,16 @@ import SwiftUI
                     return
                 }
                 if ProcessInfo.processInfo.arguments.contains("--test-standalone") {
+                    // View changes can run the root task again, including the
+                    // onboarding → Run transition. Keep the fixture stable.
+                    guard !installedStandaloneFixture else { return }
+                    installedStandaloneFixture = true
                     store.loading=false;store.needsSignIn=false
                     store.setupComplete = !ProcessInfo.processInfo.arguments.contains("--test-first-run-setup")
-                    let token="DAD00000-0000-4000-8000-000000000001"
+                    // Some tests intentionally persist an unfinished run. Use a
+                    // fresh offline account on every launch so later tests
+                    // cannot restore that draft or inherit onboarding state.
+                    let token = UUID().uuidString
                     let offerPreview=ProcessInfo.processInfo.arguments.contains("--test-premium-ux")
                     store.onboarding=NativeOnboarding(stravaConnected:false,syncStatus:nil,hasAccess:false,billingProvider:nil,appAccountToken:token,purchasesAvailable:offerPreview)
                     if offerPreview, let accountToken=UUID(uuidString:token) {
