@@ -66,6 +66,17 @@ final class YearInReviewUITests: XCTestCase {
         #if targetEnvironment(simulator)
         let sound = app.switches.matching(identifier: "review-reel-sound").firstMatch
         XCTAssertTrue(sound.waitForExistence(timeout: 5))
+        // On short phones the persistent Share bar can cover the offscreen
+        // switch. Scroll the sheet, rather than tapping through the bar.
+        for _ in 0..<4 where !sound.isHittable || sound.frame.intersects(share.frame) {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.72))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.32))
+            from.press(forDuration: 0.05, thenDragTo: to)
+        }
+        guard sound.isHittable, !sound.frame.intersects(share.frame) else {
+            XCTFail("The sound control must be reachable by scrolling past the Share bar")
+            return
+        }
         sound.tap()
         let scoredShare = app.descendants(matching: .any)["review-reel-share-with-sound"].firstMatch
         XCTAssertTrue(scoredShare.waitForExistence(timeout: 25), "The same reel must be available with optional sound")
