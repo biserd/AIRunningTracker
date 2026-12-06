@@ -200,6 +200,7 @@ struct YearInReviewView: View {
         .sheet(isPresented: $reelPresented) {
             if let recap, recap.year == year, recap.runCount > 0 {
                 ReviewReelView(content: ReviewReelContent(recap: recap), streak: ReviewReelStreak(recap: recap))
+                    .modifier(NativeVisualTestSettings())
             }
         }
         .task(id: "\(account):\(year):\(attempt)") { await load() }

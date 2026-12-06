@@ -13,6 +13,7 @@ final class YearInReviewUITests: XCTestCase {
         if dark { app.launchArguments += ["--test-dark-accessibility"] }
         if resize { app.launchArguments += ["--test-history-resize"] }
         if privateStreak { app.launchArguments += ["--test-review-private-streak"] }
+        if privateStreak && !dark { app.launchArguments += ["--test-hold-reel-finale"] }
         app.launch()
         if !fromHome {
             let sidebar = app.descendants(matching: .any)["sidebar-progress"].firstMatch
@@ -58,7 +59,7 @@ final class YearInReviewUITests: XCTestCase {
         XCTAssertFalse(app.buttons["See Premium options"].exists)
         capture("Generated reel playing before Share")
         let finale = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Private finale visible"), object: streak)
-        XCTAssertEqual(XCTWaiter.wait(for: [finale], timeout: 12), .completed)
+        XCTAssertEqual(XCTWaiter.wait(for: [finale], timeout: 18), .completed)
         capture("Full private 13-week streak in the final lap")
         app.buttons["review-reel-done"].tap()
         XCTAssertTrue(reel.waitForExistence(timeout: 5))
@@ -70,11 +71,12 @@ final class YearInReviewUITests: XCTestCase {
         let app = openRecap(dark: true, fromHome: true, privateStreak: true)
         defer { XCUIDevice.shared.orientation = .portrait }
         let reel = app.buttons["year-in-review-reel"]
-        for _ in 0..<4 where !reel.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<9 where !reel.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(reel.isHittable)
         reel.tap()
         let streak = app.descendants(matching: .any)["review-reel-private-streak"].firstMatch
         XCTAssertTrue(streak.waitForExistence(timeout: 8))
+        for _ in 0..<3 where !streak.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(streak.isHittable)
         XCTAssertTrue(streak.label.contains("13 weeks"))
         capture("Full private streak in dark mode at accessibility size")

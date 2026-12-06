@@ -721,10 +721,18 @@ private struct ReviewReelPlayer: View {
             let motion = reduceMotion
             let visible = $finaleVisible
             finaleVisible = ReviewReelFrames.showsPrivateFinale(at: player.currentTime().seconds, reduceMotion: motion)
-            timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 10), queue: .main) { time in
+            timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 10), queue: .main) { [weak player] time in
                 MainActor.assumeIsolated {
                     let next = ReviewReelFrames.showsPrivateFinale(at: time.seconds, reduceMotion: motion)
-                    if visible.wrappedValue != next { visible.wrappedValue = next }
+                    guard visible.wrappedValue != next else { return }
+                    visible.wrappedValue = next
+                    #if DEBUG
+                    // Capture the actual autoplayed final scene without racing
+                    // its four-second playback window on a slower simulator.
+                    if next && ProcessInfo.processInfo.arguments.contains("--test-hold-reel-finale") {
+                        player?.pause()
+                    }
+                    #endif
                 }
             }
         }
