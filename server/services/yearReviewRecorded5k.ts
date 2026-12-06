@@ -68,7 +68,7 @@ export function createYearReviewRecorded5k(load: LoadEfforts, clock = Date.now) 
     // candidates; it never fills a result.
     const named = candidates.filter(run => /\b5\s*(?:k|km|kilometers?)\b/i.test(run.name)).sort(byPace);
     const near = candidates.filter(run => run.distance <= 5500).sort(byPace);
-    const shortlist = [...new Set([...named.slice(0, 2), ...near.slice(0, 1), ...candidates.sort(byPace)])].slice(0, 4);
+    const shortlist = Array.from(new Set([...named.slice(0, 2), ...near.slice(0, 1), ...candidates.sort(byPace)])).slice(0, 4);
     await Promise.all(shortlist.map(async run => {
       const seconds = await lookup(owner, run.reviewStravaActivityId!);
       if (seconds !== undefined && (!run.elapsedTime || seconds <= run.elapsedTime + 1)) run.reviewRecorded5k = seconds;

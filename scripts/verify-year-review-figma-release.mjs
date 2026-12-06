@@ -60,6 +60,7 @@ assert.ok(recap);
 const {body: dashboard} = await contents(`/assets/${recap}`);
 if (process.argv.includes("--recorded-5k")) {
   assert.ok(dashboard.includes("Fastest recorded 5K"), "The recorded 5K recap is not live");
+  assert.ok(dashboard.includes("No pace estimates."), "The current 5K recap bundle is not live");
 }
 assert.match(dashboard, /Your year, day by day/);
 assert.match(dashboard, /Longest weekly streak/);
