@@ -46,3 +46,10 @@ Verified production release: source `e406554`, Worker `9d127683-7317-485e-a45f-7
 - In the signed-in production recap, the first section was the 300px-tall desktop Share your year panel (previously 75px in the same browser). The complete track artwork loaded with uncropped scaling. Standout runs and running rhythm sit directly below the totals.
 - Verified a fresh production download: 1080 × 1350 PNG with a cream background, orange track artwork, and no EXIF or text metadata. The renderer still uses the restricted share model and does not include routes or start locations.
 - The production smoke test confirmed the branded landing & sample poster, homepage link, sitemap, healthy service, and 401 for the signed-out recap API. Both staging instances and all 29 targeted regression tests passed before rollout.
+
+## Recorded 5K efforts
+
+- Open Year in Review and read Standout runs as before (no added taps, account prompts, or Premium requirement). A whole-run distance above 5.05 km no longer excludes a recorded 5K effort from that activity.
+- The private recap checks up to four eligible, already-synced Strava activities from the selected year, prioritizing named 5Ks, near-5K distances and fast longer runs. This is a bounded lookup, not an exhaustive Strava history scan. It uses Strava's best-effort elapsed time; whole runs near 5K are the fallback. It never scales a longer run's pace to invent a 5K.
+- Lookup failures do not prevent loading the recap. Owner-scoped short-lived caching and request caps avoid a full reimport. Activity IDs, routes and recorded efforts do not enter exports or public copy. There are no schema or subscription changes. The 10K and calorie selection are unchanged; conversion and timing effects were not measured.
+- Production release December 5, 2026: source `089c145`, Worker `fbf3cecc-4098-45bb-a841-bafed3ce6aee`, container v105 (`sha256:9b4912dc75292dc44788cb3df5913e93e5c384af0015ff65c2923ac849c8f600`). Both staging instances and all 22 targeted tests passed. The signed-in production 2026 recap displayed a recorded 5K elapsed time where the previous release displayed a dash.
