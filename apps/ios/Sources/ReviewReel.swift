@@ -1,5 +1,6 @@
 import AVFoundation
 import AVKit
+import AudioToolbox
 import CoreGraphics
 import CoreText
 import CoreTransferable
@@ -223,7 +224,7 @@ struct ReviewMovie: Transferable {
 enum ReviewReelEncoder {
     private enum Failure: Error { case setup, frame, writer, timeout }
 
-    static func encode(_ content: ReviewReelContent, reduceMotion: Bool,
+    static func encode(_ content: ReviewReelContent, reduceMotion: Bool, includeSound: Bool = false,
                        progress: @Sendable (Double) async -> Void = { _ in }) async throws -> URL {
         let width = ReviewReelFrames.width, height = ReviewReelFrames.height, fps = ReviewReelFrames.fps
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("RunAnalyticsRecapReels", isDirectory: true)
@@ -262,12 +263,33 @@ enum ReviewReelEncoder {
         }
         guard writer.canAdd(input) else { throw Failure.setup }
         writer.add(input)
+        let audio: (input: AVAssetWriterInput, soundtrack: ReviewReelSound)?
+        if includeSound {
+            guard let soundtrack = ReviewReelSound() else { throw Failure.setup }
+            let audioInput = AVAssetWriterInput(mediaType: .audio, outputSettings: [
+                AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: Int(ReviewReelSound.rate),
+                AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 96_000
+            ], sourceFormatHint: soundtrack.format)
+            guard writer.canAdd(audioInput) else { throw Failure.setup }
+            writer.add(audioInput)
+            audio = (audioInput, soundtrack)
+        } else { audio = nil }
         guard writer.startWriting() else { throw writer.error ?? Failure.writer }
         writer.startSession(atSourceTime: .zero)
         guard let pool = adapter.pixelBufferPool, let space = CGColorSpace(name: CGColorSpace.sRGB) else { throw Failure.setup }
         let deadline = ContinuousClock.now + .seconds(85)
         for frame in 0..<ReviewReelFrames.frameCount {
             try Task.checkCancellation()
+            if let audio, frame % 15 == 0 {
+                while !audio.input.isReadyForMoreMediaData {
+                    guard writer.status == .writing, ContinuousClock.now < deadline else { throw writer.error ?? Failure.timeout }
+                    try await Task.sleep(for: .milliseconds(6))
+                }
+                let start = frame * Int(ReviewReelSound.rate) / Int(fps)
+                guard let pcm = audio.soundtrack.sampleBuffer(start: start), audio.input.append(pcm) else {
+                    throw writer.error ?? Failure.frame
+                }
+            }
             while !input.isReadyForMoreMediaData {
                 guard writer.status == .writing else { throw writer.error ?? Failure.writer }
                 guard ContinuousClock.now < deadline else { throw Failure.timeout }
@@ -296,6 +318,7 @@ enum ReviewReelEncoder {
         }
         writer.endSession(atSourceTime: CMTime(value: Int64(ReviewReelFrames.frameCount), timescale: fps))
         input.markAsFinished()
+        audio?.input.markAsFinished()
         await writer.finishWriting()
         try Task.checkCancellation()
         guard writer.status == .completed else { throw writer.error ?? Failure.writer }
@@ -325,6 +348,10 @@ struct ReviewReelView: View {
     @State private var progress = 0.0
     @State private var failed = false
     @State private var attempt = 0
+    @State private var includesSound = false
+    @State private var completedKey: String?
+
+    private var renderKey: String { "\(attempt):\(reduceMotion):\(includesSound)" }
 
     var body: some View {
         NavigationStack {
@@ -342,6 +369,9 @@ struct ReviewReelView: View {
                                 .font(.subheadline).foregroundStyle(.secondary)
                             if !wide && !typeSize.isAccessibilitySize { preview }
                             actions
+                            Toggle("Add sound effects", isOn: $includesSound)
+                                .frame(minHeight: RunDesign.minimumTarget)
+                                .accessibilityIdentifier("review-reel-sound")
                             if !wide && typeSize.isAccessibilitySize { preview }
                             DisclosureGroup("Reel summary") { Text(content.accessibleSummary).padding(.vertical, 6) }
                                 .frame(minHeight: RunDesign.minimumTarget)
@@ -358,20 +388,23 @@ struct ReviewReelView: View {
                 }
             }
         }
-        .task(id: "\(attempt):\(reduceMotion)") {
+        .task(id: renderKey) {
+            let requested = renderKey
+            let sound = includesSound
             player?.pause()
-            player = nil; movie = nil; failed = false; progress = 0
+            player = nil; movie = nil; failed = false; progress = 0; completedKey = nil
             do {
-                let url = try await ReviewReelEncoder.encode(content, reduceMotion: reduceMotion) { value in
-                    await MainActor.run { progress = value }
+                let url = try await ReviewReelEncoder.encode(content, reduceMotion: reduceMotion, includeSound: sound) { value in
+                    await MainActor.run { if renderKey == requested { progress = value } }
                 }
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, requested == renderKey else { return }
                 let preview = AVPlayer(url: url)
-                preview.isMuted = true
+                preview.isMuted = !sound
                 player = preview
                 movie = ReviewMovie(url: url)
+                completedKey = requested
             } catch {
-                if !Task.isCancelled { failed = true }
+                if !Task.isCancelled && renderKey == requested { failed = true }
             }
         }
         .onDisappear { player?.pause() }
@@ -379,7 +412,7 @@ struct ReviewReelView: View {
 
     private var preview: some View {
         Group {
-            if let player {
+            if let player, completedKey == renderKey {
                 VideoPlayer(player: player).accessibilityLabel("Reel preview")
                     .accessibilityIdentifier("review-reel-player")
             } else {
@@ -397,7 +430,7 @@ struct ReviewReelView: View {
     }
 
     @ViewBuilder private var actions: some View {
-        if let movie {
+        if let movie, completedKey == renderKey {
             ShareLink(item: movie, preview: SharePreview("Run Analytics · Year in Review")) {
                 Label("Share reel", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, minHeight: RunDesign.minimumTarget)
             }.buttonStyle(.borderedProminent).tint(RunDesign.action).accessibilityIdentifier("review-reel-share")

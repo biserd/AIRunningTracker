@@ -44,12 +44,13 @@ final class YearInReviewUITests: XCTestCase {
         let app = openRecap(dark: dark)
         defer { XCUIDevice.shared.orientation = .portrait }
         let total = app.descendants(matching: .any)["year-in-review-total"].firstMatch
+        capture(dark ? "Recap overview — dark, accessibility type" : "Recap overview — default appearance")
+        for _ in 0..<3 where !total.exists { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(total.waitForExistence(timeout: 8))
         XCTAssertTrue(total.label.contains("500"))
         XCTAssertTrue(total.label.contains("mi"))
         XCTAssertEqual(app.webViews.count, 0)
         XCTAssertFalse(app.buttons["See Premium options"].exists)
-        capture(dark ? "Recap overview — dark, accessibility type" : "Recap overview — default appearance")
         let story = app.buttons["year-in-review-full-story"]
         for _ in 0..<10 where !story.isHittable { app.swipeUp(velocity: .fast) }
         XCTAssertTrue(story.isHittable)

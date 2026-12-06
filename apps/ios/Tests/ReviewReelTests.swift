@@ -37,7 +37,8 @@ final class ReviewReelTests: XCTestCase {
     }
 
     func testEncoderWritesPlayableVerticalH264WithoutLocationMetadata() async throws {
-        let url = try await ReviewReelEncoder.encode(ReviewReelContent(recap: fixture(eligible: true)), reduceMotion: false)
+        let url = try await ReviewReelEncoder.encode(ReviewReelContent(recap: fixture(eligible: true)),
+                                                    reduceMotion: false, includeSound: true)
         defer { try? FileManager.default.removeItem(at: url) }
         let asset = AVURLAsset(url: url)
         let duration = try await asset.load(.duration)
@@ -51,6 +52,10 @@ final class ReviewReelTests: XCTestCase {
         XCTAssertEqual(CMFormatDescriptionGetMediaSubType(format), kCMVideoCodecType_H264)
         let frameRate = try await track.load(.nominalFrameRate)
         XCTAssertEqual(frameRate, 30, accuracy: 0.5)
+        let audioTracks = try await asset.loadTracks(withMediaType: .audio)
+        let audio = try XCTUnwrap(audioTracks.first)
+        let audioFormats = try await audio.load(.formatDescriptions)
+        XCTAssertEqual(CMFormatDescriptionGetMediaSubType(try XCTUnwrap(audioFormats.first)), kAudioFormatMPEG4AAC)
         let metadata = try await asset.load(.metadata)
         XCTAssertFalse(metadata.contains { $0.identifier?.rawValue.localizedCaseInsensitiveContains("location") == true })
         let generator = AVAssetImageGenerator(asset: asset)
