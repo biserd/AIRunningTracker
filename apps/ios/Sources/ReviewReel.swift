@@ -296,7 +296,8 @@ enum ReviewReelEncoder {
             ],
             AVVideoCompressionPropertiesKey: [
                 AVVideoAverageBitRateKey: 6_000_000, AVVideoExpectedSourceFrameRateKey: Int(fps),
-                AVVideoMaxKeyFrameIntervalKey: Int(fps) * 2
+                AVVideoMaxKeyFrameIntervalKey: Int(fps) * 2,
+                AVVideoAllowFrameReorderingKey: false
             ]
         ])
         input.expectsMediaDataInRealTime = false
@@ -306,7 +307,10 @@ enum ReviewReelEncoder {
             kCVPixelBufferCGImageCompatibilityKey as String: true,
             kCVPixelBufferCGBitmapContextCompatibilityKey as String: true
         ])
-        writer.shouldOptimizeForNetworkUse = true
+        // Preview and sharing consume a completed local file. Avoid the extra
+        // network-layout rewrite and keep any scratch files in our own folder.
+        writer.shouldOptimizeForNetworkUse = false
+        writer.directoryForTemporaryFiles = dir
         writer.metadata = []
         var finished = false
         defer {
