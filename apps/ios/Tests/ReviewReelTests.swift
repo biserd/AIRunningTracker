@@ -17,8 +17,24 @@ final class ReviewReelTests: XCTestCase {
         XCTAssertEqual(ReviewReelFrames.drawingFrame(18, reduceMotion: false), 18)
         XCTAssertEqual(ReviewReelFrames.drawingFrame(70, reduceMotion: false), 36)
         XCTAssertEqual(ReviewReelFrames.drawingFrame(119, reduceMotion: false), 119)
+        XCTAssertEqual(ReviewReelFrames.drawingFrame(71, reduceMotion: false, hasTrackFootage: true), 70)
+        XCTAssertEqual(ReviewReelFrames.drawingFrame(197, reduceMotion: false, hasTrackFootage: true), 156)
+        XCTAssertEqual(ReviewReelFrames.drawingFrame(71, reduceMotion: true, hasTrackFootage: true), 30)
         XCTAssertEqual(ReviewReelFrames.drawingFrame(150, reduceMotion: true),
                        ReviewReelFrames.drawingFrame(205, reduceMotion: true))
+    }
+
+    func testBundledVeoTrackDecodesDistinctPortraitFrames() async throws {
+        let track = try await ReviewTrackFootage.load()
+        let footage = try XCTUnwrap(track, "The release must include a readable portrait track master.")
+        XCTAssertEqual(footage.frames.count, ReviewTrackFootage.frameCount)
+        let start = footage.frame(at: 0)
+        let end = footage.frame(at: 106)
+        XCTAssertEqual(Double(start.width) / Double(start.height), 9.0 / 16.0, accuracy: 0.01)
+        XCTAssertLessThanOrEqual(start.height, 640)
+        let startBytes = try XCTUnwrap(start.dataProvider?.data)
+        let endBytes = try XCTUnwrap(end.dataProvider?.data)
+        XCTAssertNotEqual(startBytes as Data, endBytes as Data)
     }
 
     func testExportUsesOnlyEligibleMonthsAndStreaks() {
@@ -76,12 +92,12 @@ final class ReviewReelTests: XCTestCase {
         let generator = AVAssetImageGenerator(asset: asset)
         generator.requestedTimeToleranceBefore = .zero
         generator.requestedTimeToleranceAfter = .zero
-        for second in [1, 5, 9] {
-            let frame = try await generator.image(at: CMTime(value: Int64(second), timescale: 1))
+        for sample in [(15, "0.5"), (84, "2.8"), (150, "5"), (270, "9")] {
+            let frame = try await generator.image(at: CMTime(value: Int64(sample.0), timescale: 30))
             XCTAssertEqual(frame.image.width, 1080)
             XCTAssertEqual(frame.image.height, 1920)
             let still = XCTAttachment(image: UIImage(cgImage: frame.image))
-            still.name = "Reel frame at \(second) seconds"
+            still.name = "Reel frame at \(sample.1) seconds"
             still.lifetime = .keepAlways
             add(still)
         }

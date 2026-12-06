@@ -97,21 +97,25 @@ enum ReviewReelFrames {
 
     /// Hold each composition still after its reveal. The writer can reuse these
     /// immutable frames while delivering the same real 30 fps output.
-    static func drawingFrame(_ frame: Int, reduceMotion: Bool) -> Int {
+    static func drawingFrame(_ frame: Int, reduceMotion: Bool, hasTrackFootage: Bool = false) -> Int {
         let sceneLength = Int(fps) * 4
         let first = frame / sceneLength * sceneLength
         if reduceMotion { return first + Int(fps) }
+        if first == 0, hasTrackFootage, frame <= Int(fps) * 362 / 100 {
+            return min(frame / ReviewTrackFootage.frameStride, ReviewTrackFootage.frameCount - 1) * ReviewTrackFootage.frameStride
+        }
         let elapsed = frame - first
         let hold = Int(fps) * 6 / 5
         let transition = Int(fps) * 362 / 100
         return elapsed > hold && elapsed <= transition ? first + hold : frame
     }
 
-    static func draw(_ content: ReviewReelContent, frame: Int, reduceMotion: Bool, into context: CGContext) {
+    static func draw(_ content: ReviewReelContent, frame: Int, reduceMotion: Bool,
+                     trackFootage: ReviewTrackFootage? = nil, into context: CGContext) {
         let seconds = Double(frame % frameCount) / Double(fps)
         let scene = min(2, Int(seconds / 4))
         let t = seconds - Double(scene * 4)
-        plate(content, scene: scene, t: t, reduced: reduceMotion, into: context)
+        plate(content, scene: scene, t: t, reduced: reduceMotion, trackFootage: trackFootage, into: context)
         // Match the final frame with the opening for a clean repeat; no sweeping
         // motion or fades are necessary for the Reduce Motion version.
         if !reduceMotion, t > 3.62 {
@@ -119,18 +123,23 @@ enum ReviewReelFrames {
             context.saveGState()
             context.setAlpha(mix)
             context.beginTransparencyLayer(auxiliaryInfo: nil)
-            plate(content, scene: (scene + 1) % 3, t: 0, reduced: false, into: context)
+            plate(content, scene: (scene + 1) % 3, t: 0, reduced: false, trackFootage: trackFootage, into: context)
             context.endTransparencyLayer()
             context.restoreGState()
         }
     }
 
-    private static func plate(_ item: ReviewReelContent, scene: Int, t: Double, reduced: Bool, into ctx: CGContext) {
+    private static func plate(_ item: ReviewReelContent, scene: Int, t: Double, reduced: Bool,
+                              trackFootage: ReviewTrackFootage?, into ctx: CGContext) {
         let speed = reduced ? 1 : ease(t / 0.76)
         fill(CGRect(origin: .zero, size: canvas), scene == 1 ? P.tint : P.paper, ctx)
         let plateSize: CGFloat = 300
         if scene == 0 {
-            lanes(center: CGPoint(x: 187, y: 191), angle: -0.63, phase: t, reduced: reduced, opacity: 1, ctx)
+            if !reduced, let trackFootage {
+                trackShot(trackFootage.frame(at: Int((t * Double(fps)).rounded())), ctx)
+            } else {
+                lanes(center: CGPoint(x: 187, y: 191), angle: -0.63, phase: t, reduced: reduced, opacity: 1, ctx)
+            }
             label("A YEAR IN MOTION", 30, 331, 12, P.rust, ctx, weight: .heavy)
             label(item.number, 30, 398, 71, P.ink, ctx, width: plateSize, weight: .heavy)
             label(item.numberLabel, 30, 441, 30, P.ink, ctx, weight: .bold)
@@ -163,6 +172,24 @@ enum ReviewReelFrames {
             fill(CGRect(x: 268 + 21 * index, y: 543, width: 17, height: 3),
                  index <= scene ? P.clay : P.line, ctx, radius: 1.5)
         }
+    }
+
+    private static func trackShot(_ image: CGImage, _ ctx: CGContext) {
+        let window = CGRect(x: 30, y: 111, width: 300, height: 196)
+        let scale = max(window.width / CGFloat(image.width), window.height / CGFloat(image.height))
+        let height = CGFloat(image.height) * scale
+        let width = CGFloat(image.width) * scale
+        let shot = CGRect(x: window.midX - width / 2, y: window.minY - (height - window.height) * 0.33,
+                          width: width, height: height)
+        ctx.saveGState()
+        ctx.addPath(CGPath(roundedRect: window, cornerWidth: 14, cornerHeight: 14, transform: nil))
+        ctx.clip()
+        // The local type layout is top-down; turn the image back upright.
+        ctx.translateBy(x: 0, y: shot.midY * 2)
+        ctx.scaleBy(x: 1, y: -1)
+        ctx.interpolationQuality = .medium
+        ctx.draw(image, in: shot)
+        ctx.restoreGState()
     }
 
     private static func ease(_ value: Double) -> CGFloat {
@@ -251,6 +278,8 @@ enum ReviewReelEncoder {
 
     static func encode(_ content: ReviewReelContent, reduceMotion: Bool,
                        progress: @Sendable (Double) async -> Void = { _ in }) async throws -> URL {
+        let trackFootage = reduceMotion ? nil : (try? await ReviewTrackFootage.load())
+        try Task.checkCancellation()
         let width = ReviewReelFrames.width, height = ReviewReelFrames.height, fps = ReviewReelFrames.fps
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("RunAnalyticsRecapReels", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -302,12 +331,13 @@ enum ReviewReelEncoder {
                 try await Task.sleep(for: .milliseconds(6))
             }
             try Task.checkCancellation()
-            let drawing = ReviewReelFrames.drawingFrame(frame, reduceMotion: reduceMotion)
+            let drawing = ReviewReelFrames.drawingFrame(frame, reduceMotion: reduceMotion, hasTrackFootage: trackFootage != nil)
             let buffer: CVPixelBuffer
             if let lastDrawn, lastDrawn.index == drawing {
                 buffer = lastDrawn.buffer
             } else {
-                buffer = try makeFrame(drawing, content: content, reduced: reduceMotion, pool: pool, space: space)
+                buffer = try makeFrame(drawing, content: content, reduced: reduceMotion, trackFootage: trackFootage,
+                                       pool: pool, space: space)
                 lastDrawn = (drawing, buffer)
             }
             guard adapter.append(buffer, withPresentationTime: CMTime(value: Int64(frame), timescale: fps)) else {
@@ -373,7 +403,7 @@ enum ReviewReelEncoder {
         return output
     }
 
-    private static func makeFrame(_ frame: Int, content: ReviewReelContent, reduced: Bool,
+    private static func makeFrame(_ frame: Int, content: ReviewReelContent, reduced: Bool, trackFootage: ReviewTrackFootage?,
                                   pool: CVPixelBufferPool, space: CGColorSpace) throws -> CVPixelBuffer {
         try autoreleasepool {
             let width = ReviewReelFrames.width, height = ReviewReelFrames.height
@@ -388,7 +418,7 @@ enum ReviewReelEncoder {
             }
             context.translateBy(x: 0, y: CGFloat(height))
             context.scaleBy(x: CGFloat(width) / ReviewReelFrames.canvas.width, y: -CGFloat(height) / ReviewReelFrames.canvas.height)
-            ReviewReelFrames.draw(content, frame: frame, reduceMotion: reduced, into: context)
+            ReviewReelFrames.draw(content, frame: frame, reduceMotion: reduced, trackFootage: trackFootage, into: context)
             return buffer
         }
     }
