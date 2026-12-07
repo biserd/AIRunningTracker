@@ -745,9 +745,13 @@ struct ReviewReelView: View {
 
     @ViewBuilder private var actions: some View {
         if let movie, completedKey == renderKey {
-            ViewThatFits(in: .horizontal) {
-                if !typeSize.isAccessibilitySize { HStack(spacing: 8) { readyActions(movie) } }
-                VStack(spacing: 6) { readyActions(movie) }
+            if typeSize.isAccessibilitySize {
+                VStack(spacing: 6) { readyActions(movie, horizontal: false) }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { readyActions(movie, horizontal: true) }
+                    VStack(spacing: 6) { readyActions(movie, horizontal: false) }
+                }
             }
         } else if failed {
             Text("The reel couldn’t be generated. Your recap and poster are still available.")
@@ -759,7 +763,7 @@ struct ReviewReelView: View {
         }
     }
 
-    @ViewBuilder private func readyActions(_ movie: ReviewMovie) -> some View {
+    @ViewBuilder private func readyActions(_ movie: ReviewMovie, horizontal: Bool) -> some View {
         Button {
             guard !savingToPhotos else { return }
             savingToPhotos = true
@@ -770,7 +774,7 @@ struct ReviewReelView: View {
             }
         } label: {
             Label(savingToPhotos ? "Saving…" : "Save to Photos", systemImage: "arrow.down.to.line")
-                .fixedSize(horizontal: true, vertical: false)
+                .fixedSize(horizontal: horizontal, vertical: false)
                 .frame(maxWidth: .infinity, minHeight: RunDesign.minimumTarget)
         }
         .buttonStyle(.borderedProminent).tint(RunDesign.action).disabled(savingToPhotos)
@@ -778,7 +782,7 @@ struct ReviewReelView: View {
         .accessibilityIdentifier("review-reel-save-photos")
         ShareLink(item: movie, preview: SharePreview("Run Analytics · Year in Review")) {
             Label("Share reel", systemImage: "square.and.arrow.up")
-                .fixedSize(horizontal: true, vertical: false)
+                .fixedSize(horizontal: horizontal, vertical: false)
                 .frame(maxWidth: .infinity, minHeight: RunDesign.minimumTarget)
         }
         .buttonStyle(.bordered).tint(RunDesign.action).accessibilityIdentifier(shareIdentifier)
