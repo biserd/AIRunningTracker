@@ -14,7 +14,7 @@ final class ReviewPosterTests: XCTestCase {
         XCTAssertFalse(content.accessibilityText.contains("Earliest start"))
         XCTAssertTrue(content.standoutStats.isEmpty)
         XCTAssertTrue(content.rhythmStats.isEmpty)
-        XCTAssertEqual(content.timeOnFeet, "20 h 0 min")
+        XCTAssertNil(content.timeOnFeet)
 
         let personal = ReviewPosterContent(recap: content.recap, enteredClimb: 8_848.86)
         XCTAssertEqual(personal.climbLabel, "Self-reported climb")
@@ -30,6 +30,7 @@ final class ReviewPosterTests: XCTestCase {
         XCTAssertEqual(content.standoutStats[2].value, "59:56")
         XCTAssertTrue(content.standoutStats[0].value.hasSuffix(" mi"))
         XCTAssertTrue(content.standoutStats[4].value.hasSuffix(" ft"))
+        XCTAssertEqual(content.timeOnFeet, "20 h 0 min")
         XCTAssertEqual(content.rhythmStats.map(\.label), ["Average run", "Average pace", "Favorite day to run", "Earliest start"])
         XCTAssertTrue(content.accessibilityText.contains("RunAnalytics recordings only"))
         XCTAssertFalse(content.accessibilityText.contains("2026-01-05"))
@@ -90,6 +91,7 @@ final class ReviewPosterTests: XCTestCase {
 
     private var sampleHighlights: NativeYearInReview.Story.ShareableHighlights {
         .init(longestRunMeters: 48_601, fastest5kSeconds: 1411, fastest10kSeconds: 3596, biggestClimbMeters: 430,
-              highestPointMeters: 84, averageRunMeters: 12_875, paceSecondsPerKm: 371.6, favoriteWeekday: 6, earliestStartMinute: 420)
+              highestPointMeters: 84, averageRunMeters: 12_875, paceSecondsPerKm: 371.6, favoriteWeekday: 6,
+              earliestStartMinute: 420, movingSeconds: 72_000)
     }
 }

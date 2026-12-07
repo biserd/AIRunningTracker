@@ -104,8 +104,12 @@ struct ReviewPosterContent {
     }
 
     var timeOnFeet: String? {
-        guard recap.movingSeconds.isFinite, recap.movingSeconds > 0, recap.movingSeconds < Double(Int.max) else { return nil }
-        return ReviewDates.duration(recap.movingSeconds)
+        // Older responses can prove first-party coverage only if every run was
+        // counted in the first-party mileage series. Never fill gaps from mixed history.
+        let allRunsAreRecorded = recap.runCount > 0 && recap.story?.shareableMileage?.runCount == recap.runCount
+        guard let seconds = eligible?.movingSeconds ?? (allRunsAreRecorded ? recap.movingSeconds : nil),
+              seconds.isFinite, seconds > 0, seconds < Double(Int.max) else { return nil }
+        return ReviewDates.duration(seconds)
     }
 
     private func stat(_ label: String, _ value: Double?, _ format: (Double) -> String,
@@ -125,7 +129,7 @@ struct ReviewPosterContent {
     }
     var accessibilityText: String {
         var description = "\(headline) \(recap.period). \(recap.distance(recap.distanceMeters)) total. \(recap.runCount) runs. \(recap.activeDays) active days."
-        if let timeOnFeet { description += " Time on feet: \(timeOnFeet)." }
+        if let timeOnFeet { description += " Time on feet: \(timeOnFeet), RunAnalytics recordings only." }
         if let climb { description += " \(climbLabel): \(recap.climbDistance(climb))." }
         let highlights = standoutStats + rhythmStats
         if !highlights.isEmpty {
@@ -226,7 +230,7 @@ struct ReviewPNGShare: Transferable {
             let statsY = heroY + (hasDetails ? heroHeight : 270) + 22
             let tileHeight: CGFloat = stories ? 138 : 125
             var stats = [(content.recap.runCount.formatted(), "RUNS", ""), (content.recap.activeDays.formatted(), "ACTIVE DAYS", "")]
-            if let time = content.timeOnFeet { stats.append((time, "TIME ON FEET", "")) }
+            if let time = content.timeOnFeet { stats.append((time, "TIME ON FEET", "Run Analytics only")) }
             if let climb = content.climb {
                 let equivalent = content.recap.everest(climb).map { "≈ " + $0 } ?? ""
                 stats.append((content.recap.climbDistance(climb), content.climbLabel.uppercased(), equivalent))
@@ -367,10 +371,8 @@ struct ReviewPosterView: View {
             Text(content.mileage.isEmpty ? "The monthly chart needs RunAnalytics recordings in at least two months."
                  : "Monthly chart: runs recorded in RunAnalytics only.")
                 .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("review-poster-chart-scope")
-            if !content.standoutStats.isEmpty || !content.rhythmStats.isEmpty {
-                Text("Standouts and running rhythm use runs recorded in Run Analytics only.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
+            Text("Detailed highlights use Run Analytics recordings. Imported-run details stay in your private recap.")
+                .font(.footnote).foregroundStyle(.secondary)
             if (recap.story?.milestones?.ownClimb?.meters ?? 0) <= 0 {
                 DisclosureGroup("Add your own climb total") {
                     TextField("Climb gain (\(recap.miles ? "ft" : "m"))", text: $climbText)

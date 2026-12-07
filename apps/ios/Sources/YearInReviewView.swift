@@ -41,6 +41,7 @@ struct NativeYearInReview: Decodable {
             let biggestClimbMeters, highestPointMeters, averageRunMeters, paceSecondsPerKm: Double?
             let favoriteWeekday: Int?
             let earliestStartMinute: Double?
+            let movingSeconds: Double?
         }
         let weekdays: [Weekday]
         let activeWeeks: Int
@@ -563,7 +564,7 @@ struct YearInReviewView: View {
                 shareableHighlights: imported ? nil : .init(longestRunMeters: 48_601,
                     fastest5kSeconds: 1411, fastest10kSeconds: 3596, biggestClimbMeters: 430,
                     highestPointMeters: 84, averageRunMeters: 12_875, paceSecondsPerKm: 371.6,
-                    favoriteWeekday: 6, earliestStartMinute: 420))
+                    favoriteWeekday: 6, earliestStartMinute: 420, movingSeconds: 216_000))
             recap = NativeYearInReview(year: requested, asOfDate: "\(requested)-12-31", inProgress: false, unitPreference: "miles",
                 runCount: populated ? 124 : 0, activeDays: 99, distanceMeters: 804_672, movingSeconds: 216_000,
                 longestRunMeters: 48_601, biggestMonth: 6, months: months, story: story)
