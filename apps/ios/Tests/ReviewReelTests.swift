@@ -4,6 +4,12 @@ import XCTest
 @testable import AITracker
 
 final class ReviewReelTests: XCTestCase {
+    func testSaveRejectsAnUnreadableMovieBeforeRequestingPhotoPermission() async {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).mp4")
+        let result = await ReviewReelPhotos.save(ReviewMovie(url: url))
+        XCTAssertEqual(result, .failed)
+    }
+
     func testFilmUsesSystemSansSerifInsteadOfPrivateFontNameFallback() {
         let font = ReviewReelFrames.systemFont(size: 71, emphasized: true)
         let family = CTFontCopyFamilyName(font) as String

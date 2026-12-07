@@ -3,6 +3,7 @@ import AVKit
 import CoreGraphics
 import CoreText
 import CoreTransferable
+import Photos
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -302,6 +303,47 @@ struct ReviewMovie: Transferable {
     }
 }
 
+enum ReviewReelPhotos {
+    enum Result: String, Identifiable {
+        case saved, permissionDenied, failed
+        var id: Self { self }
+        var title: String {
+            switch self {
+            case .saved: "Reel saved"
+            case .permissionDenied: "Photos access is off"
+            case .failed: "Couldn’t save the reel"
+            }
+        }
+        var message: String {
+            switch self {
+            case .saved: "Open Instagram, create a Reel, and select the video from Photos."
+            case .permissionDenied: "Allow Run Analytics to add to Photos in Settings, or use Share reel to save it to Files."
+            case .failed: "Try saving again, or use Share reel to save a copy to Files."
+            }
+        }
+    }
+
+    static func save(_ movie: ReviewMovie) async -> Result {
+        guard movie.url.isFileURL, movie.url.pathExtension.lowercased() == "mp4",
+              FileManager.default.isReadableFile(atPath: movie.url.path) else { return .failed }
+        var status = PHPhotoLibrary.authorizationStatus(for: .addOnly)
+        if status == .notDetermined { status = await PHPhotoLibrary.requestAuthorization(for: .addOnly) }
+        guard status == .authorized || status == .limited else { return .permissionDenied }
+        let file = movie.url
+        do {
+            try await PHPhotoLibrary.shared().performChanges {
+                let request = PHAssetCreationRequest.forAsset()
+                let options = PHAssetResourceCreationOptions()
+                // Copy the same validated MP4. Keep the preview and share file intact.
+                options.shouldMoveFile = false
+                options.originalFilename = "Run Analytics Year in Review.mp4"
+                request.addResource(with: .video, fileURL: file, options: options)
+            }
+            return .saved
+        } catch { return .failed }
+    }
+}
+
 #if DEBUG && targetEnvironment(simulator)
 /// Only the offline UI-test fixture can preserve the files passed to ShareLink
 /// for the independent macOS media inspection. Never records UI overlays.
@@ -503,6 +545,8 @@ struct ReviewReelView: View {
     @State private var autoplayedKey: String?
     @State private var silentMovie: (motionReduced: Bool, url: URL)?
     @State private var privateFinaleVisible = false
+    @State private var savingToPhotos = false
+    @State private var photoResult: ReviewReelPhotos.Result?
     #if DEBUG
     @State private var playbackAdvanced = false
     private var observingPlaybackForTests: Bool {
@@ -615,6 +659,13 @@ struct ReviewReelView: View {
             }
         }
         .onDisappear { player?.pause() }
+        .alert(photoResult?.title ?? "", isPresented: Binding(
+            get: { photoResult != nil }, set: { if !$0 { photoResult = nil } }
+        )) {
+            Button("OK", role: .cancel) { photoResult = nil }
+        } message: {
+            Text(photoResult?.message ?? "")
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { player?.pause() }
             else { startPreviewIfNew() }
@@ -694,9 +745,10 @@ struct ReviewReelView: View {
 
     @ViewBuilder private var actions: some View {
         if let movie, completedKey == renderKey {
-            ShareLink(item: movie, preview: SharePreview("Run Analytics · Year in Review")) {
-                Label("Share reel", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, minHeight: RunDesign.minimumTarget)
-            }.buttonStyle(.borderedProminent).tint(RunDesign.action).accessibilityIdentifier(shareIdentifier)
+            ViewThatFits(in: .horizontal) {
+                if !typeSize.isAccessibilitySize { HStack(spacing: 8) { readyActions(movie) } }
+                VStack(spacing: 6) { readyActions(movie) }
+            }
         } else if failed {
             Text("The reel couldn’t be generated. Your recap and poster are still available.")
                 .font(.footnote).foregroundStyle(.secondary)
@@ -705,6 +757,31 @@ struct ReviewReelView: View {
             ProgressView("Making your reel…", value: progress)
                 .accessibilityIdentifier("review-reel-progress")
         }
+    }
+
+    @ViewBuilder private func readyActions(_ movie: ReviewMovie) -> some View {
+        Button {
+            guard !savingToPhotos else { return }
+            savingToPhotos = true
+            player?.pause()
+            Task {
+                photoResult = await ReviewReelPhotos.save(movie)
+                savingToPhotos = false
+            }
+        } label: {
+            Label(savingToPhotos ? "Saving…" : "Save to Photos", systemImage: "arrow.down.to.line")
+                .fixedSize(horizontal: true, vertical: false)
+                .frame(maxWidth: .infinity, minHeight: RunDesign.minimumTarget)
+        }
+        .buttonStyle(.borderedProminent).tint(RunDesign.action).disabled(savingToPhotos)
+        .accessibilityHint("Save the video to post it from inside Instagram.")
+        .accessibilityIdentifier("review-reel-save-photos")
+        ShareLink(item: movie, preview: SharePreview("Run Analytics · Year in Review")) {
+            Label("Share reel", systemImage: "square.and.arrow.up")
+                .fixedSize(horizontal: true, vertical: false)
+                .frame(maxWidth: .infinity, minHeight: RunDesign.minimumTarget)
+        }
+        .buttonStyle(.bordered).tint(RunDesign.action).accessibilityIdentifier(shareIdentifier)
     }
 }
 

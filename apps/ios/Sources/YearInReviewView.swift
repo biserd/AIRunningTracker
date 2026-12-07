@@ -36,6 +36,12 @@ struct NativeYearInReview: Decodable {
             let runCount: Int
             let months: [MonthDistance]
         }
+        struct ShareableHighlights: Decodable {
+            let longestRunMeters, fastest5kSeconds, fastest10kSeconds: Double?
+            let biggestClimbMeters, highestPointMeters, averageRunMeters, paceSecondsPerKm: Double?
+            let favoriteWeekday: Int?
+            let earliestStartMinute: Double?
+        }
         let weekdays: [Weekday]
         let activeWeeks: Int
         let longestWeekStreak: Int
@@ -51,6 +57,7 @@ struct NativeYearInReview: Decodable {
         let shareableMileage: ShareableMileage?
         var activity: ReviewActivitySummary? = nil
         var shareableWeeks: ReviewShareableWeeks? = nil
+        var shareableHighlights: ShareableHighlights? = nil
     }
     let year: Int
     let asOfDate: String
@@ -545,14 +552,21 @@ struct YearInReviewView: View {
                 ], longestDaily: .init(length: 2, startDate: "\(requested)-01-01", endDate: "\(requested)-01-02"),
                     longestWeekly: .init(length: longestWeeks, startDate: "\(requested)-01-01", endDate: "\(requested)-03-\(privateStreak ? "29" : "17")"),
                     completedWeeks: 52, activeCompletedWeeks: 38,
-                    standouts: .init(longestRun: .init(value: 21_097.5, date: "\(requested)-08-05"),
+                    standouts: .init(longestRun: .init(value: 48_601, date: "\(requested)-08-05"),
                         fastest5k: .init(value: 1411, date: "\(requested)-04-12"),
-                        fastest10k: nil, biggestClimb: nil, highestPoint: nil, mostCalories: nil, earliestLocalStart: nil)),
+                        fastest10k: .init(value: 3596, date: "\(requested)-01-28"),
+                        biggestClimb: .init(value: 430, date: "\(requested)-08-05"),
+                        highestPoint: .init(value: 84, date: "\(requested)-11-01"), mostCalories: nil,
+                        earliestLocalStart: .init(value: 420, date: "\(requested)-01-02"))),
                 shareableWeeks: imported ? nil : .init(longest: .init(length: privateStreak ? 1 : longestWeeks,
-                    startDate: "\(requested)-01-01", endDate: privateStreak ? "\(requested)-01-04" : "\(requested)-03-17")))
+                    startDate: "\(requested)-01-01", endDate: privateStreak ? "\(requested)-01-04" : "\(requested)-03-17")),
+                shareableHighlights: imported ? nil : .init(longestRunMeters: 48_601,
+                    fastest5kSeconds: 1411, fastest10kSeconds: 3596, biggestClimbMeters: 430,
+                    highestPointMeters: 84, averageRunMeters: 12_875, paceSecondsPerKm: 371.6,
+                    favoriteWeekday: 6, earliestStartMinute: 420))
             recap = NativeYearInReview(year: requested, asOfDate: "\(requested)-12-31", inProgress: false, unitPreference: "miles",
                 runCount: populated ? 124 : 0, activeDays: 99, distanceMeters: 804_672, movingSeconds: 216_000,
-                longestRunMeters: 21_097.5, biggestMonth: 6, months: months, story: story)
+                longestRunMeters: 48_601, biggestMonth: 6, months: months, story: story)
             return
         }
         #endif

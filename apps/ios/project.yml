@@ -44,6 +44,7 @@ targets:
         INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: Connect a heart-rate sensor you select to record heart rate during your runs.
         INFOPLIST_KEY_NSHealthShareUsageDescription: Access workout information when you choose Apple Health integration.
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: Save your recorded runs and optional routes and sensor heart rate to Apple Health when you choose Export.
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: Save your Year in Review reel when you choose Save to Photos. Run Analytics does not read your photo library.
         TARGETED_DEVICE_FAMILY: '1,2'
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: AITracker.entitlements

@@ -56,6 +56,9 @@ final class YearInReviewUITests: XCTestCase {
         let share = app.descendants(matching: .any)["review-reel-share"].firstMatch
         XCTAssertTrue(share.waitForExistence(timeout: 95))
         XCTAssertTrue(share.isHittable && share.isEnabled)
+        let save = app.buttons["review-reel-save-photos"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertTrue(save.isHittable && save.isEnabled)
         let advancing = app.staticTexts["review-reel-playback-advanced"]
         XCTAssertTrue(advancing.waitForExistence(timeout: 8), "The exported reel must advance without a play tap")
         XCTAssertFalse(app.buttons["See Premium options"].exists)
@@ -81,6 +84,15 @@ final class YearInReviewUITests: XCTestCase {
         let scoredShare = app.descendants(matching: .any)["review-reel-share-with-sound"].firstMatch
         XCTAssertTrue(scoredShare.waitForExistence(timeout: 25), "The same reel must be available with optional sound")
         XCTAssertEqual(sound.value as? String, "1")
+        save.tap()
+        let saved = app.alerts["Reel saved"]
+        if !saved.waitForExistence(timeout: 4) {
+            let photoPermission = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"].firstMatch
+            if photoPermission.waitForExistence(timeout: 6) { photoPermission.tap() }
+        }
+        XCTAssertTrue(saved.waitForExistence(timeout: 12), "The generated MP4 should be added to the simulator photo library")
+        if saved.exists { saved.buttons["OK"].tap() }
+        XCTAssertTrue(scoredShare.exists, "Saving a copy must not take away the original share file")
         #endif
         app.buttons["review-reel-done"].tap()
         XCTAssertTrue(reel.waitForExistence(timeout: 5))
@@ -158,6 +170,9 @@ final class YearInReviewUITests: XCTestCase {
             XCTAssertTrue(image.waitForExistence(timeout: 6))
             XCTAssertEqual(image.value as? String, "Feed")
             XCTAssertTrue(image.label.contains("Distance by month"))
+            XCTAssertTrue(image.label.contains("Time on feet"))
+            XCTAssertTrue(image.label.contains("Fastest recorded 5K: 23:31"))
+            XCTAssertTrue(image.label.contains("Favorite day to run"))
             capture("Feed poster with monthly chart")
             if tablet {
                 app.buttons["Stories"].firstMatch.tap()
@@ -172,6 +187,8 @@ final class YearInReviewUITests: XCTestCase {
             let rendered = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Stories"), object: image)
             XCTAssertEqual(XCTWaiter.wait(for: [rendered], timeout: 12), .completed)
             XCTAssertTrue(image.label.contains("Distance by month"))
+            XCTAssertTrue(image.label.contains("Highest point reached"))
+            XCTAssertTrue(image.label.contains("Earliest start"))
             if !tablet { app.swipeUp(velocity: .slow) }
             capture("Stories poster with monthly chart")
         }
