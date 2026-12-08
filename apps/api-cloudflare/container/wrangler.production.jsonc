@@ -65,7 +65,8 @@
   // Figma Year in Review and public recap landing (source f01d97b; no migrations).
   // RunAnalytics-styled recap, enlarged share panel, and orange-and-cream PNG (source 4c3b5ea).
   // Private recorded 5K efforts from already-synced Strava runs (source 089c145).
-  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:9b4912dc75292dc44788cb3df5913e93e5c384af0015ff65c2923ac849c8f600",
+  // First-party poster highlights in the private recap API (source 49d614a; no migrations).
+  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:9a3549b5a490cbad63aecea82b8d2f0df544fae25fb7a4b02f23dbf6cd25f64a",
     "instance_type":"standard-1","max_instances":2 }],
   "durable_objects": { "bindings": [{ "name":"WEB","class_name":"RunAnalyticsProduction" }] },
   "migrations": [{ "tag":"v1","new_sqlite_classes":["RunAnalyticsProduction"] }],
