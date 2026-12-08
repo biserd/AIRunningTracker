@@ -60,3 +60,27 @@ test("past years compare complete years; the previous January remains the defaul
   assert.equal(data.story?.elevationGainMeters, 0);
   assert.equal(data.story?.elevationRunCount, 1);
 });
+
+test("poster highlights only use first-party recordings and contain no run dates or health details", () => {
+  type Row = Parameters<typeof summarizeYear>[0][number];
+  const may = (day: number, distance: number, seconds: number, source: Row["source"], sources: Row["sources"]): Row =>
+    ({ ...run(`2026-05-${String(day).padStart(2, "0")}T11:00:00Z`, distance, seconds), source, sources });
+  const five: Row = { ...may(4, 5000, 1411, "phone", ["phone"]), totalElevationGain: 16,
+    reviewLocalStart: { date: "2026-05-04", minutes: 420 } };
+  const ten: Row = { ...may(11, 10000, 3596, "phone", ["phone"]), totalElevationGain: 430,
+    reviewHighestPoint: 84, reviewLocalStart: { date: "2026-05-11", minutes: 500 } };
+  const thirdParty = [may(5, 5000, 900, "strava", ["strava"]),
+    { ...may(6, 48400, 7000, "phone", ["phone", "strava"]), reviewHighestPoint: 2200 },
+    { ...may(7, 10000, 1000, "garmin", ["garmin"]), totalElevationGain: 5000 },
+    { ...may(8, 16000, 3100, "phone", undefined), reviewHighestPoint: 2000 }];
+  const now = new Date("2026-05-30T00:00:00Z");
+  const data = summarizeYear([five, ten, ...thirdParty, may(31, 40000, 5000, "phone", ["phone"])], 2026, "miles", now);
+  assert.equal(data.story?.activity?.standouts.fastest5k?.value, 900);
+  assert.deepEqual(data.story?.shareableHighlights, {
+    longestRunMeters: 10000, fastest5kSeconds: 1411, fastest10kSeconds: 3596,
+    biggestClimbMeters: 430, highestPointMeters: 84, averageRunMeters: 7500,
+    paceSecondsPerKm: (1411 + 3596) * 1000 / 15000, favoriteWeekday: 1, earliestStartMinute: 420,
+    movingSeconds: 5007,
+  });
+  assert.equal(summarizeYear(thirdParty, 2026, "km", now).story?.shareableHighlights, undefined);
+});

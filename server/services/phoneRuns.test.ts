@@ -59,6 +59,12 @@ test('standalone account stores runs without providers or payment; retries are i
     assert.deepEqual(review.story?.milestones,{
       steps:{total:5300,recordedRuns:1,estimatedRuns:0}, energy:{kilocalories:360,runCount:1}, ownClimb:{meters:200,runCount:1},
     });
+    assert.deepEqual(review.story?.shareableHighlights, {
+      longestRunMeters: run.distance, fastest5kSeconds: null, fastest10kSeconds: null,
+      biggestClimbMeters: 200, highestPointMeters: null, averageRunMeters: run.distance,
+      paceSecondsPerKm: run.movingTime * 1000 / run.distance, favoriteWeekday: 7,
+      earliestStartMinute: null, movingSeconds: run.movingTime,
+    });
     assert.doesNotMatch(JSON.stringify(review),/Steady hills|Morning phone run/);
     assert.equal((await request('/api/native/runs','POST',{...detailed,effort:6})).status,409);
     assert.equal((await request('/api/runs/phone/'+run.id,'GET',undefined,2)).status,404);

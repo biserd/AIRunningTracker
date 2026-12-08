@@ -59,6 +59,13 @@ export interface YearReviewStory {
   };
   /** Export-safe subset; only first-party recordings from this reporting period. */
   shareableMileage?: { runCount: number; months: { month: number; distanceMeters: number }[] };
+  /** Export-safe values from Run Analytics recordings only; no dates, locations, or health metrics. */
+  shareableHighlights?: {
+    longestRunMeters: number | null; fastest5kSeconds: number | null; fastest10kSeconds: number | null;
+    biggestClimbMeters: number | null; highestPointMeters: number | null; averageRunMeters: number | null;
+    paceSecondsPerKm: number | null; favoriteWeekday: number | null; earliestStartMinute: number | null;
+    movingSeconds: number | null;
+  };
   activity?: ReviewActivity;
   /** Export-safe weekly pattern. Only runs recorded solely in Run Analytics qualify. */
   shareableWeeks?: { activeWeekStarts: string[]; longest: ReviewStreak };
@@ -68,6 +75,8 @@ export interface YearReviewStory {
 
 type ReviewRun = Pick<FeedRun, "startDate" | "distance" | "movingTime"> &
   Partial<Pick<FeedRun, "elapsedTime" | "reviewRecorded5k" | "totalElevationGain" | "reviewEffort" | "reviewHighestPoint" | "reviewLocalStart" | "source" | "sources">>;
+const isOwnReviewRecording = (row: ReviewRun) =>
+  row.source === "phone" && row.sources?.length === 1 && row.sources[0] === "phone";
 const dayMs = 86_400_000, weekMs = 7 * dayMs;
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 export function reviewWeekStart(ms: number) {
@@ -96,6 +105,27 @@ export function summarizeYear(
   now: Date,
 ): YearInReview {
   const recap = summarizeReviewPeriod(rows, year, units, now);
+  const eligible = rows.filter(isOwnReviewRecording);
+  if (recap.story && eligible.length) {
+    const own = summarizeReviewPeriod(eligible, year, units, now);
+    const ownStory = own.story;
+    const stats = ownStory?.activity?.standouts;
+    if (own.runCount && ownStory && stats) {
+      const busiest = ownStory.weekdays.reduce((best, day) => day.runCount > best.runCount ? day : best);
+      recap.story.shareableHighlights = {
+        longestRunMeters: stats.longestRun?.value ?? null,
+        fastest5kSeconds: stats.fastest5k?.value ?? null,
+        fastest10kSeconds: stats.fastest10k?.value ?? null,
+        biggestClimbMeters: stats.biggestClimb?.value ?? null,
+        highestPointMeters: stats.highestPoint?.value ?? null,
+        averageRunMeters: ownStory.averageRunMeters,
+        paceSecondsPerKm: ownStory.paceSecondsPerKm,
+        favoriteWeekday: busiest.runCount > 0 ? busiest.weekday : null,
+        earliestStartMinute: stats.earliestLocalStart?.value ?? null,
+        movingSeconds: own.movingSeconds > 0 ? own.movingSeconds : null,
+      };
+    }
+  }
   const end = new Date(Math.min(now.getTime(), Date.UTC(year + 1, 0, 1) - 1));
   // Compare at the same UTC month/day/time. Feb 29 maps to Feb 28 in non-leap years.
   const previousYear = year - 1;
@@ -151,7 +181,7 @@ function summarizeReviewPeriod(rows: readonly ReviewRun[], year: number, units: 
     distanceMeters += distance;
     movingSeconds += seconds;
     longestRunMeters = Math.max(longestRunMeters, distance);
-    const ownRecording = row.source === "phone" && row.sources?.length === 1 && row.sources[0] === "phone";
+    const ownRecording = isOwnReviewRecording(row);
     if (ownRecording) ownWeeks.add(weekStart);
     if (ownRecording && distance > 0) {
       shareableDistance[date.getUTCMonth()] += distance;
