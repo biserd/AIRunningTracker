@@ -14,6 +14,7 @@ import PremiumPreviewTeaser from "@/components/dashboard/PremiumPreviewTeaser";
 import { DAY_ONE_COACH_SOURCE, DAY_ONE_COACH_TOOL } from "@shared/dayOneCoach";
 import TodayRunDecision from "@/components/dashboard/TodayRunDecision";
 import ThisWeekPlan from "@/components/dashboard/ThisWeekPlan";
+import MemberDashboard, { MemberCoachNote } from "@/components/dashboard/MemberDashboard";
 import { SyncProgress } from "@/components/SyncProgress";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -28,6 +29,8 @@ import { FloatingAICoach } from "@/components/FloatingAICoach";
 import RecentConversations from "@/components/RecentConversations";
 import { CheckCircle2 } from "lucide-react";
 import EmailCaptureModal from "@/components/EmailCaptureModal";
+import { VerifiedEmailForm } from "@/components/VerifiedEmailForm";
+import { useStarterVisibility } from "@/hooks/useStarterVisibility";
 import { Link } from "wouter";
 import { useFeatureAccess, useSubscription } from "@/hooks/useSubscription";
 import { buildUpgradeUrl } from "@shared/upgradeIntent";
@@ -45,10 +48,21 @@ function getLocalIsoDateKey(date: Date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
+function VerifyAfterInsight({ userId }: { userId: number }) {
+  const visible = useStarterVisibility(userId, "email_prompt_visible");
+  return <section className="mx-auto max-w-lg rounded-xl border bg-white p-5" data-testid="verify-after-insight">
+    <div ref={visible} className="mb-4">
+      <h2 className="text-xl font-bold">Verify your email to continue</h2>
+      <p className="mt-1 text-sm text-gray-600">Return here for your free dashboard and run analysis. No card needed.</p>
+    </div>
+    <VerifiedEmailForm />
+  </section>;
+}
+
 export default function Dashboard() {
   const { user, isLoading: authLoading } = useAuth();
   const { canAccessAICoachChat, canAccessAdvancedInsights } = useFeatureAccess();
-  const { isFree, isLoading: subscriptionLoading } = useSubscription();
+  const { isFree, isPremium, status, trialEndsAt, isLoading: subscriptionLoading, error: subscriptionError } = useSubscription();
   const stravaConnect = useStravaConnect();
   const [chartTimeRange, setChartTimeRange] = useState<string>("30days");
   const [isChatOpen, setIsChatOpen] = useState(false);
@@ -114,27 +128,14 @@ export default function Dashboard() {
     }
   }, [user?.id, toast]);
 
-  // Show one-time "welcome" toast for users arriving fresh from signup.
-  // New users land here on the free plan with a 20-run cap and a
-  // card-on-file upgrade nudge.
+  // Sync status is shown in context. Avoid covering the first insight with a welcome toast.
   useEffect(() => {
-    if (!user?.id) return;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('welcome') !== '1') return;
-    const seenKey = `welcome_shown_${user.id}`;
-    if (localStorage.getItem(seenKey)) return;
-    setTimeout(() => {
-      toast({
-        title: "Welcome to RunAnalytics!",
-        description: "Your activities are syncing from Strava: they'll appear on your dashboard in a few seconds.",
-        duration: 8000,
-      });
-      localStorage.setItem(seenKey, 'true');
-      const url = new URL(window.location.href);
-      url.searchParams.delete('welcome');
-      window.history.replaceState({}, '', url.pathname + url.search);
-    }, 800);
-  }, [user?.id, toast]);
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("welcome") === "1") {
+      url.searchParams.delete("welcome");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    }
+  }, []);
 
   // NOTE: All hooks must be declared before any conditional return. Early
   // returns for authLoading / !user live just above the render section below:
@@ -209,7 +210,7 @@ export default function Dashboard() {
 
   // Chart data query with time range
   const runningFeed=useQuery<ReturnType<typeof runningOverview>&{recent:FeedRun[];garminConnected:boolean;stravaConnected:boolean;unitPreference:string}>({
-    queryKey: ['/api/runs/overview', chartTimeRange],
+    queryKey: ['/api/runs/overview', chartTimeRange, user?.id],
     queryFn: () => apiRequest(`/api/runs/overview?range=${chartTimeRange}`, "GET"),
     refetchInterval:30_000,
     staleTime:0,
@@ -407,7 +408,9 @@ export default function Dashboard() {
 
 
 
-  const dashboardReady = !!dashboardData && !runningFeed.isPending && !isLoading && !subscriptionLoading && !error;
+  // A slow chart feed must not hold up the first Strava insight or verification.
+  const waitingForFeed = runningFeed.isPending && !(isFree && dashboardData?.user?.stravaConnected);
+  const dashboardReady = !!dashboardData && !waitingForFeed && !isLoading && !subscriptionLoading && !error;
   useEffect(() => {
     if (!dashboardReady || !user?.id) return;
     const record = () => {
@@ -434,7 +437,7 @@ export default function Dashboard() {
     return null;
   }
 
-  if (isLoading || !dashboardData || runningFeed.isPending) {
+  if (isLoading || subscriptionLoading || (waitingForFeed && !error)) {
     return (
       <div className="min-h-screen bg-light-grey">
         <AppHeader />
@@ -460,13 +463,13 @@ export default function Dashboard() {
     );
   }
 
-  if (error) {
+  if (error || subscriptionError || !dashboardData?.user) {
     console.error('Dashboard error:', error);
     return (
       <div className="min-h-screen bg-light-grey flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-charcoal mb-4">Error loading dashboard</h1>
-          <p className="text-gray-600 mb-4">Error: {error?.message || 'Unknown error'}</p>
+          <p className="text-gray-600 mb-4">We couldn’t load your runs. Please try again.</p>
           <Button onClick={() => window.location.reload()}>Refresh</Button>
         </div>
       </div>
@@ -474,97 +477,27 @@ export default function Dashboard() {
   }
 
   const showEmailCaptureModal =
-    !!dashboardData?.user?.stravaConnected && !dashboardData?.user?.email;
-
-  // Show syncing screen when Strava is connected but the first sync hasn't finished yet
-  const showSyncingScreen =
-    !fromDayOne &&
-    !showEmailCaptureModal &&
-    !!dashboardData?.user?.stravaConnected &&
-    !dashboardData?.user?.lastSyncAt &&
-    (dashboardData?.activities?.length ?? 0) === 0 && !runningFeed.data?.recent.length && !runningFeed.data?.garminConnected;
-
-  if (showSyncingScreen && !isFree) {
-    return (
-      <div className="min-h-screen bg-light-grey">
-        <AppHeader />
-        <div className="flex flex-col items-center justify-center min-h-[70vh] px-6 text-center">
-          <div className="w-16 h-16 rounded-full bg-orange-100 flex items-center justify-center mb-6">
-            <div className="animate-spin rounded-full h-8 w-8 border-[3px] border-orange-200 border-t-orange-500" />
-          </div>
-          <h2 className="text-2xl font-bold text-charcoal mb-2">Importing your runs…</h2>
-          <p className="text-gray-500 max-w-sm mb-6">
-            We're pulling your activities from Strava. This usually takes under 30 seconds.
-          </p>
-          <div className="flex gap-1.5">
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="w-2 h-2 rounded-full bg-orange-400 animate-bounce"
-                style={{ animationDelay: `${i * 0.15}s` }}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-light-grey">
-      <AppHeader />
-
-      <EmailCaptureModal open={showEmailCaptureModal} />
-
-      <main className="max-w-7xl mx-auto px-4 py-6 sm:px-6 sm:py-8">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-charcoal sm:text-3xl">{isFree&&dashboardData?.user?.stravaConnected ? "Your latest run, clearly explained" : "Your running today"}</h1>
-          <p className="mt-1 text-sm text-gray-500">{!dashboardData?.user?.stravaConnected?'Your run summaries, totals and recent progress.':isFree ? "A personal comparison, one next step, and your recent progress." : "One next step, your latest evidence, and this week’s progress."}</p>
-        </div>
-
-        <a href="/year-in-review" className="mb-5 flex min-h-11 items-center justify-between gap-3 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm font-semibold text-orange-950">
-          <span>Year in Review <span className="ml-2 font-normal">Your distance, milestones and biggest month</span></span>
-          <span aria-hidden>→</span>
-        </a>
-        {isFree && showSyncingScreen && <p className="mb-4 rounded-lg border bg-white p-3 text-sm text-gray-600" role="status">We’re importing your first Strava runs. You can explore the free tools while we sync.</p>}
-        {isFree && !subscriptionLoading && !fromDayOne && <StarterActions
-          runs={runningFeed.data?.recent ?? []}
-          units={runningFeed.data?.unitPreference}
-          onOpenCoach={() => { setFromStarter(true); setSelectedConversationId(undefined); setIsChatOpen(true); }}
-        />}
-
-        {!runningFeed.data?.garminConnected&&!dashboardData?.user?.stravaConnected&&!runningFeed.data?.recent.length && (
-          <div className="mb-6">
-            <p className="rounded-xl border bg-white p-5 text-sm text-gray-600">Connect Garmin or Strava below to bring your runs into RunAnalytics. Strava is optional.</p>
-          </div>
-        )}
-
-        {/* Show the runner's own first insight as soon as Strava data lands. */}
-        {fromDayOne ? (
-          <section className="mb-6 rounded-xl border border-teal-200 bg-white p-4" data-testid="day-one-dashboard">
-            <h2 className="font-semibold text-charcoal">Make your next three runs count</h2>
-            <p className="mt-1 text-sm text-gray-700">Ask your running coach for a starting point, or estimate a race time using a recent effort.</p>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <Button type="button" variant="outline" onClick={() => { setSelectedConversationId(undefined); setIsChatOpen(true); }}>Open your running coach</Button>
-              <a href={DAY_ONE_COACH_TOOL} className="text-sm font-semibold text-teal-800 underline">Try the race predictor</a>
-            </div>
-          </section>
-        ) : <>
-          {dashboardData?.user?.stravaConnected&&<PremiumPreviewTeaser />}
-          {!dashboardData?.user?.stravaConnected&&<GarminOnboarding/>}
-        </>}
-
-        {dashboardData?.user?.stravaConnected&&<div className="mb-6">
-          <TodayRunDecision
-            recoveryData={recoveryData}
-            isStravaConnected={!!dashboardData?.user?.stravaConnected}
-            recentRuns={dashboardData?.activities?.length || 0}
-            latestRunAt={dashboardData?.activities?.[0]?.startDate}
-            availability={dashboardData?.user?.coachDailyAvailabilityDate === getLocalIsoDateKey() ? dashboardData?.user?.coachDailyAvailability : null}
-            onAvailabilityChange={canAccessAICoachChat ? updateTodayAvailability : undefined}
-          />
-        </div>}
-
+    !!dashboardData?.user?.stravaConnected && !dashboardData?.user?.email && !user.email;
+  const freeDashboard = isFree && !subscriptionLoading && !fromDayOne;
+  const freeStrava = freeDashboard && dashboardData.user.stravaConnected;
+  const member = isPremium && !fromDayOne;
+  const openMemberCoach = () => {
+    setFromStarter(false);
+    setSelectedConversationId(undefined);
+    setIsChatOpen(true);
+  };
+  const today = dashboardData.user?.stravaConnected && (
+    <TodayRunDecision
+      recoveryData={recoveryData}
+      isStravaConnected={!!dashboardData?.user?.stravaConnected}
+      recentRuns={dashboardData?.activities?.length || 0}
+      latestRunAt={dashboardData?.activities?.[0]?.startDate}
+      availability={dashboardData?.user?.coachDailyAvailabilityDate === getLocalIsoDateKey() ? dashboardData?.user?.coachDailyAvailability : null}
+      onAvailabilityChange={canAccessAICoachChat ? updateTodayAvailability : undefined}
+      availabilityOnly={member && status !== "trialing"}
+    />
+  );
+  const connections = (
         <section aria-label="Your running connections" className="mb-6 grid gap-4 md:grid-cols-2">
           <div className="rounded-xl border border-gray-200 bg-white p-4">
           <h3 className="mb-3 font-semibold text-charcoal">Strava</h3>
@@ -581,7 +514,7 @@ export default function Dashboard() {
               <div>
                 <p className="font-medium text-charcoal">Strava connected</p>
                 <p>Your free preview uses your initial activity window.</p>
-                <Link href={buildUpgradeUrl({ source: "dashboard_sync_limit", capability: "unlimited_sync", benefitKey: "unlimited_sync", returnTo: "/dashboard" })} className="underline underline-offset-2">Keep syncing new Strava runs</Link>
+                <Link href="/settings" className="underline underline-offset-2">Manage connection</Link>
                 {dashboardData?.user?.lastSyncAt && (
                   <p className="mt-0.5 text-xs text-gray-500">Last update: {new Date(dashboardData.user.lastSyncAt).toLocaleString()}</p>
                 )}
@@ -608,6 +541,95 @@ export default function Dashboard() {
           </div>
           <GarminDashboardConnection/>
         </section>
+  );
+
+  // Members can use the coach while waiting for the first Strava import.
+  const showSyncingScreen =
+    !fromDayOne &&
+    !showEmailCaptureModal &&
+    !!dashboardData?.user?.stravaConnected &&
+    !dashboardData?.user?.lastSyncAt &&
+    (dashboardData?.activities?.length ?? 0) === 0 && !runningFeed.data?.recent.length && !runningFeed.data?.garminConnected;
+
+
+  return (
+    <div className="min-h-screen bg-light-grey">
+      <AppHeader />
+
+      <EmailCaptureModal open={showEmailCaptureModal && !subscriptionLoading && !freeStrava} />
+
+      <main className={`max-w-7xl mx-auto px-4 sm:px-6 sm:py-8 ${member ? "py-3" : "py-6"}`}>
+        {member ? <MemberDashboard
+          userId={user.id} trial={status === "trialing"} trialEndsAt={trialEndsAt}
+          runs={runningFeed.data?.recent ?? []} weekly={runningFeed.data?.stats}
+          units={runningFeed.data?.unitPreference ?? dashboardData.user.unitPreference}
+          strava={!!dashboardData.user.stravaConnected} today={getLocalIsoDateKey()}
+          availability={dashboardData.user.coachDailyAvailabilityDate === getLocalIsoDateKey() ? dashboardData.user.coachDailyAvailability : undefined}
+          recovery={recoveryData} ask={openMemberCoach} syncing={showSyncingScreen} feedFailed={runningFeed.isError}
+        /> : <>
+        <div className={freeStrava ? "sr-only" : "mb-6"}>
+          <h1 className="text-2xl font-bold text-charcoal sm:text-3xl">{freeStrava ? "Your running insights" : "Your running today"}</h1>
+          {!freeDashboard && <p className="mt-1 text-sm text-gray-500">{!dashboardData.user.stravaConnected ? "Your run summaries, totals and recent progress." : "One next step, your latest evidence, and this week’s progress."}</p>}
+        </div>
+        {!freeDashboard && (
+        <a href="/year-in-review" className="mb-5 flex min-h-11 items-center justify-between gap-3 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm font-semibold text-orange-950">
+          <span>Year in Review <span className="ml-2 font-normal">Your distance, milestones and biggest month</span></span>
+          <span aria-hidden>→</span>
+        </a>
+        )}
+        {isFree && showSyncingScreen && <p className="mb-4 rounded-lg border bg-white p-3 text-sm text-gray-600" role="status">We’re importing your first Strava runs. You can explore the free tools while we sync.</p>}
+
+        {!runningFeed.data?.garminConnected&&!dashboardData?.user?.stravaConnected&&!runningFeed.data?.recent.length && (
+          <div className="mb-6">
+            <p className="rounded-xl border bg-white p-5 text-sm text-gray-600">Connect Garmin or Strava below to bring your runs into RunAnalytics. Strava is optional.</p>
+          </div>
+        )}
+
+        {/* Show the runner's own first insight as soon as Strava data lands. */}
+        {fromDayOne ? (
+          <section className="mb-6 rounded-xl border border-teal-200 bg-white p-4" data-testid="day-one-dashboard">
+            <h2 className="font-semibold text-charcoal">Make your next three runs count</h2>
+            <p className="mt-1 text-sm text-gray-700">Ask your running coach for a starting point, or estimate a race time using a recent effort.</p>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <Button type="button" variant="outline" onClick={() => { setSelectedConversationId(undefined); setIsChatOpen(true); }}>Open your running coach</Button>
+              <a href={DAY_ONE_COACH_TOOL} className="text-sm font-semibold text-teal-800 underline">Try the race predictor</a>
+            </div>
+          </section>
+        ) : <>
+          {dashboardData?.user?.stravaConnected && <PremiumPreviewTeaser userId={user.id}
+            verification={freeStrava && showEmailCaptureModal ? <VerifyAfterInsight userId={user.id} /> : null} />}
+          {!dashboardData?.user?.stravaConnected&&<GarminOnboarding/>}
+        </>}
+
+        </>}
+        {member && <div className="mb-5 grid items-start gap-4 lg:grid-cols-[1.6fr_1fr]">
+          {runningFeed.data?.recent.length ? <RecentFeedRuns runs={runningFeed.data.recent} units={runningFeed.data.unitPreference}/> : connections}
+          <div className="space-y-4">
+            {dashboardData.user.stravaConnected && <MemberCoachNote run={runningFeed.data?.recent[0]} userId={user.id} ask={openMemberCoach}/>}
+            {status === "trialing" ? <ThisWeekPlan userId={user.id} /> : today}
+            {!dashboardData.user.coachOnboardingCompleted && <Link className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-teal-800 underline" href="/coach/onboarding">Personalize your coach (optional)</Link>}
+          </div>
+        </div>}
+        {member && !dashboardData.user.stravaConnected && <GarminOnboarding/>}
+        {!(freeStrava && showEmailCaptureModal) && <>
+        {freeDashboard && <StarterActions
+          hasStrava={!!dashboardData?.user?.stravaConnected}
+          runs={runningFeed.data?.recent ?? []}
+          units={runningFeed.data?.unitPreference}
+          onOpenCoach={() => { setFromStarter(true); setSelectedConversationId(undefined); setIsChatOpen(true); }}
+        />}
+        {freeStrava || (member && status === "trialing" && today) ? (
+          <details className="mb-4">
+            <summary className="w-fit cursor-pointer py-3 text-sm font-semibold text-teal-800">Today’s run decision</summary>
+            {today}
+          </details>
+        ) : !member && today && <div className="mb-6">{today}</div>}
+        {!member && !freeStrava && connections}
+        {member && !!runningFeed.data?.recent.length && <details className="mb-5 rounded-xl border bg-white px-4">
+          <summary className="cursor-pointer py-3 text-sm font-semibold text-teal-800">Sync &amp; manage running connections</summary>
+          {connections}
+          <RunFeedNotice/>
+        </details>}
 
         {/* Sync Progress Indicator */}
         {syncProgress && (
@@ -623,12 +645,18 @@ export default function Dashboard() {
         )}
 
         <div className="mb-6">
-          <RunFeedNotice/>
-          {runningFeed.data?<QuickStats stats={runningFeed.data.stats}/>:<p role="alert">Your combined running feed could not load. <Button variant="link" onClick={()=>runningFeed.refetch()}>Try again</Button></p>}
-          {runningFeed.data&&<RecentFeedRuns runs={runningFeed.data.recent} units={runningFeed.data.unitPreference}/>}
+          {!member && (!freeStrava || runningFeed.data?.garminConnected) && <RunFeedNotice/>}
+          {runningFeed.isPending ? <p role="status">Loading your running totals…</p>
+            : runningFeed.data ? <QuickStats stats={runningFeed.data.stats}/>
+            : <p role="alert">Your combined running feed could not load. <Button variant="link" onClick={()=>runningFeed.refetch()}>Try again</Button></p>}
+          {!member && runningFeed.data&&<RecentFeedRuns runs={runningFeed.data.recent} units={runningFeed.data.unitPreference}/>}
         </div>
 
-        {dashboardData?.user?.stravaConnected && <ThisWeekPlan hideEmpty={isFree} />}
+        {freeStrava && <details className="mb-6 rounded-xl border bg-white px-4">
+          <summary className="cursor-pointer py-3 text-sm font-semibold text-gray-700">Strava connected · Manage running connections</summary>
+          {connections}
+        </details>}
+        {!member && dashboardData?.user?.stravaConnected && <ThisWeekPlan hideEmpty={isFree} />}
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
           <PerformanceChart
@@ -658,9 +686,11 @@ export default function Dashboard() {
             />
           )}
         </section>
+        </>}
       </main>
 
-      {user && (
+      {user && !(freeStrava && showEmailCaptureModal) && (
+        <div className={member && !isChatOpen ? "hidden sm:contents" : "contents"}>
         <FloatingAICoach
           userId={user.id}
           isOpen={isChatOpen}
@@ -679,6 +709,7 @@ export default function Dashboard() {
             }
           }}
         />
+        </div>
       )}
     </div>
   );

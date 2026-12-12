@@ -45,7 +45,8 @@ import { createMarketingToken, verifyMarketingToken, isRecentCampaignClick, lega
 import { sendWeeklySummaries, weeklySummaryWorker } from "./services/weeklySummaryWorker";
 import { accountDormancyWorker, reactivateDormantAccount } from "./services/accountDormancy";
 import { stravaWebhookService } from "./services/stravaWebhook";
-import { canViewRunAnalysis, isFreeAnalysisRun } from "./services/runAnalysisAccess";
+import { canViewRunAnalysis, isFreeAnalysisRun, savedPreviewRunId } from "./services/runAnalysisAccess";
+import { nextRunSummary } from "./services/nextRunSummary";
 import { proactiveCoachWorker, ensureProactiveCoachSchema, isValidTimezone } from "./services/proactiveCoach";
 import { notificationDeliveryWorker } from "./services/notificationProcessor";
 import { insertUserSchema, loginSchema, registerSchema, insertFeedbackSchema, insertGoalSchema, emailWaitlist, users, funnelEvents, stravaWebhookLogs, type Activity, type RunningShoe } from "@shared/schema";
@@ -1842,9 +1843,20 @@ ${allPages.map(page => `  <url>
       else if (user.syncStatus === "running") status = "preparing";
       else if (creationReason === "no_eligible_run") status = "waiting_for_run";
       else status = "not_eligible";
-      res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+      let nextRun = null;
+      const pinnedId = savedPreviewRunId(preview);
+      if (pinnedId && user.stravaConnected && !hasPremiumAccess(user) && (user.subscriptionPlan ?? "free") === "free") {
+        try {
+          const { applicationSqlDatabase } = await import("./d1/runtimeDatabase");
+          nextRun = await nextRunSummary(applicationSqlDatabase, user.id, pinnedId, preview.unitPreference ?? user.unitPreference);
+        } catch {
+          // Follow-up totals are optional. Never break the original free report.
+          console.warn("[PremiumPreview] New run comparison unavailable");
+        }
+      }
+      res.set('Cache-Control', 'private, no-store, no-cache, must-revalidate');
       res.json({
-        preview,
+        preview, nextRun,
         createdAt: (user as any).premiumPreviewCreatedAt ?? null,
         status,
         reason: creationReason ?? null,
@@ -3233,6 +3245,8 @@ ${allPages.map(page => `  <url>
           subscriptionStatus: user.subscriptionStatus || 'free',
           activityHistoryLimitDays: null,
           coachOnboardingCompleted: user.coachOnboardingCompleted || false,
+          coachDailyAvailability: user.coachDailyAvailability,
+          coachDailyAvailabilityDate: user.coachDailyAvailabilityDate,
           coachGoal: user.coachGoal,
           coachRaceDate: user.coachRaceDate,
           coachTargetTime: user.coachTargetTime,

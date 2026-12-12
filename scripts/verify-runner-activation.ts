@@ -1,0 +1,214 @@
+// Synthetic runner fixtures on loopback. Optional production/stage0/stage1 sources fetch only public assets.
+import { usePublishedDashboard } from "./dashboard-browser-assets";
+import assert from "node:assert/strict";
+import express from "express";
+import { resolve } from "node:path";
+import puppeteer from "puppeteer";
+import { setTimeout as delay } from "node:timers/promises";
+
+const dir = resolve(process.argv[2] || "dist/public");
+const app = express();
+usePublishedDashboard(app,process.argv[2]);
+app.use(express.static(dir));
+app.use((_req, res) => res.sendFile(resolve(dir, "index.html")));
+const server = app.listen(0, "127.0.0.1");
+await new Promise<void>(done => server.once("listening", done));
+const origin = "http://127.0.0.1:" + (server.address() as { port: number }).port;
+let verified = true, followUp = false, eligible = true, paid = false, unavailable = false;
+let previewState = "ready";
+let recapReady = true;
+const actions: string[] = [], errors: string[] = [], checkouts: any[] = [];
+const run = { id: 101, type: "Run", source: "strava", sources: ["strava"], name: "Morning Run",
+  startDate: "2026-12-07T12:30:00Z", movingTime: 2910, distance: 8047, averageHeartrate: 149, detailUrl: "/activity/101" };
+const preview = { kind: "premium_preview", unitPreference: "miles",
+  sourceData: { activityId: run.id, name: run.name, startDate: run.startDate,
+    distanceMeters: run.distance, movingTimeSec: run.movingTime, averageHeartrate: run.averageHeartrate },
+  comparison: { sampleSize: 3, paceDeltaSecondsPerUnit: -15, baselinePaceSecondsPerUnit: 597, heartRateDelta: 6 },
+  findings: ["Your pace was 15 seconds per mile faster than usual.", "Your average heart rate was 6 bpm higher."],
+  nextAction: "Keep your next run conversational." };
+function fixture(path: string): any {
+  const user = { id: 7, firstName: "Test", stravaConnected: true, stravaAthleteId: 9001,
+    subscriptionPlan: paid ? "premium" : "free", subscriptionStatus: paid ? "active" : "free",
+    email: verified ? "runner@example.test" : null, unitPreference: "miles", createdAt: run.startDate,
+    lastSyncAt: run.startDate, onboardingCompletedAt: run.startDate };
+  switch (path) {
+    case "/api/auth/user": case "/api/user": case "/api/stripe/subscription": return user;
+    case "/api/dashboard/7": return { user, activities: [run], stats: {}, insights: {} };
+    case "/api/runs/overview": return { recent: [{ ...run, id: "strava:101" }], chartData: [], stravaConnected: true,
+      unitPreference: "miles", garminConnected: false, stats: { monthlyTotalDistance: "5.0", monthlyTotalMinutes: 48,
+        monthlyTotalActivities: 1, monthlyAvgPace: "9:42", weeklyTotalDistance: 5, unitPreference: "miles" } };
+    case "/api/premium-preview": return { status: previewState, preview: previewState === "ready" ? preview : null, nextRun: followUp ? {
+      id: 102, startDate: "2026-12-10T13:45:00Z", distance: "5.2 mi", duration: "48:32",
+      pace: "9:20/mi", change: "22 sec/mi faster" } : null };
+    case "/api/onboarding/starter-week": return { week: null };
+    case "/api/activities/101": case "/api/activities/102": {
+      const locked = path.endsWith("102") && !paid;
+      return { locked, freeRunAnalysis: !locked && !paid, activity: { ...run, id: Number(path.split("/").pop()),
+        formattedDistance: "5.0", formattedPace: "9:42", formattedDuration: "48:30", distanceUnit: "mi", paceUnit: "/mi",
+        streamsData: {}, lapsData: [] } };
+    }
+    case "/api/activities/101/coach-recap": return !recapReady ? { recap: null } : { recap: { recapBullets: preview.findings, coachingCue: preview.nextAction,
+      nextStep: "easy", nextStepRationale: "Give yourself an easy day.", confidenceFlags: [] } };
+    case "/api/stripe/trial-offer": return unavailable ? undefined : { unitAmount: 799, currency: "usd",
+      trialEligible: eligible, trialDays: eligible ? 7 : 0, billingPeriod: "monthly", estimatedFirstChargeAt: "2026-12-19T12:00:00Z" };
+  }
+}
+
+const browser = await puppeteer.launch({ headless: true, timeout: 30000 }).catch(err => { server.close(); throw err; });
+try {
+  const page = await browser.newPage();
+  page.on("pageerror", err => errors.push(String(err)));
+  page.setDefaultTimeout(45000);
+  await page.setBypassServiceWorker(true);
+  await page.evaluateOnNewDocument(() => localStorage.setItem("auth_token", "local-fixture"));
+  await page.setRequestInterception(true);
+  page.on("request", req => {
+    const url = new URL(req.url());
+    if (url.origin !== origin) return void req.abort();
+    const path = url.pathname;
+    if (!path.startsWith("/api/")) return void req.continue();
+    if (path === "/api/onboarding/event") actions.push(JSON.parse(req.postData()!).action);
+    if (path.includes("checkout") && req.method() === "POST") {
+      checkouts.push(JSON.parse(req.postData()!));
+      return void req.respond({status: 400, contentType: "application/json", body: '{"message":"Local test only"}'});
+    }
+    const response = req.method() === "GET" ? fixture(path) : { success: true };
+    void req.respond({ status: response ? 200 : 404, contentType: "application/json", body: JSON.stringify(response ?? {}) });
+  });
+  const sel = (id: string) => '[data-testid="' + id + '"]';
+  const show = (id: string) => page.waitForSelector(sel(id), { visible: true });
+  const absent = async (id: string) => assert.equal(await page.$(sel(id)), null, id);
+  const scroll = (id: string) => page.$eval(sel(id), node => node.scrollIntoView({block: "center"}));
+  const capture = async (name: string) => {
+    if (process.argv[3]) await page.screenshot({ path: resolve(process.argv[3], name + ".png") as `${string}.png` });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), name + " overflow");
+  };
+  const event = async (action: string) => {
+    for (let i = 0; i < 30 && !actions.includes(action); i++) await delay(100);
+    assert.ok(actions.includes(action), action + " not recorded: " + actions.join(", "));
+  };
+  const open = async (url = "/dashboard") => { await page.goto(origin + url); };
+  try {
+    await page.setViewport({width: 1366, height: 900});
+    await open();
+    await show("free-analysis-link");
+    await absent("trial-offer-details");
+    await event("insight_visible");
+    await absent("pwa-install-prompt");
+    await capture("runner-dashboard-desktop");
+    assert.match(await page.$eval(sel("free-analysis-link"), a => (a as HTMLAnchorElement).href), /activity\/101\?from=dashboard_starter&view=analysis/);
+    await page.click(sel("free-analysis-link"));
+    await show("free-analysis-result");
+    await show("coach-recap-full");
+    await page.waitForFunction(()=>document.body.innerText.includes("No recorded splits available"));
+    await absent("splits-table");
+    await absent("coaching-offer");
+    await absent("pwa-install-prompt");
+    await scroll("free-analysis-result");
+    await event("analysis_requested");
+    await event("analysis_visible");
+    await scroll("continue-coaching");
+    await event("analysis_completed");
+    await page.click(sel("continue-coaching") + " button");
+    await show("coaching-offer");
+    assert.match(await page.$eval(sel("coaching-offer"), el => el.textContent!), /Start my 7-day trial/);
+    await scroll("coaching-offer");
+    await event("coaching_requested");
+    await event("coaching_offer_visible");
+    await page.click(sel("continue-coaching") + " button");
+    await absent("coaching-offer");
+    assert.equal(checkouts.length, 0);
+
+    await page.setViewport({ width: 390, height: 844, isMobile: true });
+    verified = false;
+    previewState = "preparing";
+    await open();
+    await show("premium-preview-preparing");
+    await absent("verify-after-insight");
+    await absent("coaching-offer");
+    previewState = "ready";
+    await show("verify-after-insight");
+    await show("premium-preview-first-insight");
+    await absent("free-analysis-link");
+    assert.equal(await page.$('[role="dialog"]'), null);
+    await capture("runner-dashboard-email");
+    await scroll("verify-after-insight");
+    await event("email_prompt_visible");
+    await page.type('input[type="email"]', "runner@example.test");
+    await page.click(sel("verify-after-insight") + ' button[type="submit"]');
+    await page.waitForFunction(() => document.body.innerText.includes("Check your inbox"));
+    verified = true;
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await show("free-analysis-link");
+    await absent("verify-after-insight");
+    assert.equal(page.url(), origin + "/dashboard");
+    await page.evaluate(() => window.scrollTo(0,0));
+    await capture("runner-dashboard-mobile");
+    await page.click(sel("free-analysis-link"));
+    await show("free-analysis-result");
+    await show("coach-recap-full");
+    await capture("runner-dashboard-report");
+    await absent("coaching-offer");
+    recapReady = false;
+    await open("/activity/101?from=dashboard_starter&view=analysis");
+    await show("free-analysis-result");
+    await absent("coach-recap-full");
+    assert.match(await page.$eval(sel("free-analysis-result"), el => el.textContent!), /Keep your next run conversational/);
+    await absent("coaching-offer");
+    recapReady = true;
+    previewState = "waiting_for_run";
+    await open();
+    await show("premium-preview-waiting-for-run");
+    await absent("free-analysis-link");
+    assert.equal(await page.$$eval('main a[href*="/tools/race-predictor"]', links => links.length), 1);
+    previewState = "ready";
+    followUp = true;
+    await open();
+    await show("new-run-comparison");
+    await absent("coaching-offer");
+    await event("next_run_visible");
+    await capture("runner-dashboard-follow-up");
+    eligible = false;
+    await page.click(sel("continue-coaching") + " button");
+    await show("coaching-offer");
+    assert.match(await page.$eval(sel("coaching-offer"), el => el.textContent!), /Continue to monthly checkout/);
+    await page.click(sel("coaching-offer") + " button");
+    await event("coaching_checkout_clicked");
+    assert.equal(checkouts.length, 1);
+    assert.equal(checkouts[0].activityId, 102);
+    assert.equal(checkouts[0].returnTo, "/activity/102?view=analysis");
+    assert.equal(checkouts[0].billingPeriod, "monthly");
+    unavailable = true;
+    await open();
+    await show("new-run-comparison");
+    await page.click(sel("continue-coaching") + " button");
+    await page.waitForFunction(() => document.body.innerText.includes("Pricing is unavailable"));
+    await absent("coaching-offer");
+    await open("/activity/102?from=dashboard_starter&view=analysis");
+    await page.waitForFunction(() => document.body.innerText.includes("Deep Dive"));
+    await absent("free-analysis-result");
+    await absent("free-run-analysis-badge");
+    await absent("coaching-offer");
+    unavailable = false;
+    await page.click(sel("toggle-deep-dive"));
+    await show("button-upgrade-locked-activity");
+    assert.match(await page.$eval(sel("coaching-offer"), el => el.textContent!), /Continue to monthly checkout/);
+    assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /mi mi|\/mi \/mi|Start.*trial/);
+    await page.click(sel("activity-premium-upsell") + " button.underline");
+    await absent("coaching-offer");
+    assert.equal(checkouts.length, 1);
+    paid = true;
+    await open();
+    await page.waitForSelector("main h1");
+    await absent("new-run-comparison");
+    await absent("free-analysis-link");
+    assert.deepEqual(errors, []);
+    console.log("PASS: desktop, mobile, waiting, verification, deep dive, coaching, second run, eligibility, unavailable pricing, locked and paid", actions);
+  } catch (error) {
+    console.error(page.url(), errors, actions, await page.evaluate(() => ({
+      text: document.body.innerText.slice(0, 900), elements: [...document.querySelectorAll("[data-testid]")].slice(0,25).map(x => x.getAttribute("data-testid")),
+      cta: document.querySelector("a[href*='view=analysis']")?.outerHTML.slice(0, 600),
+    })));
+    throw error;
+  }
+} finally { await browser.close(); server.closeAllConnections(); server.close(); }

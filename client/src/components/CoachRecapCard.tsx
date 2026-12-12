@@ -14,6 +14,7 @@ import type { CoachRecap } from "@shared/schema";
 interface CoachRecapCardProps {
   recap: CoachRecap;
   compact?: boolean;
+  analysisRef?: React.Ref<HTMLDivElement>;
 }
 
 const nextStepColors: Record<string, { bg: string; text: string; icon: string }> = {
@@ -30,7 +31,7 @@ const toneEmoji: Record<string, string> = {
   data_nerd: "📊",
 };
 
-export function CoachRecapCard({ recap, compact = false }: CoachRecapCardProps) {
+export function CoachRecapCard({ recap, compact = false, analysisRef }: CoachRecapCardProps) {
   const nextStep = nextStepColors[recap.nextStep] || nextStepColors.easy;
   const bullets = recap.recapBullets || [];
   const hasConfidenceIssues = recap.confidenceFlags && recap.confidenceFlags.length > 0;
@@ -85,7 +86,7 @@ export function CoachRecapCard({ recap, compact = false }: CoachRecapCardProps) 
       </CardHeader>
       
       <CardContent className="space-y-4 pt-4">
-        <div className="space-y-2">
+        <div className="space-y-2" ref={analysisRef}>
           <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-2">
             <Activity className="h-4 w-4" />
             Run Analysis

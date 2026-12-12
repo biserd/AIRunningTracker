@@ -4,6 +4,7 @@ import { Download, X } from "lucide-react";
 import { isStandalonePWA } from "@/lib/push";
 import { useLocation } from "wouter";
 import { yearInReviewLandingPath, yearInReviewPagePath } from "@shared/yearInReview";
+import { STARTER_SOURCE } from "@shared/starterJourney";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -57,6 +58,9 @@ export default function PWAInstallPrompt() {
   };
 
   if (!visible || !deferred || location === yearInReviewPagePath || location === yearInReviewLandingPath) return null;
+  // Preserve the deferred install event for later, without covering onboarding.
+  if (location === "/dashboard" || (location.startsWith("/activity/") &&
+      new URLSearchParams(window.location.search).get("from") === STARTER_SOURCE)) return null;
 
   return (
     <div

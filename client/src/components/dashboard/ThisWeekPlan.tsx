@@ -12,7 +12,7 @@ interface PlanSummary {
   goalType: string;
 }
 
-interface PlanDay {
+export interface PlanDay {
   id: number;
   date: string;
   title: string;
@@ -26,20 +26,29 @@ interface CurrentWeek {
   days: PlanDay[];
 }
 
-export default function ThisWeekPlan({ hideEmpty = false }: { hideEmpty?: boolean } = {}) {
-  const { data: plans = [] } = useQuery<PlanSummary[]>({
-    queryKey: ["/api/training/plans"],
-    queryFn: getQueryFn({ on401: "returnNull" }),
+export function useTrainingWeek(userId?: number) {
+  const plansQuery = useQuery<PlanSummary[]>({
+    queryKey: ["/api/training/plans", userId],
+    queryFn: getQueryFn({ on401: "returnNull" }), staleTime: 30_000, refetchOnWindowFocus: true,
   });
-  const planList = Array.isArray(plans) ? plans : [];
-  const activePlan = planList.find((plan) => plan.status === "active") ?? planList.find((plan) => plan.status === "draft");
+  const planList = Array.isArray(plansQuery.data) ? plansQuery.data : [];
+  const activePlan = planList.find(p => p.status === "active") ?? planList.find(p => p.status === "draft");
+  const weekQuery = useQuery<CurrentWeek | null>({
+    queryKey: [`/api/training/plans/${activePlan?.id}/current-week`, userId],
+    queryFn: getQueryFn({ on401: "returnNull" }),
+    enabled: Boolean(activePlan), staleTime: 30_000, refetchOnWindowFocus: true,
+  });
+  return {
+    activePlan, currentWeek: weekQuery.data,
+    pending: plansQuery.isLoading || weekQuery.isLoading,
+    failed: plansQuery.isError || weekQuery.isError,
+  };
+}
 
-  const { data: currentWeek } = useQuery<CurrentWeek | null>({
-    queryKey: activePlan ? [`/api/training/plans/${activePlan.id}/current-week`] : ["/api/training/plans/no-current-week"],
-    queryFn: getQueryFn({ on401: "returnNull" }),
-    enabled: Boolean(activePlan),
-    retry: false,
-  });
+export default function ThisWeekPlan({ hideEmpty = false, userId }: { hideEmpty?: boolean; userId?: number } = {}) {
+  const { activePlan, currentWeek, pending, failed } = useTrainingWeek(userId);
+  if (pending) return hideEmpty ? null : <p role="status">Loading your training week…</p>;
+  if (failed) return hideEmpty ? null : <Link className="text-teal-800 underline" href="/training-plans">Check your training plan</Link>;
 
   if (!activePlan) {
     if (hideEmpty) return null;
@@ -76,7 +85,7 @@ export default function ThisWeekPlan({ hideEmpty = false }: { hideEmpty?: boolea
   const workouts = currentWeek.days.filter((day) => day.workoutType !== "rest");
   const completed = workouts.filter((day) => day.status === "completed").length;
   const nextWorkout = workouts
-    .filter((day) => day.status === "pending")
+    .filter((day) => day.status === "pending" && day.date.slice(0, 10) >= new Date().toLocaleDateString("sv-SE"))
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())[0];
   const progress = workouts.length ? (completed / workouts.length) * 100 : 0;
 
@@ -100,7 +109,7 @@ export default function ThisWeekPlan({ hideEmpty = false }: { hideEmpty?: boolea
           ) : (
             <>
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
-              <p className="font-medium text-green-700">This week’s planned runs are complete.</p>
+              <p className="font-medium text-green-700">{completed === workouts.length && workouts.length ? "This week’s planned runs are complete." : "No more scheduled workouts this week."}</p>
             </>
           )}
         </div>

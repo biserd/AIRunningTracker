@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canGenerateRunCoachRecap, canViewRunAnalysis, isFreeAnalysisRun, savedPreviewRunId } from "./runAnalysisAccess";
+import { canGenerateRunCoachRecap, canNotifyRunCoachRecap, canViewRunAnalysis, isFreeAnalysisRun, savedPreviewRunId } from "./runAnalysisAccess";
 
 const run = { id: 41, userId: 8, stravaId: "970", type: "Run" };
 const runner = { id: 8, stravaConnected: true, subscriptionPlan: "free", subscriptionStatus: "active",
@@ -34,7 +34,15 @@ test("paid and trial owners can still analyze other runs; an expired plan doesn'
     assert.equal(canViewRunAnalysis(paid, another), true);
     assert.equal(isFreeAnalysisRun(paid, run), false);
     assert.equal(canViewRunAnalysis(paid, { ...run, userId: 9 }), false);
-    assert.equal(canGenerateRunCoachRecap(paid, another), false);
+    assert.equal(canGenerateRunCoachRecap(paid, another), true);
+    assert.equal(canNotifyRunCoachRecap({ ...paid, coachNotifyRecap: true }, another), false);
+    assert.equal(canNotifyRunCoachRecap({ ...paid, coachOnboardingCompleted: true, coachNotifyRecap: true }, another), true);
+    assert.equal(canNotifyRunCoachRecap({ ...paid, coachOnboardingCompleted: true, coachNotifyRecap: false }, another), false);
+    assert.equal(canGenerateRunCoachRecap({ ...paid, coachEnabled: false }, another), false);
+    assert.equal(canGenerateRunCoachRecap({ ...paid, stravaConnected: false }, another), false);
+    assert.equal(canGenerateRunCoachRecap({ ...paid, subscriptionStatus: "canceled" }, another), false);
+    for (const bad of [{ ...another, stravaId: null }, { ...another, type: "Ride" }, { ...another, userId: 9 }])
+      assert.equal(canGenerateRunCoachRecap(paid, bad), false);
     assert.equal(canGenerateRunCoachRecap({ ...paid, coachOnboardingCompleted: true }, another), true);
   }
   assert.equal(canViewRunAnalysis({ ...runner, subscriptionPlan: "premium", subscriptionStatus: "canceled" }, another), false);

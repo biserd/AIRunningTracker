@@ -31,8 +31,15 @@ export function canViewRunAnalysis(runner: Runner, run: Run): boolean {
 }
 
 export function canGenerateRunCoachRecap(runner: Runner, run: Run): boolean {
-  return runner.id === run.userId && runner.coachEnabled !== false && (
-    isFreeAnalysisRun(runner, run) ||
-    (Boolean(runner.coachOnboardingCompleted) && canAccessCapability(runner, "ai_coach"))
-  );
+  // Personalizing the coach is optional for in-app analysis. This is not
+  // permission to send notifications or to process other providers' data.
+  return runner.id === run.userId && runner.coachEnabled !== false &&
+    runner.stravaConnected === true && !!run.stravaId &&
+    /^(run|trail\s?run|virtual\s?run)$/i.test(run.type?.trim() || "") &&
+    (isFreeAnalysisRun(runner, run) || canAccessCapability(runner, "ai_coach"));
+}
+
+export function canNotifyRunCoachRecap(runner: Runner & { coachNotifyRecap?: boolean | null }, run: Run) {
+  return runner.coachOnboardingCompleted === true && runner.coachNotifyRecap === true &&
+    canAccessCapability(runner, "ai_coach") && canGenerateRunCoachRecap(runner, run);
 }

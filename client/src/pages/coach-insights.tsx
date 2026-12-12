@@ -599,29 +599,19 @@ function AIAgentCoachTab({ user, canAccessAICoachChat }: { user: User; canAccess
     );
   }
 
-  if (!hasOnboarded) {
-    return (
-      <div className="text-center py-16">
-        <div className="w-20 h-20 mx-auto bg-gradient-to-r from-amber-400 to-orange-500 rounded-full flex items-center justify-center mb-6">
-          <Bot className="text-white" size={36} />
-        </div>
-        <h2 className="text-2xl font-bold text-charcoal mb-3">Set Up Your AI Coach</h2>
-        <p className="text-gray-600 max-w-md mx-auto mb-6">
-          Complete the onboarding wizard to personalize your AI coaching experience. Set your goals, training preferences, and coaching style.
-        </p>
-        <Button asChild className="bg-strava-orange text-white hover:bg-orange-600" data-testid="btn-start-onboarding">
-          <Link href="/coach/onboarding">
-            <Sparkles className="mr-2 h-4 w-4" />
-            Start Onboarding
-          </Link>
-        </Button>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-8">
-      {/* Coach Preferences Summary */}
+      {!hasOnboarded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white p-5">
+          <div>
+            <h2 className="font-semibold text-charcoal">Make coaching more personal</h2>
+            <p className="mt-1 text-sm text-gray-600">Add a goal or preferred training days anytime. Setup is optional.</p>
+          </div>
+          <Button asChild variant="outline" className="min-h-11" data-testid="btn-start-onboarding">
+            <Link href="/coach/onboarding">Personalize my coach</Link>
+          </Button>
+        </div>
+      ) : (
       <Card className="border-2 border-amber-200">
         <CardHeader className="pb-4">
           <div className="flex items-center justify-between">
@@ -673,6 +663,7 @@ function AIAgentCoachTab({ user, canAccessAICoachChat }: { user: User; canAccess
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Recent Coaching Recaps */}
       <Card>

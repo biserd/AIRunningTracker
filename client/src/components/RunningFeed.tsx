@@ -28,7 +28,7 @@ export function RecentFeedRuns({runs, units}: {runs: FeedRun[]; units: string}) 
   const {distanceUnit, paceUnit} = runUnitLabels(units);
   return (
     <Card data-testid="combined-recent-runs">
-      <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
+      <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0 p-3 sm:p-6">
         <CardTitle className="flex min-w-0 items-center gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-orange-100 text-orange-800">
             <Activity className="h-5 w-5" aria-hidden="true" />
@@ -39,7 +39,7 @@ export function RecentFeedRuns({runs, units}: {runs: FeedRun[]; units: string}) 
           View all <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </CardHeader>
-      <CardContent>
+      <CardContent className="px-3 pb-3 sm:px-6 sm:pb-6">
         {runs.length === 0 ? (
           <p className="text-sm leading-6 text-gray-600">Your runs will appear here after they sync. <Link href="/settings#garmin" className="text-teal-800 underline">Manage connections</Link></p>
         ) : (

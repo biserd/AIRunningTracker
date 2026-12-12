@@ -2,7 +2,7 @@ import OpenAI from "openai";
 import { storage } from "../storage";
 import type { Activity, User, CoachRecap } from "@shared/schema";
 import { getRecoveryState, type RecoveryState } from "./recoveryService";
-import { canGenerateRunCoachRecap, isFreeAnalysisRun } from "./runAnalysisAccess";
+import { canGenerateRunCoachRecap, canNotifyRunCoachRecap, isFreeAnalysisRun } from "./runAnalysisAccess";
 import { TEXT_MODEL } from "../../shared/aiModels";
 import { lunaCompletionOptions } from "./lunaCompletion";
 
@@ -101,7 +101,8 @@ export async function generateCoachRecap(
     completedAt: new Date(),
   });
 
-  if (!complimentary && user.coachNotifyRecap && user.email) {
+  const notify = canNotifyRunCoachRecap(user, activity);
+  if (notify && user.email) {
     const notifyDedupeKey = `notification:recap:${userId}:${activityId}`;
     await storage.createNotification({
       userId,
@@ -120,7 +121,7 @@ export async function generateCoachRecap(
   }
 
   // Also queue a push notification (delivered to any device the user has subscribed)
-  if (!complimentary && user.coachNotifyRecap) {
+  if (notify) {
     const pushDedupeKey = `notification:push:recap:${userId}:${activityId}`;
     const existing = await storage.getNotificationByDedupeKey(pushDedupeKey);
     if (!existing) {

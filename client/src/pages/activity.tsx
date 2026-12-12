@@ -4,7 +4,7 @@ import { useRoute } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ArrowLeft, Activity, Clock, MapPin, Heart, TrendingUp, Zap, Flame, Thermometer, BarChart3, Timer, Trophy, Mountain, Pause, Flag, Users, BookOpen, BarChart2, ChevronDown, ChevronUp, Loader2, Lock, Sparkles, X, MessageCircle } from "lucide-react";
+import { ArrowLeft, Activity, Clock, MapPin, Heart, TrendingUp, Zap, Flame, Thermometer, Timer, Trophy, Mountain, Pause, Flag, Users, BookOpen, BarChart2, ChevronDown, ChevronUp, Loader2, Sparkles, X } from "lucide-react";
 import { Link } from "wouter";
 import AppHeader from "@/components/AppHeader";
 import RouteMap, { KeyMoment } from "@/components/RouteMap";
@@ -26,12 +26,11 @@ import { ViewOnStravaLink, StravaPoweredBy } from "@/components/StravaConnect";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useSubscription } from "@/hooks/useSubscription";
 import type { CoachRecap } from "@shared/schema";
-import { normalizeZoneDurations, zonesFromFractions } from "@shared/zoneCalculations";
-import { buildUpgradeUrl } from "@shared/upgradeIntent";
-import { DirectCheckoutButton } from "@/components/DirectCheckoutButton";
-import { TrialOfferDetails, useTrialOffer } from "@/components/TrialOfferDetails";
+import { normalizeZoneDurations } from "@shared/zoneCalculations";
 import { STARTER_SOURCE } from "@shared/starterJourney";
 import { trackStarterAction } from "@/lib/starterJourney";
+import { useStarterVisibility } from "@/hooks/useStarterVisibility";
+import { CoachingOffer, ContinueCoaching } from "@/components/dashboard/ContinueCoaching";
 import { trackFunnelEvent } from "@/lib/analytics";
 import { normalizeCadenceToSpm } from "@shared/cadenceNormalization";
 import { formatRunDistance, formatRunPace, runUnitLabels } from "@shared/runFormatting";
@@ -160,67 +159,18 @@ interface PremiumPreviewData {
   };
 }
 
-function PremiumAnalysisUpsell({ activityId }: { activityId: number }) {
-  const { data: trialOffer } = useTrialOffer();
-  const pricingUrl = buildUpgradeUrl({
-    source: "activity_deep_dive",
-    capability: "activity_deep_dive",
-    activityId,
-    benefitKey: "activity_history",
-    returnTo: `/activity/${activityId}`,
-  });
-
-  const premiumFeatures = [
-    { icon: TrendingUp, label: "Performance drift, pacing, and baseline" },
-    { icon: Timer, label: "Interactive run timeline" },
-    { icon: BarChart3, label: "Detailed splits and effort distribution" },
-    { icon: Heart, label: "Heart rate, cadence, and power charts" },
-    { icon: Users, label: "Comparison with PRs and similar runs" },
-    { icon: MessageCircle, label: "Coach insights and a next-run recommendation" },
-  ];
-
+function PremiumAnalysisUpsell({ activityId, userId, locked, onBack }: {
+  activityId: number; userId?: number; locked?: boolean; onBack: () => void;
+}) {
   return (
-    <Card
-      className="border-2 border-yellow-200 bg-gradient-to-br from-yellow-50 to-amber-50 overflow-hidden"
-      data-testid="activity-premium-upsell"
-    >
-      <CardContent className="p-6 md:p-8">
-        <div className="flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-10">
-          <div className="flex-1">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center">
-                <Sparkles className="h-5 w-5 text-yellow-600" />
-              </div>
-              <span className="text-xs font-bold px-2 py-1 rounded bg-yellow-100 text-yellow-700 uppercase tracking-wide">
-                Premium analysis
-              </span>
-            </div>
-            <h2 className="text-xl font-bold text-gray-900">Analyze another run</h2>
-            <p className="text-sm text-gray-600 mt-2 max-w-2xl">
-              Your free full analysis is for one run. Premium adds Deep Dive and Coach Insights to your other runs.
-            </p>
-            <div className="grid sm:grid-cols-2 gap-2 mt-5">
-              {premiumFeatures.map(({ icon: Icon, label }) => (
-                <div key={label} className="flex items-center gap-2 text-sm text-gray-700">
-                  <Icon className="h-4 w-4 text-yellow-600 flex-shrink-0" />
-                  <span>{label}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="lg:w-72 flex-shrink-0">
-            <DirectCheckoutButton upgradeUrl={pricingUrl}>
-              <Button
-                className="w-full bg-yellow-500 hover:bg-yellow-600 text-white"
-                data-testid="activity-premium-upsell-cta"
-              >
-                <Sparkles className="h-4 w-4 mr-2" />
-                {trialOffer?.trialEligible ? "Start my 7-day trial" : "Unlock this run"}
-              </Button>
-            </DirectCheckoutButton>
-            <TrialOfferDetails className="mt-3" benefit="the full breakdown of this run and a specific next-run recommendation." />
-          </div>
-        </div>
+    <Card className="border-amber-200 bg-amber-50" data-testid="activity-premium-upsell">
+      <CardContent className="space-y-3 p-4 sm:p-6">
+        <h2 className="text-xl font-bold text-gray-900">Get coaching for this run</h2>
+        <p className="text-sm text-gray-700">Your free plan includes one full analysis. With Premium, you can compare your other runs and see where your pace changed.</p>
+        <CoachingOffer userId={userId} activityId={activityId} nextRun source={locked ? "locked_activity" : "activity_deep_dive"} />
+        <button type="button" className="min-h-11 text-sm font-semibold text-teal-800 underline" onClick={onBack}>
+          Back to the free summary
+        </button>
       </CardContent>
     </Card>
   );
@@ -341,6 +291,34 @@ function PremiumPreviewCard({ preview, createdAt, unitPreference, onOpenDeepDive
   );
 }
 
+function FreeAnalysisResult({ preview, userId, recap, loading }: {
+  preview: PremiumPreviewData; userId: number; recap?: CoachRecap | null; loading: boolean;
+}) {
+  const visible = useStarterVisibility(userId, "analysis_visible");
+  const completed = useStarterVisibility(userId, "analysis_completed");
+  return <section className="space-y-4" aria-label="Your free run analysis" data-testid="free-analysis-result">
+    {recap ? <CoachRecapCard recap={recap} analysisRef={visible} /> : <>
+      <div ref={visible} className="rounded-xl border border-amber-200 bg-amber-50 p-5">
+        <h2 className="text-lg font-bold text-gray-950">What stood out</h2>
+        <ul className="mt-2 space-y-2 text-sm leading-relaxed text-gray-800">
+          {preview.findings.map((finding, i) => <li key={i}>{finding}</li>)}
+        </ul>
+      </div>
+      <div className="rounded-xl border border-teal-200 bg-teal-50 p-5">
+        <h3 className="font-bold text-teal-950">Try this on your next run</h3>
+        <p className="mt-1 text-sm leading-relaxed text-gray-800">{preview.nextAction}</p>
+      </div>
+      <p role="status" className="text-sm text-gray-600">{loading
+        ? "Your coach is preparing the detailed recap. You can explore your metrics below."
+        : "Your detailed coach recap isn’t available yet. You can return to this free analysis anytime."}</p>
+    </>}
+    <div className="space-y-3">
+      <div ref={completed} className="text-sm font-semibold text-gray-800">You can revisit this analysis for free.</div>
+      <ContinueCoaching userId={userId} activityId={preview.sourceData.activityId} />
+    </div>
+  </section>;
+}
+
 export default function ActivityPage() {
   const [match, params] = useRoute("/activity/:id");
   const activityId = params?.id;
@@ -351,13 +329,11 @@ export default function ActivityPage() {
 
   const { isFree, isPremium, isLoading: subscriptionLoading } = useSubscription();
 
-  const { data: userData } = useQuery<{ id?: number; activityViewMode?: string; unitPreference?: string }>({
+  const { data: userData } = useQuery<{ id?: number; activityViewMode?: string; unitPreference?: string; stravaConnected?: boolean; coachEnabled?: boolean }>({
     queryKey: ['/api/user'],
   });
 
-  const viewMode = requestedView && requestedView.id === activityId
-    ? requestedView.mode
-    : isPremium && !fromStarter && userData?.activityViewMode === 'deep_dive' ? 'deep_dive' : 'story';
+  const analysisRequested = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("view") === "analysis";
 
   const updatePreferenceMutation = useMutation({
     mutationFn: async (newMode: ViewMode) => {
@@ -377,6 +353,9 @@ export default function ActivityPage() {
 
   const handleViewModeChange = (newMode: string) => {
     if (newMode && ['story', 'deep_dive'].includes(newMode)) {
+      if (newMode === "deep_dive" && viewMode !== "deep_dive" && !canViewRunAnalysis && isFree) {
+        trackStarterAction(userData?.id, "coaching_requested");
+      }
       setRequestedView({ id: activityId, mode: newMode as ViewMode });
       if (isPremium) updatePreferenceMutation.mutate(newMode as ViewMode);
     }
@@ -393,6 +372,11 @@ export default function ActivityPage() {
   const isLocked = !!(activityData as any)?.locked || !!(activityData?.activity as any)?.locked;
   const freeRunAnalysis = activityData?.freeRunAnalysis === true && !isLocked;
   const canViewRunAnalysis = !isLocked && (isPremium || freeRunAnalysis);
+  // A deep link affects presentation only. Never treat query parameters as a grant.
+  const viewMode = requestedView && requestedView.id === activityId
+    ? requestedView.mode
+    : (analysisRequested && canViewRunAnalysis) || (isPremium && !fromStarter && userData?.activityViewMode === "deep_dive")
+      ? "deep_dive" : "story";
 
   const needsPerformanceData =
     canViewRunAnalysis;
@@ -446,7 +430,11 @@ export default function ActivityPage() {
     retry: false
   });
 
-  const { data: coachRecapData, isLoading: coachRecapLoading, isFetching: coachRecapFetching } = useQuery<{ recap: CoachRecap | null }>({
+  const canPrepareRecap = userData?.coachEnabled !== false && (freeRunAnalysis ||
+    (isPremium && userData?.stravaConnected && !!activityData?.activity?.stravaId &&
+      /^(run|trail\s?run|virtual\s?run)$/i.test(activityData.activity.type || "")));
+  const { data: coachRecapData, isLoading: coachRecapLoading, isFetching: coachRecapFetching,
+    dataUpdatedAt: recapChecked, refetch: recheckRecap } = useQuery<{ recap: CoachRecap | null }>({
     queryKey: ['/api/activities', activityId, 'coach-recap'],
     queryFn: async () => {
       const res = await fetch(`/api/activities/${activityId}/coach-recap`, {
@@ -456,34 +444,39 @@ export default function ActivityPage() {
       return res.json();
     },
     enabled: !!activityId && subscriptionReady && canViewRunAnalysis,
-    refetchInterval: query => freeRunAnalysis && !query.state.data?.recap && query.state.dataUpdateCount < 20 ? 3000 : false,
+    refetchInterval: query => canPrepareRecap && !query.state.data?.recap && query.state.dataUpdateCount < 20 ? 3000 : false,
     retry: false
   });
 
   // One-time Premium Preview created after the user's first successful
   // Strava sync. Only fetched for non-premium users; rendered when the
   // preview was generated from this specific activity.
-  const { data: premiumPreviewData } = useQuery<{ preview: PremiumPreviewData | null; createdAt?: string | null }>({
-    queryKey: ['/api/premium-preview'],
+  const { data: premiumPreviewData, isLoading: previewLoading, refetch: retryPreview } = useQuery<{ preview: PremiumPreviewData | null; createdAt?: string | null }>({
+    queryKey: ['/api/premium-preview', userData?.id],
     queryFn: async () => {
       const res = await fetch('/api/premium-preview', {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('auth_token')}` }
       });
-      if (!res.ok) return { preview: null };
+      if (!res.ok) throw new Error("Failed to load this run’s analysis");
       return res.json();
     },
-    enabled: subscriptionReady && isFree && freeRunAnalysis,
+    enabled: subscriptionReady && isFree && freeRunAnalysis && !!userData?.id,
     retry: false
   });
 
   const premiumPreview =
-    premiumPreviewData?.preview &&
+    freeRunAnalysis && isFree && premiumPreviewData?.preview &&
     premiumPreviewData.preview.sourceData?.activityId === Number(activityId)
       ? premiumPreviewData.preview
       : null;
 
   const [isHydrating, setIsHydrating] = useState(false);
   const hydrationTriggered = useRef<number | null>(null);
+  useEffect(() => {
+    if (!isHydrating) return;
+    const timeout = window.setTimeout(() => setIsHydrating(false), 45_000);
+    return () => window.clearTimeout(timeout);
+  }, [isHydrating, activityId]);
 
   const activity = activityData?.activity;
   useEffect(() => {
@@ -544,11 +537,12 @@ export default function ActivityPage() {
   });
 
   useEffect(() => {
-    if (!activity || !canViewRunAnalysis || hydrationTriggered.current === activity.id || (!needsHydration && !freeRunAnalysis)) return;
+    const missingRecap = canPrepareRecap && recapChecked && !coachRecapData?.recap;
+    if (!activity || !canViewRunAnalysis || hydrationTriggered.current === activity.id || (!needsHydration && !missingRecap)) return;
     
     hydrationTriggered.current = activity.id;
     hydrateMutation.mutate();
-  }, [activity, needsHydration, freeRunAnalysis, canViewRunAnalysis]);
+  }, [activity, needsHydration, canPrepareRecap, recapChecked, coachRecapData, canViewRunAnalysis]);
 
   // Generate key moments from performance data (laps/splits)
   const keyMoments = useMemo((): KeyMoment[] => {
@@ -705,10 +699,8 @@ export default function ActivityPage() {
     );
   }
 
-  // Free-tier lock: webhook-ingested activities are stored for training-context
-  // accuracy but rendered behind a blur + upgrade CTA. The user landed here
-  // via a one-tap magic-link in the post-run email: show them what they're
-  // missing and route to /pricing.
+  // Only the summary is free for later webhook imports. Keep it visible
+  // even when the runner chooses to view the Premium option.
   const isLockedActivity = !!(activityData as any)?.locked || !!(activityData?.activity as any)?.locked;
   if (isLockedActivity) {
     const a = activityData.activity;
@@ -728,90 +720,45 @@ export default function ActivityPage() {
             {a.startDate ? new Date(a.startDate).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) : ""}
           </p>
 
-          {viewMode === "story" ? (
-            <Card className="mt-4">
-              <CardContent className="space-y-4 pt-6">
-                <dl className="grid grid-cols-3 gap-2 text-sm">
-                  <div><dt className="text-gray-600">Distance</dt><dd className="font-semibold">{distanceDisplay || "Not available"} {a.distanceUnit}</dd></div>
-                  <div><dt className="text-gray-600">Time</dt><dd className="font-semibold">{a.formattedDuration || "Not available"}</dd></div>
-                  <div><dt className="text-gray-600">Pace</dt><dd className="font-semibold">{paceDisplay || "Not available"} {a.paceUnit}</dd></div>
-                </dl>
-                <Button variant="outline" onClick={() => handleViewModeChange('deep_dive')} data-testid="toggle-deep-dive">Explore Deep Dive and Coach Insights</Button>
-              </CardContent>
-            </Card>
-          ) : (
-          <div className="relative">
-            {/* Blurred preview of the actual run stats */}
-            <div className="select-none pointer-events-none filter blur-md grayscale opacity-80">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-                {[
-                  { label: distanceDisplay || "Not available", sub: a.distanceUnit || "Distance", icon: MapPin },
-                  { label: a.formattedDuration || "Not available", sub: "Time", icon: Clock },
-                  { label: paceDisplay || "Not available", sub: a.paceUnit || "Pace", icon: TrendingUp },
-                  { label: a.averageHeartrate ? `${Math.round(a.averageHeartrate)}` : "Not available", sub: "bpm", icon: Heart },
-                ].map((s, i) => {
-                  const Icon = s.icon;
-                  return (
-                    <div key={i} className="bg-white rounded-xl shadow-sm p-4">
-                      <Icon className="h-4 w-4 text-gray-400 mb-2" />
-                      <div className="text-2xl font-bold text-gray-900">{s.label}</div>
-                      <div className="text-xs text-gray-500">{s.sub}</div>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="bg-white rounded-xl shadow-sm p-6 mb-4 h-48" />
-              <div className="bg-white rounded-xl shadow-sm p-6 h-64" />
-            </div>
-
-            {/* Upgrade CTA overlay */}
-            <div className="absolute inset-0 flex items-center justify-center p-4">
-              <Card className="w-full max-w-md border-2 border-yellow-300 bg-gradient-to-br from-yellow-50 to-amber-50 shadow-2xl">
-                <CardContent className="flex flex-col items-center text-center py-8 px-6">
-                  <div className="w-16 h-16 rounded-full bg-white shadow-md flex items-center justify-center mb-4">
-                    <Lock className="h-8 w-8 text-yellow-600" />
-                  </div>
-                  <span className="text-xs font-bold px-2 py-1 rounded bg-yellow-100 text-yellow-700 mb-3">
-                    PREMIUM ACTIVITY
-                  </span>
-                  <h2 className="text-xl font-bold text-gray-900 mb-2">
-                    Unlock your full AI run analysis
-                  </h2>
-                  <p className="text-sm text-gray-700 mb-5">
-                    Your free plan includes your 20 most-recent runs. Upgrade to Premium
-                    to see the full breakdown of this run: splits, route map, coach
-                    verdict, efficiency score, and personalized next-run tips.
-                  </p>
-                  <DirectCheckoutButton upgradeUrl={buildUpgradeUrl({
-                    source: "locked_activity",
-                    capability: "unlimited_history",
-                    activityId: Number(activityId),
-                    benefitKey: "activity_history",
-                    returnTo: `/activity/${activityId}`,
-                  })}>
-                    <Button className="bg-yellow-500 hover:bg-yellow-600 text-white w-full" data-testid="button-upgrade-locked-activity">
-                      <Sparkles className="h-4 w-4 mr-2" />
-                      Start 7-day Premium trial
-                    </Button>
-                  </DirectCheckoutButton>
-                  <p className="text-xs text-gray-500 mt-3">Card required · $0 today · Cancel before the trial ends to avoid a charge.</p>
-                </CardContent>
-              </Card>
-            </div>
-          </div>)}
+          <Card className="mt-4">
+            <CardContent className="space-y-4 pt-6">
+              <dl className="grid grid-cols-3 gap-2 text-sm">
+                <div><dt className="text-gray-600">Distance</dt><dd className="font-semibold">{distanceDisplay || "Not available"}</dd></div>
+                <div><dt className="text-gray-600">Time</dt><dd className="font-semibold">{a.formattedDuration || "Not available"}</dd></div>
+                <div><dt className="text-gray-600">Pace</dt><dd className="font-semibold">{paceDisplay || "Not available"}</dd></div>
+              </dl>
+              {viewMode === "story" ? (
+                <Button variant="outline" className="min-h-11 h-auto whitespace-normal" onClick={() => handleViewModeChange("deep_dive")} data-testid="toggle-deep-dive">
+                  Explore Deep Dive and Coach Insights with Premium
+                </Button>
+              ) : (
+                <PremiumAnalysisUpsell activityId={Number(activityId)} userId={userData?.id} locked onBack={() => handleViewModeChange("story")} />
+              )}
+            </CardContent>
+          </Card>
         </div>
       </div>
     );
   }
 
   const hasLockedDeepDive = !canViewRunAnalysis;
+  const pendingMemberRecap = isPremium && canViewRunAnalysis && canPrepareRecap && !coachRecapData?.recap && (
+    <div className="mb-4 rounded-xl border bg-white px-4 py-3 text-sm text-gray-700" role="status">
+      {hydrateMutation.isError ? "We couldn’t prepare your coaching recap." :
+        "Coach Insights aren’t ready yet. You can explore the recorded data now."}
+      <Button variant="link" className="min-h-11" disabled={hydrateMutation.isPending || coachRecapFetching || isHydrating}
+        onClick={() => { if (hydrateMutation.isError) hydrateMutation.mutate(); else void recheckRecap(); }}>
+        {hydrateMutation.isError ? "Try again" : "Check again"}
+      </Button>
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-gray-50">
       <AppHeader />
       
       {/* Sticky Header Section */}
-      <div className="bg-white border-b sticky top-0 z-20 shadow-sm">
+      <div className={freeRunAnalysis ? "bg-white border-b md:sticky md:top-0 z-20 shadow-sm" : "bg-white border-b sticky top-0 z-20 shadow-sm"}>
         <div className="container mx-auto px-4 py-4 max-w-6xl">
           {/* Top Row: Back button + Title + Badges + Toggle */}
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-3">
@@ -888,7 +835,7 @@ export default function ActivityPage() {
           </div>
           
           {/* Middle Row: Date + Strava links */}
-          <div className="flex items-center gap-4 mb-3 text-sm">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-3 text-sm">
             <span className="text-gray-600">
               {new Date(activity.startDate).toLocaleDateString('en-US', {
                 weekday: 'long',
@@ -905,7 +852,7 @@ export default function ActivityPage() {
           </div>
           
           {/* Bottom Row: Key Stats - Always visible, no collapse */}
-          <div className="flex items-center gap-4 md:gap-6 overflow-x-auto py-2 border-t border-gray-100" data-testid="header-stats">
+          <div className={`flex items-center gap-4 md:gap-6 py-2 border-t border-gray-100 ${freeRunAnalysis ? "flex-wrap" : "overflow-x-auto"}`} data-testid="header-stats">
             <div className="flex items-center gap-1.5 flex-shrink-0">
               <MapPin className="h-4 w-4 text-blue-600" />
               <span className="text-base font-bold text-gray-900">{activity.formattedDistance}</span>
@@ -1010,6 +957,7 @@ export default function ActivityPage() {
               </div>
             )}
 
+            {pendingMemberRecap}
             {canViewRunAnalysis && coachRecapData?.recap && (
               <div className="mb-6" data-testid="coach-recap-section">
                 <CoachRecapCard recap={coachRecapData.recap} />
@@ -1061,7 +1009,15 @@ export default function ActivityPage() {
         {/* Deep Dive Mode: Scrollable Sections */}
         {viewMode === 'deep_dive' && (
           <div className="space-y-6">
-            {hasLockedDeepDive && <PremiumAnalysisUpsell activityId={Number(activityId)} />}
+            {hasLockedDeepDive && <PremiumAnalysisUpsell activityId={Number(activityId)} userId={userData?.id} onBack={() => handleViewModeChange("story")} />}
+            {pendingMemberRecap}
+            {isPremium && canViewRunAnalysis && coachRecapData?.recap && <CoachRecapCard recap={coachRecapData.recap} />}
+            {freeRunAnalysis && isFree && userData?.id && (premiumPreview ?
+              <FreeAnalysisResult key={activityId} preview={premiumPreview} userId={userData.id}
+                recap={coachRecapData?.recap}
+                loading={coachRecapLoading || coachRecapFetching || isHydrating || hydrateMutation.isPending} />
+              : previewLoading ? <p role="status">Loading your analysis…</p>
+              : <p role="status">We couldn’t load your coaching summary. <button className="min-h-11 underline" onClick={() => retryPreview()}>Try again</button></p>)}
 
             {/* Section 1: Performance Metrics - Drift, Pacing, Baseline */}
             {canViewRunAnalysis && efficiencyData ? (
@@ -1200,10 +1156,10 @@ export default function ActivityPage() {
             {/* Section 3: Splits Analysis */}
             {canViewRunAnalysis && (
               <DetailedSplitsAnalysis
-                activity={activity}
+                loading={performanceLoading || isHydrating || hydrateMutation.isPending}
                 streams={performanceData?.streams}
                 laps={performanceData?.laps}
-                unitPreference={userData?.unitPreference}
+                unitPreference={userData?.unitPreference ?? activity.unitPreference}
               />
             )}
 
@@ -1329,75 +1285,34 @@ export default function ActivityPage() {
 // Heart Rate Chart Component
 function HeartRateChart({ activity, streams }: { activity: any, streams?: any }) {
   const avgHR = activity.averageHeartrate;
-  const maxHR = activity.maxHeartrate || avgHR * 1.15;
-  
-
-  
-  let zones = [
-    { zone: 'Zone 1', range: '50-60%', min: maxHR * 0.5, max: maxHR * 0.6, color: '#22c55e', time: 0 },
-    { zone: 'Zone 2', range: '60-70%', min: maxHR * 0.6, max: maxHR * 0.7, color: '#3b82f6', time: 0 },
-    { zone: 'Zone 3', range: '70-80%', min: maxHR * 0.7, max: maxHR * 0.8, color: '#f59e0b', time: 0 },
-    { zone: 'Zone 4', range: '80-90%', min: maxHR * 0.8, max: maxHR * 0.9, color: '#ef4444', time: 0 },
-    { zone: 'Zone 5', range: '90%+', min: maxHR * 0.9, max: maxHR, color: '#7c3aed', time: 0 }
-  ];
-
-  // Use real heart rate data if available
-  if (streams?.heartrate?.data && streams?.time?.data) {
-    const hrData = streams.heartrate.data;
-    const timeData = streams.time.data;
-    const totalTime = activity.movingTime;
-    
-    // Calculate actual time in each zone
-    const zoneTimes = [0, 0, 0, 0, 0];
-    let previousTime = 0;
-    
-    hrData.forEach((hr: number, index: number) => {
-      if (hr > 0) {
-        const currentTime = timeData[index] || 0;
-        const timeDiff = index === 0 ? 0 : currentTime - previousTime;
-        
-        // Determine which zone this HR falls into
-        if (hr >= zones[4].min) zoneTimes[4] += timeDiff;
-        else if (hr >= zones[3].min) zoneTimes[3] += timeDiff;
-        else if (hr >= zones[2].min) zoneTimes[2] += timeDiff;
-        else if (hr >= zones[1].min) zoneTimes[1] += timeDiff;
-        else zoneTimes[0] += timeDiff;
-        
-        previousTime = currentTime;
+  const hr = streams?.heartrate?.data;
+  const times = streams?.time?.data;
+  const peak = Array.isArray(hr) ? hr.reduce((high: number, v: number) =>
+    Number.isFinite(v) ? Math.max(high, v) : high, 0) : 0;
+  const maxHR = Number.isFinite(activity.maxHeartrate) && activity.maxHeartrate > 0 ? activity.maxHeartrate : peak;
+  const zones = ["<60%", "60–70%", "70–80%", "80–90%", "90%+"].map((range, i) => ({
+    zone: "Zone " + (i + 1), range, color: ["#22c55e","#3b82f6","#f59e0b","#ef4444","#7c3aed"][i],
+  }));
+  const seconds = [0, 0, 0, 0, 0];
+  if (maxHR && Array.isArray(hr) && Array.isArray(times) && times.length === hr.length) {
+    for (let i = 1; i < times.length; i++) {
+      if (!Number.isFinite(times[i]) || !Number.isFinite(times[i-1]) || times[i] < times[i-1]) {
+        seconds.fill(0);
+        break;
       }
-    });
-    
-    // Normalize measured seconds into bounded durations/percentages.
-    const normalized = normalizeZoneDurations(zoneTimes, totalTime);
-    zones = zones.map((zone, index) => ({
-      ...zone,
-      time: normalized[index].fraction,
-    }));
-  } else {
-    // Fallback to estimated distribution based on average HR
-    const avgHRPercentage = avgHR / maxHR;
-    let zoneDistribution;
-    if (avgHRPercentage < 0.65) {
-      zoneDistribution = [0.15, 0.65, 0.15, 0.04, 0.01];
-    } else if (avgHRPercentage < 0.75) {
-      zoneDistribution = [0.05, 0.35, 0.45, 0.12, 0.03];
-    } else {
-      zoneDistribution = [0.02, 0.15, 0.35, 0.35, 0.13];
+      if (!Number.isFinite(hr[i]) || hr[i] <= 0) continue;
+      const fraction = hr[i] / maxHR;
+      seconds[fraction >= .9 ? 4 : fraction >= .8 ? 3 : fraction >= .7 ? 2 : fraction >= .6 ? 1 : 0] += times[i] - times[i-1];
     }
-
-    const normalized = zonesFromFractions(zoneDistribution, activity.movingTime);
-    zones = zones.map((zone, index) => ({
-      ...zone,
-      time: normalized[index].fraction,
-    }));
   }
-
-  // Derive bounded display values from the normalized fractions so no zone can
-  // exceed the activity duration and percentages never total more than 100.
-  const normalizedDisplay = normalizeZoneDurations(
-    zones.map((zone) => zone.time * activity.movingTime),
-    activity.movingTime,
-  );
+  const normalizedDisplay = normalizeZoneDurations(seconds, activity.movingTime);
+  if (!normalizedDisplay.some(zone => zone.seconds > 0)) {
+    return <div className="space-y-2 text-sm" data-testid="hr-summary-only">
+      {avgHR > 0 && <p>Average HR: <strong>{Math.round(avgHR)} bpm</strong></p>}
+      {maxHR > 0 && <p>Max HR: <strong>{Math.round(maxHR)} bpm</strong></p>}
+      <p className="text-gray-600">Not enough recorded heart rate samples to show time in zones.</p>
+    </div>;
+  }
   const timeInZones = zones.map((zone, index) => ({
     ...zone,
     timeMinutes: normalizedDisplay[index].minutes,
@@ -1416,13 +1331,14 @@ function HeartRateChart({ activity, streams }: { activity: any, streams?: any })
       <div className="grid grid-cols-2 gap-4 text-sm">
         <div>
           <span className="font-medium">Average HR:</span>
-          <span className="ml-2 text-red-600 font-bold">{Math.round(avgHR)} bpm</span>
+          <span className="ml-2 text-red-600 font-bold">{avgHR > 0 ? Math.round(avgHR) + " bpm" : "Not recorded"}</span>
         </div>
         <div>
           <span className="font-medium">Max HR:</span>
           <span className="ml-2 text-red-600 font-bold">{Math.round(maxHR)} bpm</span>
         </div>
       </div>
+      <p className="text-xs text-gray-600">Based on recorded samples as a percentage of this run’s peak heart rate, not your personal training zones.</p>
 
       <div className="h-48">
         <ResponsiveContainer width="100%" height="100%">

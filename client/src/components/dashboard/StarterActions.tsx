@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, ChevronRight, Footprints, MessageSquare } from "lucide-react";
+import { CalendarDays, Footprints, MessageSquare } from "lucide-react";
 import { Link } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { formatRunDistance, formatRunPace, runUnitLabels } from "@shared/runFormatting";
@@ -8,7 +8,8 @@ import { STARTER_GOALS, STARTER_SOURCE, STARTER_WEEK_URL, starterWeekWorkouts, t
 
 const exploreRunHref = (href: string) => `${href}${href.includes("?") ? "&" : "?"}from=${STARTER_SOURCE}`;
 
-export function StarterActions({ runs, units, onOpenCoach }: {
+export function StarterActions({ runs, units, onOpenCoach, hasStrava }: {
+  hasStrava: boolean;
   runs: FeedRun[];
   units?: string;
   onOpenCoach: () => void;
@@ -23,26 +24,20 @@ export function StarterActions({ runs, units, onOpenCoach }: {
     ? runs.slice(1).find(other => other.source === run.source && other.movingTime > 0 && Math.abs(other.distance - run.distance) <= run.distance * 0.2)
     : undefined;
   const { distanceUnit, paceUnit } = runUnitLabels(units);
-  const linkClass = "flex items-start gap-3 rounded-xl border bg-white p-4 text-left hover:border-orange-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600";
+  const linkClass = "inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-teal-800 hover:bg-teal-50 focus-visible:outline focus-visible:outline-2";
   return (
-    <section aria-labelledby="starter-heading" className="mb-8" data-testid="starter-actions">
-      <h2 id="starter-heading" className="text-xl font-bold text-charcoal">Your first three things to try</h2>
-      <p className="mt-1 text-sm text-gray-600">Explore your running and decide what to do next. No trial needed.</p>
-      <div className="mt-4 grid gap-3 md:grid-cols-3">
-        <Link className={linkClass} href={runUrl ? exploreRunHref(runUrl) : `/tools/race-predictor?source=${STARTER_SOURCE}`} data-testid="starter-explore">
-          <Footprints className="mt-0.5 h-5 w-5 shrink-0 text-orange-700" aria-hidden="true" />
-          <span className="grow"><span className="block font-semibold">{runUrl ? "Explore my last run" : "Predict my race time"}</span><span className="text-sm text-gray-600">{runUrl ? "See your run details and the numbers behind your effort." : "Use a recent effort while your runs are syncing, or without connecting a watch."}</span></span>
-          <ChevronRight className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+    <section aria-label="Free running tools" className="mb-6">
+      <div className="flex flex-wrap items-center gap-x-3 rounded-xl border bg-white px-2 py-1 sm:px-3">
+        <Link className={linkClass} href={hasStrava ? "/activities" : runUrl ? exploreRunHref(runUrl) : `/tools/race-predictor?source=${STARTER_SOURCE}`} data-testid="starter-explore">
+          <Footprints className="h-4 w-4" aria-hidden="true" />
+          {hasStrava ? "Browse runs" : runUrl ? "Explore my last run" : "Predict my race time"}
         </Link>
         <Link className={linkClass} href={STARTER_WEEK_URL} data-testid="starter-plan">
-          <CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-orange-700" aria-hidden="true" />
-          <span className="grow"><span className="block font-semibold">{week ? "Open my saved week" : "Preview my first week"}</span><span className="text-sm text-gray-600">Pick a goal and running days. Save the week to revisit it here.</span></span>
-          <ChevronRight className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <CalendarDays className="h-4 w-4" aria-hidden="true" />
+          {week ? "Open my saved week" : "Preview my first week"}
         </Link>
         <button type="button" className={linkClass} onClick={onOpenCoach} data-testid="starter-coach">
-          <MessageSquare className="mt-0.5 h-5 w-5 shrink-0 text-orange-700" aria-hidden="true" />
-          <span className="grow"><span className="block font-semibold">Ask the coach</span><span className="text-sm text-gray-600">Start with a question about what to run next. Edit it before sending.</span></span>
-          <ChevronRight className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <MessageSquare className="h-4 w-4" aria-hidden="true" />Ask the coach
         </button>
       </div>
       {baseline && <details className="mt-4 rounded-xl border bg-white p-4">

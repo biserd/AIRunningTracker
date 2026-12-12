@@ -12,13 +12,26 @@ interface RecoveryData {
 interface TodayRunDecisionProps {
   recoveryData?: RecoveryData;
   isStravaConnected: boolean;
+  availabilityOnly?: boolean;
   recentRuns: number;
   latestRunAt?: string | Date | null;
   availability?: "available" | "limited" | "unavailable" | null;
   onAvailabilityChange?: (availability: "available" | "limited" | "unavailable") => void;
 }
 
-export default function TodayRunDecision({ recoveryData, isStravaConnected, recentRuns, latestRunAt, availability, onAvailabilityChange }: TodayRunDecisionProps) {
+export default function TodayRunDecision({ recoveryData, isStravaConnected, recentRuns, latestRunAt, availability, onAvailabilityChange, availabilityOnly }: TodayRunDecisionProps) {
+  const controls = onAvailabilityChange && (
+    <fieldset>
+      <legend className="mb-2 text-sm font-semibold text-charcoal">Can you run today?</legend>
+      <div className="flex flex-wrap gap-2">
+        {([['available', 'Yes'], ['limited', 'Briefly'], ['unavailable', 'Not today']] as const).map(([value, label]) => (
+          <Button key={value} type="button" size="sm" variant={availability === value ? "default" : "outline"}
+            aria-pressed={availability === value} className="min-h-11" onClick={() => onAvailabilityChange(value)}>{label}</Button>
+        ))}
+      </div>
+    </fieldset>
+  );
+  if (availabilityOnly) return controls ? <section className="rounded-xl border bg-white p-5">{controls}</section> : null;
   const decision = getTodayRunDecision({
     recoveryData,
     isStravaConnected,
@@ -52,16 +65,7 @@ export default function TodayRunDecision({ recoveryData, isStravaConnected, rece
         <div className="shrink-0 text-xs text-gray-500 sm:max-w-[220px] sm:text-right">
           <p>{recentRuns > 0 ? `Based on ${recentRuns} recently imported run${recentRuns === 1 ? "" : "s"}${latestLabel ? ` · latest ${latestLabel}` : ""}.` : "Waiting for your first imported run."}</p>
           <p className="mt-1">Not based on sleep, soreness, illness, or injury data.</p>
-          {onAvailabilityChange && (
-            <div className="mt-3">
-              <p className="mb-1.5 font-medium text-gray-600">Can you run today?</p>
-              <div className="flex flex-wrap justify-start gap-1.5 sm:justify-end">
-                {([['available', 'Yes'], ['limited', 'Briefly'], ['unavailable', 'Not today']] as const).map(([value, label]) => (
-                  <Button key={value} type="button" size="sm" variant={availability === value ? "default" : "outline"} className="h-7 px-2 text-xs" onClick={() => onAvailabilityChange(value)}>{label}</Button>
-                ))}
-              </div>
-            </div>
-          )}
+          {controls && <div className="mt-3">{controls}</div>}
         </div>
       </CardContent>
     </Card>

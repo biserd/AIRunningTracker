@@ -49,7 +49,37 @@ test("report deduplicates each path, excludes prior cohorts and counts only obse
     assert.deepEqual({...db.prepare(starterJourneyReportSql).get(now,now,now)},{
       starters:5,runs_opened:2,predictions:1,weeks_previewed:1,weeks_saved:1,coach_replies:1,
       two_actions:1,return_eligible:4,returned:2,
+      insight_visible:0,email_prompt_visible:0,analysis_requested:0,analysis_visible:0,analysis_completed:0,
+      next_run_visible:0,coaching_requested:0,coaching_offer_visible:0,coaching_checkout_clicked:0,
+      checkout_created:0,trial_started:0,mature_trials:0,
     });
+  } finally { db.close(); }
+});
+
+test("dashboard exposures, result, intent and authoritative trials count once within seven days", () => {
+  const db=fixture();
+  try {
+    db.prepare("INSERT INTO users(id,created_at) VALUES(1,?),(2,?)").run(day(1),day(18));
+    const add=db.prepare("INSERT INTO funnel_events(user_id,event,occurred_at,properties) VALUES(?,?,?,?)");
+    for (const [id,start] of [[1,1],[2,18]]) {
+      for (const action of ["dashboard_started","insight_visible","analysis_requested","analysis_visible","analysis_completed","coaching_requested","coaching_offer_visible","coaching_checkout_clicked"]) {
+        add.run(id,"starter_journey",day(start),JSON.stringify({action,session:"A"}));
+      }
+      add.run(id,"starter_journey",day(start,2),JSON.stringify({action:"insight_visible",session:"B"}));
+    }
+    add.run(1,"checkout_session_created",day(2),"{}");
+    add.run(1,"trial_started",day(3),"{}");
+    add.run(1,"trial_started",day(3),"{}");
+    add.run(1,"starter_journey",day(9),JSON.stringify({session:"C",action:"next_run_visible"}));
+    const r=db.prepare(starterJourneyReportSql).get(day(20),day(20),day(20))!;
+    assert.equal(r.insight_visible,2);
+    assert.equal(r.analysis_completed,2);
+    assert.equal(r.next_run_visible,0);
+    assert.equal(r.coaching_checkout_clicked,2);
+    assert.equal(r.checkout_created,1);
+    assert.equal(r.trial_started,1);
+    assert.equal(r.mature_trials,1);
+    assert.equal(r.return_eligible,1);
   } finally { db.close(); }
 });
 
