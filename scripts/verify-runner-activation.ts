@@ -18,6 +18,7 @@ let verified = true, followUp = false, eligible = true, paid = false, unavailabl
 let previewState = "ready";
 let recapReady = true;
 const actions: string[] = [], errors: string[] = [], checkouts: any[] = [];
+const signals: any[] = [];
 const run = { id: 101, type: "Run", source: "strava", sources: ["strava"], name: "Morning Run",
   startDate: "2026-12-07T12:30:00Z", movingTime: 2910, distance: 8047, averageHeartrate: 149, detailUrl: "/activity/101" };
 const preview = { kind: "premium_preview", unitPreference: "miles",
@@ -67,7 +68,11 @@ try {
     if (url.origin !== origin) return void req.abort();
     const path = url.pathname;
     if (!path.startsWith("/api/")) return void req.continue();
-    if (path === "/api/onboarding/event") actions.push(JSON.parse(req.postData()!).action);
+    if (path === "/api/onboarding/event") {
+      const body=JSON.parse(req.postData()!);
+      actions.push(body.action);
+      signals.push(body);
+    }
     if (path.includes("checkout") && req.method() === "POST") {
       checkouts.push(JSON.parse(req.postData()!));
       return void req.respond({status: 400, contentType: "application/json", body: '{"message":"Local test only"}'});
@@ -94,6 +99,9 @@ try {
     await show("free-analysis-link");
     await absent("trial-offer-details");
     await event("insight_visible");
+    await event("dashboard_context");
+    assert.equal(signals.find(e=>e.action==="dashboard_started").device,"desktop");
+    assert.equal(signals.find(e=>e.action==="dashboard_context").provider,"strava");
     await absent("pwa-install-prompt");
     await capture("runner-dashboard-desktop");
     assert.match(await page.$eval(sel("free-analysis-link"), a => (a as HTMLAnchorElement).href), /activity\/101\?from=dashboard_starter&view=analysis/);
@@ -115,6 +123,15 @@ try {
     await scroll("coaching-offer");
     await event("coaching_requested");
     await event("coaching_offer_visible");
+    if (!["stage0","stage1"].includes(process.argv[2])) {
+      await page.click(sel("activity-premium-upsell-cta"));
+      await event("coaching_checkout_clicked");
+      for (let i=0;i<30 && !checkouts.length;i++) await delay(100);
+      assert.equal(checkouts[0]?.source,"free_analysis_result");
+      assert.equal(signals.find(e=>e.action==="coaching_checkout_clicked")?.offer,"trial");
+      checkouts.length=0;
+      actions.splice(actions.indexOf("coaching_checkout_clicked"),1);
+    }
     await page.click(sel("continue-coaching") + " button");
     await absent("coaching-offer");
     assert.equal(checkouts.length, 0);
@@ -191,6 +208,7 @@ try {
       await page.click(sel("coaching-offer") + " button");
       await event("coaching_checkout_clicked");
       assert.equal(checkouts.length, 1);
+      assert.ok(signals.some(e=>e.action==="coaching_checkout_clicked" && e.offer==="monthly"));
       assert.equal(checkouts[0].activityId, 102);
       assert.equal(checkouts[0].returnTo, "/activity/102?view=analysis");
       assert.equal(checkouts[0].billingPeriod, "monthly");

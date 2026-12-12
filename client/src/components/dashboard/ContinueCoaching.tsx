@@ -39,7 +39,9 @@ export function CoachingOffer({ userId, activityId, nextRun, source }: Omit<Prop
         ? "the full analysis of this run, with pacing details and a coaching recommendation for your next session."
         : "coaching for each new Strava run, so you can compare efforts and decide what to do next."} />
     </div>
-    <DirectCheckoutButton upgradeUrl={upgradeUrl} onBeforeCheckout={() => trackStarterAction(userId, "coaching_checkout_clicked")}>
+    <DirectCheckoutButton upgradeUrl={upgradeUrl} onBeforeCheckout={() => trackStarterAction(userId, "coaching_checkout_clicked", {
+      offer: offer.trialEligible ? "trial" : "monthly",
+    })}>
       <Button className="h-auto min-h-11 w-full whitespace-normal bg-orange-700 hover:bg-orange-800 sm:w-auto"
         data-testid={source === "locked_activity" ? "button-upgrade-locked-activity" : "activity-premium-upsell-cta"}>
         {offer.trialEligible ? "Start my " + offer.trialDays + "-day trial" : "Continue to monthly checkout"}

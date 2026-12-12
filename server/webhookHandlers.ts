@@ -417,6 +417,7 @@ export class WebhookHandlers {
             plan: planToWrite,
             previousPlan,
             source: subscription.metadata?.source || 'stripe_webhook',
+            checkoutRef: subscription.metadata?.checkoutRef || undefined,
             experimentVariant: subscription.metadata?.experimentVariant || undefined,
             lifecycleCampaign: subscription.metadata?.lifecycleCampaign || undefined,
             lifecycleStep: subscription.metadata?.lifecycleStep || undefined,

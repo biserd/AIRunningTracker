@@ -11,6 +11,7 @@ export function usePublishedDashboard(app: Express, source?: string) {
   app.use(async (req,res) => {
     if (req.method !== "GET") return void res.sendStatus(405);
     const path = /^\/assets\/[\w.-]+\.(js|css|woff2?|png|svg|webp)$/.test(req.path) ? req.path :
+      req.path === "/admin" ? "/admin" :
       ["/dashboard","/activity/101","/activity/102"].includes(req.path) ? "/dashboard" : null;
     if (!path) return void res.sendStatus(404);
     try {
@@ -21,7 +22,7 @@ export function usePublishedDashboard(app: Express, source?: string) {
         cached = {data:Buffer.from(await result.arrayBuffer()),type:result.headers.get("content-type") || "application/octet-stream"};
         if (path.endsWith(".js") && cached.type.includes("html")) throw new Error("Missing script: "+path);
         cache.set(path,cached);
-        if (/\/(index-|dashboard-|activity-|spa-entry-)/.test(path)) console.log(source,path);
+        if (/\/(index-|dashboard-|admin-|activity-|spa-entry-)/.test(path)) console.log(source,path);
       }
       res.set("Content-Type",cached.type).send(cached.data);
     } catch(err) {

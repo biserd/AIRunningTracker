@@ -1502,6 +1502,7 @@ ${allPages.map(page => `  <url>
       const attributionJob = attribution && attribution.userId === userId && attribution.jobId ? await storage.getEmailJob(attribution.jobId) : undefined;
       const attributedSource = attributionJob ? `lifecycle:${attributionJob.campaign}:${attributionJob.step}` : undefined;
       const safeSource = (attributedSource || (typeof source === 'string' ? source : 'pricing')).slice(0, 80);
+      const checkoutRef = crypto.randomUUID();
       const signupEmail = signupEmailStripeMetadata(await signupEmailFromCookie(req.headers.cookie, source, userId), source);
       const safeActivityId = Number.isInteger(activityId) && activityId > 0 ? activityId : undefined;
       const safeBenefitKey = isBenefitKey(benefitKey) ? benefitKey : undefined;
@@ -1542,6 +1543,7 @@ ${allPages.map(page => `  <url>
         subscription_data: {
           ...(trialEligible ? { trial_period_days: 7 } : {}),
           metadata: {
+            checkoutRef,
             app: appSlug,
             userId: String(userId),
             source: safeSource,
@@ -1573,6 +1575,8 @@ ${allPages.map(page => `  <url>
           billingPeriod: resolvedBillingPeriod,
           trialEligible,
           introOfferApplied: Boolean(introOffer),
+          checkoutRef,
+          attributionSource: safeSource,
           source: typeof source === 'string' ? source.slice(0, 100) : undefined,
           capability: typeof capability === 'string' ? capability.slice(0, 100) : undefined,
           checkoutSessionId: session.id,

@@ -414,12 +414,23 @@ export default function Dashboard() {
   useEffect(() => {
     if (!dashboardReady || !user?.id) return;
     const record = () => {
-      if (document.visibilityState === "visible") trackStarterAction(user.id, isFree && !fromDayOne ? "dashboard_started" : "dashboard_return");
+      if (document.visibilityState !== "visible") return;
+      if (!isFree || fromDayOne) return trackStarterAction(user.id, "dashboard_return");
+      trackStarterAction(user.id, "dashboard_started", {
+        device: window.matchMedia("(max-width: 767px)").matches ? "mobile" : "desktop",
+      });
+      // The combined feed may finish later. Never delay the impression or guess a connection.
+      if (runningFeed.data) {
+        const { stravaConnected, garminConnected } = runningFeed.data;
+        trackStarterAction(user.id, "dashboard_context", {
+          provider: stravaConnected ? (garminConnected ? "both" : "strava") : garminConnected ? "garmin" : "none",
+        });
+      }
     };
     record();
     document.addEventListener("visibilitychange", record);
     return () => document.removeEventListener("visibilitychange", record);
-  }, [dashboardReady, user?.id, isFree, fromDayOne]);
+  }, [dashboardReady, user?.id, isFree, fromDayOne, runningFeed.data]);
 
   // Early returns: safe here because every hook above has already run.
   if (authLoading) {

@@ -4,6 +4,8 @@ import { STARTER_ACTIONS, starterWeekSchema } from "@shared/starterJourney";
 import type { AtomicSqlDatabase } from "../d1/jobStore";
 import { recordFunnelEvent } from "./funnelAnalytics";
 import { starterJourneyReportSql } from "./starterJourneyReport";
+import { devices, providers, filtersSchema } from "@shared/dashboardConversion";
+import { dashboardConversion } from "./dashboardConversion";
 
 export function registerStarterJourneyRoutes(app: Express, options: {
   authenticate: RequestHandler; admin: RequestHandler; database: () => Promise<AtomicSqlDatabase>;
@@ -39,14 +41,27 @@ export function registerStarterJourneyRoutes(app: Express, options: {
   });
   app.post("/api/onboarding/event", options.authenticate, async (req: any, res) => {
     res.set(noStore);
-    const parsed = z.object({ action: z.enum(STARTER_ACTIONS), session: z.string().uuid() }).safeParse(req.body);
+    const parsed = z.object({ action: z.enum(STARTER_ACTIONS), session: z.string().uuid(),
+      device: z.enum(devices).optional(), provider: z.enum(providers).optional(),
+      offer: z.enum(["trial","monthly"]).optional(),
+    }).safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: "Invalid onboarding event" });
     const { action, session } = parsed.data;
     const event = await (options.record || recordFunnelEvent)({
-      event: "starter_journey", userId: req.user.id, props: { session, action },
+      event: "starter_journey", userId: req.user.id, props: parsed.data,
       dedupeKey: `starter-journey:${req.user.id}:${session}:${action}`,
     });
     return res.sendStatus(event.recorded || event.deduped ? 204 : 503);
+  });
+  app.get("/api/admin/dashboard-conversion", options.admin, async (req, res) => {
+    res.set(noStore);
+    const filters = filtersSchema.safeParse(req.query);
+    if (!filters.success) return res.status(400).json({ message: "Invalid conversion filters." });
+    try {
+      return res.json(await dashboardConversion(await options.database(), filters.data));
+    } catch {
+      return res.status(503).json({ message: "Dashboard conversion reporting is unavailable." });
+    }
   });
   app.get("/api/admin/starter-journey", options.admin, async (_req, res) => {
     res.set(noStore);

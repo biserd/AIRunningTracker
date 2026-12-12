@@ -21,8 +21,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { StarterJourneyReport } from "@/components/StarterJourneyReport";
+import { DashboardConversion } from "@/components/DashboardConversion";
 
-type SectionKey = "overview" | "growth" | "campaigns" | "users" | "coach" | "system" | "catalog";
+type SectionKey = "overview" | "conversion" | "growth" | "campaigns" | "users" | "coach" | "system" | "catalog";
 
 interface AdminStats { totalUsers: number; connectedUsers: number; totalActivities: number; }
 interface GrowthData {
@@ -72,6 +73,7 @@ interface AdminUser {
 
 const SECTIONS: Array<{ key: SectionKey; label: string; icon: typeof Users }> = [
   { key: "overview", label: "Overview", icon: Gauge }, { key: "growth", label: "Growth", icon: TrendingUp },
+  { key: "conversion", label: "Dashboard Conversion", icon: TrendingUp },
   { key: "campaigns", label: "Campaigns", icon: Target }, { key: "users", label: "Users", icon: Users },
   { key: "coach", label: "Coach operations", icon: Bot }, { key: "system", label: "System", icon: Server },
   { key: "catalog", label: "Catalog", icon: ShoppingBag },
@@ -111,7 +113,7 @@ export default function AdminPage() {
   const { user, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
-  const [section, setSection] = useState<SectionKey>("overview");
+  const [section, setSection] = useState<SectionKey>(() => new URLSearchParams(window.location.search).get("section") === "conversion" ? "conversion" : "overview");
   const [days, setDays] = useState(30);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -221,7 +223,13 @@ export default function AdminPage() {
 
   const renderCatalog = () => <div className="space-y-6"><div><h2 className="text-2xl font-bold">Catalog and admin tools</h2><p className="text-sm text-slate-600">Focused workspaces for product data and operational investigation.</p></div><div className="grid gap-4 md:grid-cols-3"><ToolCard title="Shoe database" description="Review, enrich and maintain public running shoe records." icon={ShoppingBag} onClick={() => setLocation("/admin/shoes")} /><ToolCard title="Queue dashboard" description="Inspect background jobs, retries and processing state." icon={Layers} onClick={() => setLocation("/admin/queue")} /><ToolCard title="Performance logs" description="Filter real request telemetry by endpoint, method and status." icon={Database} onClick={() => setLocation("/admin/performance-logs")} /></div></div>;
 
-  return <div className="min-h-screen bg-slate-50 pb-24 md:pb-8"><AppHeader /><div className="border-b bg-white"><div className="mx-auto max-w-7xl px-4 py-7 sm:px-6"><div className="flex flex-wrap items-center justify-between gap-4"><div><div className="flex items-center gap-3"><Shield className="h-7 w-7 text-orange-600" /><h1 className="text-3xl font-bold text-slate-950">Admin workspace</h1></div><p className="mt-2 text-sm text-slate-600">Operate growth, lifecycle messaging, runner support and system health.</p></div><Button variant="outline" onClick={refreshAdmin}><RefreshCw className="mr-2 h-4 w-4" />Refresh data</Button></div></div></div><main className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[220px_minmax(0,1fr)]"><nav className="flex h-fit gap-1 overflow-x-auto rounded-xl border bg-white p-2 lg:sticky lg:top-4 lg:block">{SECTIONS.map(({ key, label, icon: Icon }) => <button key={key} onClick={() => setSection(key)} className={`flex w-max shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium lg:w-full ${section === key ? "bg-orange-50 text-orange-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"}`}><Icon className="h-4 w-4" />{label}</button>)}</nav><section className="min-w-0">{section === "overview" && renderOverview()}{section === "growth" && renderGrowth()}{section === "campaigns" && renderCampaigns()}{section === "users" && renderUsers()}{section === "coach" && renderCoach()}{section === "system" && renderSystem()}{section === "catalog" && renderCatalog()}</section></main>
+  return <div className="min-h-screen bg-slate-50 pb-24 md:pb-8"><AppHeader /><div className="border-b bg-white"><div className="mx-auto max-w-7xl px-4 py-7 sm:px-6"><div className="flex flex-wrap items-center justify-between gap-4"><div><div className="flex items-center gap-3"><Shield className="h-7 w-7 text-orange-600" /><h1 className="text-3xl font-bold text-slate-950">Admin workspace</h1></div><p className="mt-2 text-sm text-slate-600">Operate growth, lifecycle messaging, runner support and system health.</p></div><Button variant="outline" onClick={refreshAdmin}><RefreshCw className="mr-2 h-4 w-4" />Refresh data</Button></div></div></div><main className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[242px_minmax(0,1fr)]"><nav className="flex min-w-0 h-fit gap-1 overflow-x-auto rounded-xl border bg-white p-2 lg:sticky lg:top-4 lg:block">{SECTIONS.map(({ key, label, icon: Icon }) => <button key={key} aria-current={section === key ? "page" : undefined} onClick={() => {
+      setSection(key);
+      const url = new URL(window.location.href);
+      if (key === "conversion") url.searchParams.set("section",key);
+      else url.searchParams.delete("section");
+      window.history.replaceState(window.history.state,"",url);
+    }} className={`flex w-max shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium lg:w-full ${section === key ? "bg-orange-50 text-orange-800" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"}`}><Icon className="h-4 w-4" />{label}</button>)}</nav><section className="min-w-0">{section === "overview" && renderOverview()}{section === "growth" && renderGrowth()}{section === "conversion" && <DashboardConversion />}{section === "campaigns" && renderCampaigns()}{section === "users" && renderUsers()}{section === "coach" && renderCoach()}{section === "system" && renderSystem()}{section === "catalog" && renderCatalog()}</section></main>
     <Dialog open={Boolean(selectedUser)} onOpenChange={(open) => { if (!open) setSelectedUser(null); }}><DialogContent className="max-w-2xl"><DialogHeader><DialogTitle>{selectedUser ? ([selectedUser.firstName, selectedUser.lastName].filter(Boolean).join(" ") || `Runner ${selectedUser.id}`) : "Runner"}</DialogTitle><DialogDescription>Account state summary. Credentials, tokens and private activity payloads are never shown here.</DialogDescription></DialogHeader>{selectedUser && <div className="grid gap-4 sm:grid-cols-2"><Detail label="Email" value={selectedUser.email || "No email"} /><Detail label="Subscription" value={selectedUser.subscriptionStatus === "trialing" ? "Trial" : `${selectedUser.subscriptionPlan || "free"} · ${selectedUser.subscriptionStatus || "no status"}`} /><Detail label="Strava" value={selectedUser.stravaConnected ? `Connected · last sync ${dateLabel(selectedUser.lastSyncAt)}` : "Not connected"} /><Detail label="Marketing" value={`${selectedUser.marketingConsentStatus || "unknown"}${selectedUser.marketingOptOut ? " · opted out" : ""}`} /><Detail label="Premium preview" value={selectedUser.premiumPreviewCreatedAt ? `Created ${dateLabel(selectedUser.premiumPreviewCreatedAt)}` : "Not created"} /><Detail label="Coach" value={selectedUser.coachEnabled ? "Enabled" : "Disabled"} /><Detail label="Last seen" value={dateLabel(selectedUser.lastSeenAt)} /><Detail label="Joined" value={dateLabel(selectedUser.createdAt)} /></div>}</DialogContent></Dialog>
     <BulkConfirm open={bulkAction === "welcome"} title="Send founder's welcome" description={`This will send to ${welcome.data?.pending || 0} opted-in runners who have not received it. Unsubscribed and suppressed accounts are excluded.`} phrase="SEND WELCOME" pending={bulkMutation.isPending} onClose={() => setBulkAction(null)} onConfirm={() => bulkMutation.mutate("welcome")} />
     <BulkConfirm open={bulkAction === "product"} title="Send product update" description={`This will send to ${segments.data?.marketingAudience || 0} consented runners. The message includes one-click unsubscribe.`} phrase="SEND UPDATE" pending={bulkMutation.isPending} onClose={() => setBulkAction(null)} onConfirm={() => bulkMutation.mutate("product")} />

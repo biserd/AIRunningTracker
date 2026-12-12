@@ -87,11 +87,12 @@ test("Week 1 is saved to the authenticated runner only and admin data is protect
   process.env.DATABASE_URL ||= "postgresql://fixture:fixture@127.0.0.1:1/fixture";
   const { registerStarterJourneyRoutes } = await import("./starterJourneyRoutes");
   const db=fixture();
-  db.exec("INSERT INTO users(id) VALUES(1),(2)");
+  db.exec("ALTER TABLE funnel_events ADD COLUMN source TEXT; INSERT INTO users(id) VALUES(1),(2)");
   const adapter={
     prepare(sql:string) { const query={bind(...params:(string|number|null)[]) {
       return {
         first:async()=>db.prepare(sql).get(...params)??null,
+        all:async()=>({results:db.prepare(sql).all(...params)}),
         run:async()=>db.prepare(sql).run(...params),
       };
     }}; return query; },
@@ -128,6 +129,16 @@ test("Week 1 is saved to the authenticated runner only and admin data is protect
     assert.deepEqual([...events.values()][0].props,{session:event.session,action:"week_saved"});
     assert.equal((await request("/api/admin/starter-journey",1)).status,403);
     assert.equal((await request("/api/admin/starter-journey",99)).status,200);
+    const endpoint="/api/admin/dashboard-conversion";
+    assert.equal((await request(endpoint,1)).status,403);
+    assert.equal((await request(endpoint+"?days=180",99)).status,400);
+    const report=await request(endpoint,99);
+    assert.equal(report.headers.get("Cache-Control"),"private, no-store");
+    assert.equal((await report.json()).current.counts.visitors,0);
+    const click={session:randomUUID(),action:"coaching_checkout_clicked",offer:"trial"};
+    assert.equal((await request("/api/onboarding/event",1,"POST",{...click,offer:"bad"})).status,400);
+    assert.equal((await request("/api/onboarding/event",1,"POST",{...click,source:"fraud",event:"trial_started"})).status,204);
+    assert.deepEqual([...events.values()][1].props,click);
     db.exec("DELETE FROM users WHERE id=1");
     assert.equal(db.prepare("SELECT * FROM starter_weeks").get(),undefined);
   } finally { server.close();db.close(); }
