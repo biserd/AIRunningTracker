@@ -132,13 +132,22 @@ export default {
       return Response.json({error:'Service temporarily unavailable'},{status:503,headers:{'Retry-After':'10'}});
     }
   },
-  async scheduled(_event,env): Promise<void> {
+  async scheduled(_event,env,ctx): Promise<void> {
     // Keeps the single scheduler process alive without exposing a public execution endpoint.
     const container = getContainer(env.WEB,productionInstance);
     await container.ensureD1Runtime(Reflect.get(env,'ENABLE_SIGNUP_PAYMENT_REMINDERS') === 'true',refreshedRuntime(env));
     const response = await container.fetch('http://container/health');
     await response.body?.cancel();
     if (!response.ok) throw new Error('Production scheduler health failed');
+    // The private origin checks Eastern time and atomically claims each job in D1.
+    // Do not couple Garmin maintenance or webhook processing to a research request.
+    ctx.waitUntil((async()=>{
+      const tick = await container.fetch('http://container/internal/seo/tick',{
+        method:'POST', headers:{'X-SEO-Internal':env.D1_TRANSPORT_SECRET}
+      });
+      await tick.body?.cancel();
+      if(tick.status!==204) console.error(JSON.stringify({event:'seo_tick_unavailable',status:tick.status}));
+    })().catch(()=>console.error(JSON.stringify({event:'seo_tick_failed'}))));
     if (Reflect.get(env,'GARMIN_SYNC_ENABLED') === 'true') {
       await new GarminStore(env.DB as unknown as AtomicSqlDatabase,'').process(3);
       await new GarminHealthStore(env.DB as unknown as AtomicSqlDatabase).process(3);

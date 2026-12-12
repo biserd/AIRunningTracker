@@ -5,6 +5,7 @@ import { createServer as createViteServer, createLogger } from "vite";
 import { type Server } from "http";
 import viteConfig from "../vite.config";
 import { nanoid } from "nanoid";
+import {catalog,editionFor,needsEdition,slugPath} from "./seo/catalog";
 import { renderPublicDocument } from "./ssr/reactToolRenderer";
 import { hasYearInReviewBanner } from '../shared/yearInReviewAnnouncement';
 
@@ -98,7 +99,13 @@ export function serveStatic(app: Express, distPath = path.resolve(import.meta.di
     }
     try {
       const template = await fs.promises.readFile(indexPath, "utf-8");
-      const page = await renderPublicDocument(requestPath, template);
+      const cleanPath = requestPath.replace(/\/$/,"") || "/";
+      const dynamic = needsEdition(cleanPath);
+      const edition = dynamic ? editionFor(cleanPath,await catalog()) : undefined;
+      if(slugPath.test(cleanPath) && !edition?.guide) {
+        return res.status(404).set("X-Robots-Tag","noindex").type("text/plain").send("Guide not found.");
+      }
+      const page = await renderPublicDocument(cleanPath, template, edition);
       if (!page) {
         if (hasYearInReviewBanner(requestPath)) {
           res.type('html').send(template);
@@ -110,7 +117,7 @@ export function serveStatic(app: Express, distPath = path.resolve(import.meta.di
 
       res.status(200).set({
         "Content-Type": "text/html; charset=utf-8",
-        "Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+        "Cache-Control": dynamic ? "no-cache" : "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
       }).send(page);
     } catch (error) {
       console.error(`[SSR] React tool render failed for ${requestPath}:`, error);

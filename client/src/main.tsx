@@ -14,14 +14,16 @@ async function hydratePublicTool() {
     import("./publicToolApp"),
     import("./lib/queryClient"),
   ]);
-  const Component = await loadPublicToolComponent(window.location.pathname);
+  const data = document.getElementById("public-edition")?.textContent;
+  const edition = data ? JSON.parse(data) : undefined;
+  const Component = await loadPublicToolComponent(window.location.pathname, edition);
   if (Component) {
     const state = document.getElementById('public-shoe-state');
     if (state?.textContent) {
       const { hydrate } = await import('@tanstack/react-query');
       try { hydrate(queryClient, JSON.parse(state.textContent)); } catch { /* A fresh public query can recover. */ }
     }
-    hydrateRoot(root, <PublicToolApp Component={Component} queryClient={queryClient} />);
+    hydrateRoot(root, <PublicToolApp edition={edition} Component={Component} queryClient={queryClient} />);
     return;
   }
 

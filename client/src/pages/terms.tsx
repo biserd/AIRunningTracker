@@ -9,7 +9,7 @@ export default function TermsPage() {
       <PublicHeader />
 
       {/* Terms Content */}
-      <section className="py-20 px-6">
+      <main className="py-20 px-6">
         <div className="max-w-4xl mx-auto">
           <h1 className="text-5xl font-bold text-charcoal mb-8 text-center">
             Terms of <span className="text-strava-orange">Service</span>
@@ -152,7 +152,7 @@ export default function TermsPage() {
             </div>
           </div>
         </div>
-      </section>
+      </main>
 
       <Footer />
     </div>

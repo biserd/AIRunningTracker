@@ -54,6 +54,7 @@ export default function ContactPage() {
       <PublicHeader />
 
       <main className="max-w-6xl mx-auto px-6 py-12">
+        <h1 className="mb-8 text-3xl font-bold text-charcoal">Contact RunAnalytics support</h1>
         <div className="grid lg:grid-cols-2 gap-12">
           {/* Contact Form */}
           <div>

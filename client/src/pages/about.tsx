@@ -9,7 +9,7 @@ export default function AboutPage() {
       <PublicHeader />
 
       {/* About Content */}
-      <section className="py-20 px-6">
+      <main className="py-20 px-6">
         <div className="max-w-4xl mx-auto">
           <h1 className="text-5xl font-bold text-charcoal mb-8 text-center">
             About <span className="text-strava-orange">RunAnalytics</span>
@@ -60,7 +60,7 @@ export default function AboutPage() {
             </section>
           </div>
         </div>
-      </section>
+      </main>
 
       <Footer />
     </div>

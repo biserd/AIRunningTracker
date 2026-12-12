@@ -1,4 +1,3 @@
-import { Helmet } from "react-helmet";
 import { Link } from "wouter";
 import PublicHeader from "@/components/PublicHeader";
 import Footer from "@/components/Footer";
@@ -11,11 +10,7 @@ import { SEO } from "@/components/SEO";
 export default function APIDocs() {
   return (
     <div className="min-h-screen bg-light-grey flex flex-col">
-      <Helmet>
-        <title>Mobile API Documentation | RunAnalytics</title>
-        <meta name="description" content="Documentation for the RunAnalytics mobile API. Learn how to authenticate iOS and Android apps using JWT tokens." />
-      </Helmet>
-      <SEO title="RunAnalytics API Documentation" description="Authentication, endpoints, request examples and response formats for building integrations with the RunAnalytics API." url="https://aitracker.run/developers/api" />
+      <SEO title="Mobile API Documentation | RunAnalytics" description="Authentication, endpoints, request examples and response formats for building integrations with the RunAnalytics API." url="https://aitracker.run/developers/api" />
       
       <PublicHeader />
       

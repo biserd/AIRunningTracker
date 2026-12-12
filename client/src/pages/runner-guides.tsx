@@ -1,4 +1,5 @@
-import {useEffect} from "react";
+import {EditorialContext} from "@/lib/editorialContext";
+import {useContext,useEffect} from "react";
 import {useLocation} from "wouter";
 import PublicHeader from "@/components/PublicHeader";
 import Footer from "@/components/Footer";
@@ -34,7 +35,8 @@ const link="font-semibold underline text-teal-800 underline-offset-4 inline-bloc
 const heading="font-bold text-2xl mt-8 mb-2 tracking-tight";
 export default function RunnerGuides(){
  const [location]=useLocation(), path=location.replace(/\/$/,"");
- const guide=runnersGuides.find(g=>path==="/blog/"+g.slug);
+ const edition=useContext(EditorialContext);
+ const guide=edition.guide ?? runnersGuides.find(g=>path==="/blog/"+g.slug);
  const match=alternatives.find(id=>path==="/compare/"+id+"-vs-runanalytics");
  const vendor=match&&vendors[match];
  const article=path.startsWith("/blog/");
@@ -71,7 +73,7 @@ export default function RunnerGuides(){
    <a className={link} href="/integrations">Choose a data connection</a>
  </>}
  <nav className="mt-7 border-t flex gap-x-5 flex-wrap" aria-label="Related guides">
- {runnersGuides.filter(g=>g!==guide).slice(0,4).map(g=><a key={g.slug} className={link} href={"/blog/"+g.slug}>{g.title}</a>)}
+ {[...(edition.links??[]), ...runnersGuides.filter(g=>g.slug!==guide?.slug).slice(0,4)].map(g=><a key={g.slug} className={link} href={"/blog/"+g.slug}>{g.title}</a>)}
  <a className={link} href="/blog/how-to-improve-running-pace">Why pace slows down</a>
  <a className={link} href="/marathon-pace-chart">Print a marathon chart</a>
  <a className={link} href="/running-pace-calculator">Calculate your pace</a>

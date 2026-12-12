@@ -105,7 +105,8 @@ export default function AICoachingGuidePage() {
   const { hasActiveSubscription, isLoading: subscriptionLoading } = useSubscription();
   const { toast } = useToast();
   const [downloading, setDownloading] = useState(false);
-  const wantsDownload = new URLSearchParams(window.location.search).get("download") === "1";
+  const [wantsDownload, setWantsDownload] = useState(false);
+  useEffect(() => setWantsDownload(new URLSearchParams(window.location.search).get("download") === "1"), []);
 
   const authUrl = `/auth?mode=signup&redirect=${encodeURIComponent(PRICING_URL)}`;
   const signInToDownloadUrl = `/auth?redirect=${encodeURIComponent("/ai-running-coaching-guide?download=1")}`;
@@ -277,7 +278,7 @@ export default function AICoachingGuidePage() {
                   className="aspect-[2/3] w-full object-cover"
                   width="900"
                   height="1350"
-                  fetchPriority="high"
+                  {...{fetchpriority:"high"}}
                 />
                 <div className="absolute -right-4 bottom-12 rounded-lg bg-white px-4 py-3 text-slate-900 shadow-xl">
                   <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Standalone value</p>

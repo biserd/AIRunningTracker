@@ -100,6 +100,8 @@ import { getDashboardCalendarPeriods, getLastMonthComparisonEnd, partitionDashbo
 import { formatRunDistance, formatRunDuration, formatRunPace, runUnitLabels } from "@shared/runFormatting";
 import { summarizeTrainingSplit } from "@shared/trainingSplit";
 import { canonicalizeShoeCatalog, canonicalizeComparisons, normalizedShoeModelKey } from "@shared/shoeCanonicalization";
+import { registerSearchJobs } from "./seo/scheduler";
+import { catalog as seoCatalog, slugPath as publishedGuidePath } from "./seo/catalog";
 import { publicAcquisitionPaths } from "@shared/acquisition";
 import { sitemapDate } from "./ssr/sitemapDates";
 import { registerPublicMarkdown } from './ssr/publicMarkdown';
@@ -405,6 +407,7 @@ async function isFirstTimeWebSubscriber(
 }
 
 export async function registerRoutes(app: Express, runtime?: { schedulerDatabase: SqlDatabase }): Promise<Server> {
+  registerSearchJobs(app, authenticateAdmin);
   app.use(yearInReviewAnnouncement);
   registerStarterJourneyRoutes(app, { authenticate: authenticateJWT, admin: authenticateAdmin,
     database: async () => (await import("./d1/runtimeDatabase")).applicationSqlDatabase });
@@ -785,7 +788,10 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
 
       // Static routes have no maintained editorial revision dates. Omission is
       // more honest than request time or a guessed historical date.
-      const allPages = [...staticPages.map(page => ({ ...page, lastmod: undefined })), ...blogPages, ...shoePages, ...comparisonPages];
+      const liveGuides = (await seoCatalog()).posts.map(g=>({
+        url:"/blog/"+g.slug, changefreq:"monthly", priority:"0.8", lastmod:sitemapDate(g.published)
+      }));
+      const allPages = [...liveGuides, ...staticPages.map(page => ({ ...page, lastmod: undefined })), ...blogPages, ...shoePages, ...comparisonPages];
 
       const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -935,8 +941,10 @@ ${allPages.map(page => `  <url>
     'shoe-finder', 'rotation-planner'
   ];
 
+  const unifiedDocuments = new Set(["/about","/ai-running-coaching-guide","/developers","/developers/api","/mcp-server","/developers/mcp","/contact","/privacy","/terms"]);
   // Middleware to handle crawler requests for SEO pages (static marketing/tool pages)
   Object.entries(SEO_PAGES).forEach(([route, meta]) => {
+    if (unifiedDocuments.has(route)) return;
     // Use one React document for both human visitors and crawlers.
     if (["/blog","/pricing","/faq","/tools","/features","/chrome-extension","/proactive-running-coach","/ai-agent-coach"].includes(route)) return;
     // Skip homepage - it gets full SSG above
@@ -989,6 +997,8 @@ ${allPages.map(page => `  <url>
 
   // SSG for blog posts - serves to crawlers only for SEO, regular users get SPA
   app.get("/blog/:slug", (req: any, res, next) => {
+    if (publishedGuidePath.test(req.path.replace(/\/$/,""))) return next();
+    if (getAllBlogPosts().some(post => post.slug === req.params.slug)) return next();
     if (publicAcquisitionPaths.includes(req.path) || ["best-strava-analytics-tools-2026","how-to-improve-running-pace"].includes(req.params.slug)) return next();
     const userAgent = req.get('user-agent') || '';
 

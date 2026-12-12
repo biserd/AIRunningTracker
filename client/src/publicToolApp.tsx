@@ -1,3 +1,4 @@
+import { EditorialContext, type PublicEdition } from "./lib/editorialContext";
 import {comparisonPaths,guidePaths} from "@shared/runnerGuides";
 import { paceGuides } from "@shared/acquisition";
 import React, { type ComponentType } from "react";
@@ -15,6 +16,18 @@ type ToolModule = { default: ComponentType };
 const exactToolRoutes: Record<string, () => Promise<ToolModule>> = {
   ...Object.fromEntries(paceGuides.map(g=>[g.path,()=>import("@/pages/pace-guides")])),
   ...Object.fromEntries([...comparisonPaths,...guidePaths].map(path=>[path,()=>import("@/pages/runner-guides")])),
+  "/about": () => import("@/pages/about"),
+  "/ai-running-coaching-guide": () => import("@/pages/ai-coaching-guide"),
+  "/developers": () => import("@/pages/developers"),
+  "/developers/api": () => import("@/pages/developers/api-docs"),
+  "/mcp-server": () => import("@/pages/mcp-server"),
+  "/developers/mcp": () => import("@/pages/developers/mcp-docs"),
+  "/contact": () => import("@/pages/contact"),
+  "/privacy": () => import("@/pages/privacy"),
+  "/terms": () => import("@/pages/terms"),
+  "/blog/ai-agent-coach-proactive-coaching": () => import("@/pages/blog/ai-agent-coach-proactive-coaching"),
+  "/blog/how-to-pick-a-training-plan": () => import("@/pages/blog/how-to-pick-a-training-plan"),
+  "/blog/ai-running-coach-complete-guide-2026": () => import("@/pages/blog/ai-running-coach-complete-guide-2026"),
   "/blog":()=>import("@/pages/blog/index"),
   "/blog/best-strava-analytics-tools-2026":()=>import("@/pages/runner-guides"),
   "/blog/how-to-improve-running-pace":()=>import("@/pages/blog/how-to-improve-running-pace"),
@@ -55,11 +68,17 @@ function normalizePathname(pathname: string): string {
   return pathname;
 }
 
-export async function loadPublicToolComponent(pathname: string): Promise<ComponentType | null> {
+export async function loadPublicToolComponent(pathname: string, edition?: PublicEdition): Promise<ComponentType | null> {
   const normalizedPath = normalizePathname(pathname);
+  if (edition?.guide && normalizedPath === "/blog/"+edition.guide.slug)
+    return (await import("@/pages/runner-guides")).default;
   const exactLoader = exactToolRoutes[normalizedPath];
   if (exactLoader) return (await exactLoader()).default;
 
+  if (/^\/blog\/[a-z0-9-]+$/.test(normalizedPath)) {
+    const { getEditorialPost } = await import("@shared/editorialPosts");
+    if (getEditorialPost(normalizedPath.slice(6))) return (await import("@/pages/blog/editorial-article")).default;
+  }
   if (/^\/tools\/shoes\/compare\/[^/]+$/.test(normalizedPath)) {
     return (await import("@/pages/tools/shoe-comparison-detail")).default;
   }
@@ -81,6 +100,7 @@ interface PublicToolAppProps {
   Component: ComponentType;
   queryClient: QueryClient;
   ssrPath?: string;
+  edition?: PublicEdition;
 }
 
 // This lightweight entry loads one tool, not the entire SPA. A new route must
@@ -93,8 +113,9 @@ const useToolLocation: typeof useBrowserLocation = (options) => {
   }];
 };
 
-export function PublicToolApp({ Component, queryClient, ssrPath }: PublicToolAppProps) {
+export function PublicToolApp({ Component, queryClient, ssrPath, edition }: PublicToolAppProps) {
   return (
+    <EditorialContext.Provider value={edition ?? {}}>
     <Router ssrPath={ssrPath} hook={useToolLocation}>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
@@ -104,10 +125,12 @@ export function PublicToolApp({ Component, queryClient, ssrPath }: PublicToolApp
           <Switch>
             <Route path="/tools/shoes/compare/:slug"><Component /></Route>
             <Route path="/tools/shoes/:slug"><Component /></Route>
+            <Route path="/blog/:slug"><Component /></Route>
             <Route><Component /></Route>
           </Switch>
         </TooltipProvider>
       </QueryClientProvider>
     </Router>
+    </EditorialContext.Provider>
   );
 }

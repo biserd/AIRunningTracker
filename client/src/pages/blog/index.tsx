@@ -7,7 +7,8 @@ import PublicHeader from "@/components/PublicHeader";
 import Footer from "@/components/Footer";
 import { SEO } from "@/components/SEO";
 import { Input } from "@/components/ui/input";
-import { useMemo, useState } from "react";
+import {EditorialContext} from "@/lib/editorialContext";
+import { useContext, useMemo, useState } from "react";
 import { editorialPosts } from "@shared/editorialPosts";
 import { blogIndexTitle } from "@shared/searchPageCopy";
 
@@ -88,16 +89,22 @@ blogPosts.unshift(...editorialPosts.map((post) => ({
 })));
 
 export default function BlogIndex() {
+  const { links } = useContext(EditorialContext);
+  const articles = useMemo(() => [
+    ...(links ?? []).map(post => ({ ...post, date: dateLabel(post.published), category: "Training",
+      readTime: "Runner guide", icon: TrendingUp, gradient: "from-teal-700 to-cyan-900" })),
+    ...blogPosts
+  ], [links]);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
-  const categories = ["All", ...Array.from(new Set(blogPosts.map((post) => post.category)))];
+  const categories = ["All", ...Array.from(new Set(articles.map((post) => post.category)))];
   const filteredPosts = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
-    return blogPosts.filter((post) =>
+    return articles.filter((post) =>
       (category === "All" || post.category === category)
       && (!normalizedQuery || `${post.title} ${post.description} ${post.category}`.toLowerCase().includes(normalizedQuery))
     );
-  }, [category, query]);
+  }, [category, query, articles]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">

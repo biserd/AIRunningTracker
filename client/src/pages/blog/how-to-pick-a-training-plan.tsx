@@ -32,7 +32,7 @@ import { ArticleTrust } from "@/components/ArticleTrust";
 import { ArticleRefreshSections } from "@/components/ArticleRefreshSections";
 import Footer from "@/components/Footer";
 import { SEO } from "@/components/SEO";
-import comparisonImage from "@assets/generated_images/generic_vs_ai_plan_comparison.png";
+const comparisonImage = "/generic_vs_ai_plan_comparison.png";
 
 export default function HowToPickTrainingPlan() {
   const blogPostingSchema = {
