@@ -4,7 +4,7 @@ import PublicHeader from "@/components/PublicHeader";
 import Footer from "@/components/Footer";
 import { SEO } from "@/components/SEO";
 import { signal } from "@/lib/acquisitionEvents";
-import { runnersGuides,alternatives } from "@shared/runnerGuides";
+import { dateLabel,runnersGuides,alternatives } from "@shared/runnerGuides";
 import { access } from "@shared/acquisition";
 
 const vendors={
@@ -41,14 +41,15 @@ export default function RunnerGuides(){
  const title=guide?.title||(vendor?vendor.name+" vs RunAnalytics":article?"Best Strava analytics tools for runners in 2026":"Compare running apps by the job you need");
  const description=guide?.description||vendor?.reason||(article?"Compare free and paid ways to analyze Strava efforts, plan training or review a Garmin run, with cost examples and official sources.":"Decide whether to keep your current tracker, add coaching or choose a structured plan. Compare Strava, Garmin Connect, Runna and RunAnalytics.");
  useEffect(()=>signal(path,article?"guide":"comparison"),[path,article]);
- return <><SEO title={title+(vendor?" | Plans, sources and setup":" | RunAnalytics")} description={description} url={"https://aitracker.run"+path}/>
+ return <><SEO title={title+(vendor?" | Plans, sources and setup":" | RunAnalytics")} description={description} url={"https://aitracker.run"+path} structuredData={guide?{"@context":"https://schema.org","@type":"Article",headline:title,description,datePublished:guide.published,author:{"@type":"Organization",name:"RunAnalytics"},mainEntityOfPage:"https://aitracker.run"+path}:undefined}/>
  <PublicHeader/><main className="mx-auto max-w-3xl px-5 py-8 leading-7 text-slate-900">
  <a className={link} href={vendor?"/compare":"/blog"}>{vendor?"Compare running apps":"Runner guides"}</a>
  <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mt-4">{title}</h1>
  <p className="mt-4 text-lg">{description}</p>
- <p className="mt-4 text-sm text-slate-600">By RunAnalytics · Last checked December 12, 2026. {guide?"Examples use fictional runs.":"We sell RunAnalytics Premium. This comparison uses vendor documentation, not hands-on ratings. Prices, taxes, trials and availability vary by region, store and account."}</p>
+ <p className="mt-4 text-sm text-slate-600">By RunAnalytics · {guide?"Published "+dateLabel(guide.published):"Last checked December 12, 2026"}. {guide?"Examples use fictional runs.":"We sell RunAnalytics Premium. This comparison uses vendor documentation, not hands-on ratings. Prices, taxes, trials and availability vary by region, store and account."}</p>
  {guide?<>{guide.sections.map(([head,body])=><section key={head}><h2 className={heading}>{head}</h2><p>{body}</p></section>)}
-   <a className={link+" mt-5"} href={guide.tool[0]}>{guide.tool[1]}</a></>:<>
+   <a className={link+" mt-5"} href={guide.tool[0]}>{guide.tool[1]}</a>
+   {guide.sources?.length ? <section><h2 className={heading}>Sources</h2><ul>{guide.sources.map(([url,label])=><li key={url}><a className={link} href={url}>{label}</a></li>)}</ul></section> : null}</>:<>
    {alternatives.filter(id=>!match||id===match).map(id=>{
      const entry=vendors[id];
      return <section key={id}>
@@ -70,7 +71,7 @@ export default function RunnerGuides(){
    <a className={link} href="/integrations">Choose a data connection</a>
  </>}
  <nav className="mt-7 border-t flex gap-x-5 flex-wrap" aria-label="Related guides">
- {runnersGuides.filter(g=>g!==guide).map(g=><a key={g.slug} className={link} href={"/blog/"+g.slug}>{g.title}</a>)}
+ {runnersGuides.filter(g=>g!==guide).slice(0,4).map(g=><a key={g.slug} className={link} href={"/blog/"+g.slug}>{g.title}</a>)}
  <a className={link} href="/blog/how-to-improve-running-pace">Why pace slows down</a>
  <a className={link} href="/marathon-pace-chart">Print a marathon chart</a>
  <a className={link} href="/running-pace-calculator">Calculate your pace</a>

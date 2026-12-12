@@ -1,3 +1,4 @@
+import { PublicNavigation } from "./publicSiteNavigationView";
 import React from 'react';
 import {Activity,ArrowRight,AudioLines,BarChart3,Bell,CalendarDays,Check,ChevronDown,Mic,ShieldCheck,Smartphone,Tablet} from 'lucide-react';
 import {APP_STORE_CTA,APP_STORE_URL,getIosAppFaqs,iosPrivacySections,iosWebOfferTerms,type IosWebOffer} from './iosAppContent';
@@ -6,14 +7,15 @@ function AppStoreButton(){
  return <a className="ios-button" href={APP_STORE_URL}>{APP_STORE_CTA} <ArrowRight size={18} aria-hidden="true"/></a>;
 }
 
-function Shell({children}:{children:React.ReactNode}){
+function Shell({children,privacy=false,signedIn=false}:{children:React.ReactNode;privacy?:boolean;signedIn?:boolean}){
  return <div className="ios-site"><link rel="stylesheet" href="/ios-app/landing-v1.css" />
   <a className="ios-skip" href="#ios-main">Skip to content</a>
-  <header className="ios-nav"><div className="ios-container ios-nav-inner">
-   <a className="ios-brand" href="/" aria-label="RunAnalytics home"><span><Activity aria-hidden="true" size={23}/></span>RunAnalytics</a>
-   <nav aria-label="App navigation"><a href="/ios-app#features">The app</a><a href="/ios-app#ipad">For iPad</a><a href="/ios-app#pricing">Pricing</a><a href="/ios-app/privacy">Privacy</a></nav>
-   <a className="ios-status" href={APP_STORE_URL}><span/>App Store</a>
-  </div></header>
+  <PublicNavigation path={privacy?"/ios-app/privacy":"/ios-app"} signedIn={signedIn}/>
+  <nav className="ra-app-links" aria-label="iPhone and iPad app">
+    <a href="/ios-app#features">The app</a><a href="/ios-app#ipad">For iPad</a>
+    <a href="/ios-app#pricing">App plans</a><a href="/ios-app/privacy">App privacy</a>
+    <a href={APP_STORE_URL}>App Store <ArrowRight size={14} aria-hidden="true"/></a>
+  </nav>
   {children}
   <footer className="ios-footer"><div className="ios-container"><a className="ios-brand" href="/"><span><Activity size={20} aria-hidden="true"/></span>RunAnalytics</a><p>Your running, in focus.</p><nav aria-label="Footer"><a href="/ios-app">iPhone &amp; iPad</a><a href="/ios-app#pricing">Pricing</a><a href="/ios-app/privacy">App privacy</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a><a href="mailto:hello@aitracker.run">Contact</a><a href="/proactive-running-coach">WhatsApp coach</a></nav><small>© 2026 RunAnalytics. iPhone and iPad are trademarks of Apple Inc. Strava is a separate service.</small></div></footer>
  </div>;
@@ -21,7 +23,7 @@ function Shell({children}:{children:React.ReactNode}){
 function Shot({name,alt,tablet=false,eager=false}:{name:string;alt:string;tablet?:boolean;eager?:boolean}){
  return <img className={tablet?'ios-tablet-shot':'ios-phone-shot'} src={`/ios-app/${name}-v1.webp`} alt={alt} width={tablet?1440:600} height={tablet?993:1304} loading={eager?'eager':'lazy'} decoding="async" {...(eager?{fetchpriority:'high'}:{})}/>;
 }
-export function IosAppContent({webOffer=null}:{webOffer?:IosWebOffer|null}){return <Shell><main id="ios-main">
+export function IosAppContent({webOffer=null,signedIn=false}:{webOffer?:IosWebOffer|null;signedIn?:boolean}){return <Shell signedIn={signedIn}><main id="ios-main">
  <section className="ios-hero"><div className="ios-container ios-hero-grid"><div className="ios-hero-copy">
   <p className="ios-eyebrow"><Smartphone size={16} aria-hidden="true"/> Now on iPhone &amp; iPad</p>
   <h1>No running watch?<br/><em>Your iPhone is enough.</em></h1>
@@ -64,4 +66,4 @@ export function IosAppContent({webOffer=null}:{webOffer?:IosWebOffer|null}){retu
  <section className="ios-closing"><div className="ios-container"><p className="ios-eyebrow">Run Analytics for iPhone &amp; iPad</p><h2>Your next run.<br/>A clearer perspective.</h2><div className="ios-download-final"><AppStoreButton/></div><p>Coaching and training insights, not medical advice.<br/>An internet connection is required for AI and syncing.</p></div></section>
  </main></Shell>;}
 
-export function IosPrivacyContent(){return <Shell><main id="ios-main" className="ios-container ios-privacy-page"><a className="ios-back" href="/ios-app">← Back to the app</a><p className="ios-eyebrow">iPhone &amp; iPad / Privacy</p><h1>Your running data,<br/><em>explained clearly.</em></h1><p className="ios-lede">Run Analytics app privacy notice</p><p>Updated November 8, 2026. This app-specific notice supplements the <a href="/privacy">RunAnalytics Privacy Policy</a>, which also applies to your account. It explains the native app’s data flows and controls; it is not a separate account or service.</p><nav className="ios-privacy-toc" aria-label="Privacy topics">{iosPrivacySections.map(s=><a key={s.id} href={'#'+s.id}>{s.title}</a>)}</nav>{iosPrivacySections.map(s=><section key={s.id} id={s.id}><h2>{s.title}</h2>{s.paragraphs.map(p=><p key={p}>{p}</p>)}</section>)}<section><h2>Questions or privacy requests?</h2><p>Email <a href="mailto:hello@aitracker.run">hello@aitracker.run</a>. Include the email used for your account so we can help verify the request. Do not send passwords, sign-in links or unnecessary health information.</p><a className="ios-button" href="/privacy">Read the full privacy policy <ArrowRight size={18} aria-hidden="true"/></a></section></main></Shell>;}
+export function IosPrivacyContent({signedIn=false}:{signedIn?:boolean}={}){return <Shell privacy signedIn={signedIn}><main id="ios-main" className="ios-container ios-privacy-page"><a className="ios-back" href="/ios-app">← Back to the app</a><p className="ios-eyebrow">iPhone &amp; iPad / Privacy</p><h1>Your running data,<br/><em>explained clearly.</em></h1><p className="ios-lede">Run Analytics app privacy notice</p><p>Updated November 8, 2026. This app-specific notice supplements the <a href="/privacy">RunAnalytics Privacy Policy</a>, which also applies to your account. It explains the native app’s data flows and controls; it is not a separate account or service.</p><nav className="ios-privacy-toc" aria-label="Privacy topics">{iosPrivacySections.map(s=><a key={s.id} href={'#'+s.id}>{s.title}</a>)}</nav>{iosPrivacySections.map(s=><section key={s.id} id={s.id}><h2>{s.title}</h2>{s.paragraphs.map(p=><p key={p}>{p}</p>)}</section>)}<section><h2>Questions or privacy requests?</h2><p>Email <a href="mailto:hello@aitracker.run">hello@aitracker.run</a>. Include the email used for your account so we can help verify the request. Do not send passwords, sign-in links or unnecessary health information.</p><a className="ios-button" href="/privacy">Read the full privacy policy <ArrowRight size={18} aria-hidden="true"/></a></section></main></Shell>;}

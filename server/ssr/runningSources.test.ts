@@ -31,7 +31,7 @@ test('connection pages deliver real, canonical, accessible content without an ac
     if (path !== '/integrations') {
       assert.match(html, /FAQPage/);
       assert.match(html, /BreadcrumbList/);
-      assert.equal([...html.matchAll(/<details\b/g)].length, path === '/garmin' ? 7 : 6);
+      assert.equal([...html.replace(/<header\b[\s\S]*?<\/header>/g,"").matchAll(/<details\b/g)].length, path === '/garmin' ? 7 : 6);
     }
   }
 });
@@ -55,8 +55,9 @@ test('homepage and machine-readable copy discover both sources with honest scope
     assert.ok(publicMarkdown(path));
     assert.ok(readFileSync('server/routes.ts','utf8').includes(`url: "${path}"`));
   }
-  assert.match(html, /Garmin and Strava connections|Garmin and Strava\. One/);
-  assert.match(html, /Direct sync: new runs, optional recorded activity details/);
+  assert.match(html, /Connect Strava for one free import/);
+  assert.match(html, /Direct Garmin summaries are free/);
+  assert.match(html, /Direct Garmin data is not used for AI coaching or Runner Score/);
   assert.match(publicMarkdown('/')!, /Garmin summaries remain outside AI coaching and Runner Score/);
   for (const source of Object.values(runningSources)) {
     assert.ok(source.title.length <= 60);

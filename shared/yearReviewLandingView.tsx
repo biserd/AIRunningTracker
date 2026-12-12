@@ -1,6 +1,6 @@
 import React from "react";
-import { Activity, ArrowRight, ChevronDown, Menu } from "lucide-react";
-import { publicSiteNavigation } from "./publicSiteNavigation";
+import { Activity, ArrowRight, ChevronDown } from "lucide-react";
+import { PublicNavigation } from "./publicSiteNavigationView";
 import { yearInReviewLandingPath, yearInReviewPagePath, yearInReviewSignInPath } from "./yearInReview";
 
 export const yearReviewSamplePoster = "/year-review-sample-feed-v3.jpg";
@@ -16,21 +16,7 @@ export function YearReviewLandingContent({ siteOrigin = "", signInHref = siteOri
 }) {
   return <div className="yr-landing">
     <a className="yr-skip" href="#yr-main">Skip to content</a>
-    <header className="yr-header">
-      <div className="yr-shell yr-header-inner">
-        <a className="yr-brand" href={siteOrigin + "/"} aria-label="RunAnalytics home"><span><Activity size={20} aria-hidden="true"/></span>RunAnalytics</a>
-        <nav className="yr-desktop-nav" aria-label="Main navigation">
-          {publicSiteNavigation.map(link => <a key={link.href} href={siteOrigin + link.href}>{link.label}</a>)}
-        </nav>
-        <a className="yr-header-signin" href={signInHref}>{signInHref === yearInReviewPagePath ? "My recap" : "Sign in"}</a>
-        <details className="yr-menu">
-          <summary><Menu size={20} aria-hidden="true"/> <span>Menu</span></summary>
-          <nav aria-label="Mobile navigation">
-            {publicSiteNavigation.map(link => <a key={link.href} href={siteOrigin + link.href}>{link.label}</a>)}
-          </nav>
-        </details>
-      </div>
-    </header>
+    <PublicNavigation path={yearInReviewLandingPath} origin={siteOrigin} signedIn={signInHref===yearInReviewPagePath} signIn={signInHref}/>
     <main id="yr-main">
       <section className="yr-hero" aria-labelledby="yr-heading">
         <div className="yr-shell yr-hero-grid">

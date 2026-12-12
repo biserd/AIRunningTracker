@@ -1,4 +1,4 @@
-import {runnersGuides} from "@shared/runnerGuides";
+import {runnersGuides,dateLabel} from "@shared/runnerGuides";
 import { Link } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -23,7 +23,7 @@ interface BlogPost {
 }
 
 const blogPosts: BlogPost[] = [
-  ...runnersGuides.map(({title,description,slug})=>({title,description,slug,date:"December 12, 2026",readTime:"2 min read",category:"Training",icon:TrendingUp,gradient:"from-teal-700 to-cyan-900"})),
+  ...runnersGuides.map(({title,description,slug,published})=>({title,description,slug,date:dateLabel(published),readTime:"2 min read",category:"Training",icon:TrendingUp,gradient:"from-teal-700 to-cyan-900"})),
   {
     slug: "ai-agent-coach-proactive-coaching",
     title: "AI Agent Coach: How Proactive AI Coaching Transforms Your Running",

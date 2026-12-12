@@ -1,0 +1,91 @@
+query,intent,monthly_volume,difficulty,observed_or_target_url,status,position,observed,source,retrieved
+compare shoes side by side,comparison,30,14,/tools/shoes/compare,observed,3,2026-08-31,DataForSEO US,2026-12-12
+compare sneakers,comparison,390,18,/tools/shoes/compare,observed,9,2026-11-30,DataForSEO US,2026-12-12
+strava race predictor,tool,170,,/tools/race-predictor,observed,9,2026-09-12,DataForSEO US,2026-12-12
+compare shoes,comparison,390,18,/tools/shoes/compare,observed,10,2026-11-30,DataForSEO US,2026-12-12
+comparison of shoes,comparison,390,18,/tools/shoes/compare,observed,10,2026-11-30,DataForSEO US,2026-12-12
+shoes compare site,comparison,20,57,/tools/shoes/compare,observed,11,2026-09-02,DataForSEO US,2026-12-12
+shoe comparison,comparison,390,16,/tools/shoes/compare,observed,12,2026-11-29,DataForSEO US,2026-12-12
+running shoe comparison tool,comparison,70,55,/tools/shoes/compare,observed,13,2026-09-22,DataForSEO US,2026-12-12
+strava calculator,tool,110,41,/tools/race-predictor,observed,13,2026-09-16,DataForSEO US,2026-12-12
+100k training plans,informational,480,,/blog/ultra-marathon-training-plan-100-miler-guide,observed,14,2026-11-29,DataForSEO US,2026-12-12
+shoe comparison site,comparison,70,70,/tools/shoes/compare,observed,14,2026-09-22,DataForSEO US,2026-12-12
+shoe finder ai,comparison,30,,/tools/shoe-finder,observed,14,2026-09-02,DataForSEO US,2026-12-12
+running shoe comparison,comparison,720,48,/tools/shoes/compare,observed,16,2026-11-16,DataForSEO US,2026-12-12
+shoes comparison,comparison,390,23,/tools/shoes/compare,observed,16,2026-11-29,DataForSEO US,2026-12-12
+adios pro 5 release date,comparison,480,1,/tools/shoes/adidas-adizero-adios-pro-5,observed,17,2026-11-29,DataForSEO US,2026-12-12
+pegasus 39 vs 40,comparison,30,,/tools/shoes/compare/nike-pegasus-39-vs-nike-pegasus-40,observed,17,2026-09-12,DataForSEO US,2026-12-12
+ai shoe finder,comparison,50,,/tools/shoe-finder,observed,18,2026-09-30,DataForSEO US,2026-12-12
+running shoe compare,comparison,720,67,/tools/shoes/compare,observed,19,2026-11-16,DataForSEO US,2026-12-12
+shoe comparison running,comparison,720,67,/tools/shoes/compare,observed,19,2026-11-16,DataForSEO US,2026-12-12
+shoes comparison website,comparison,20,56,/tools/shoes/compare,observed,20,2026-10-01,DataForSEO US,2026-12-12
+sneaker comparison,comparison,390,56,/tools/shoes/compare,observed,20,2026-11-29,DataForSEO US,2026-12-12
+brooks adrenaline 24 vs 25,comparison,320,,/tools/shoes/compare/brooks-adrenaline-gts-24-vs-brooks-adrenaline-gts-25,observed,21,2026-12-02,DataForSEO US,2026-12-12
+puma fast rb nitro elite,comparison,1900,,/tools/shoes/puma-fast-rb-nitro-elite-2,observed,22,2026-11-24,DataForSEO US,2026-12-12
+compare running shoes,comparison,720,27,/tools/shoes/compare,observed,23,2026-11-27,DataForSEO US,2026-12-12
+shoe comparison website,comparison,20,70,/tools/shoes/compare,observed,23,2026-10-01,DataForSEO US,2026-12-12
+pegasus 41 vs 39,comparison,20,,/tools/shoes/compare/nike-pegasus-39-vs-nike-pegasus-40,observed,24,2026-09-12,DataForSEO US,2026-12-12
+asics gel-nimbus 27 vs 28,comparison,590,,/tools/shoes/compare/asics-gel-nimbus-28-vs-asics-gel-nimbus-27,observed,28,2026-11-19,DataForSEO US,2026-12-12
+running shoe fit finder,comparison,30,19,/tools/shoe-finder,observed,29,2026-09-03,DataForSEO US,2026-12-12
+fuelcell propel v5 review,comparison,90,,/tools/shoes/new-balance-fuelcell-propel-v5,observed,31,2026-09-15,DataForSEO US,2026-12-12
+new balance fuelcell propel v5 review,comparison,70,,/tools/shoes/new-balance-fuelcell-propel-v5,observed,31,2026-09-15,DataForSEO US,2026-12-12
+puma nitro elite 2,comparison,170,,/tools/shoes/puma-fast-r-2-nitro-elite,observed,31,2026-09-14,DataForSEO US,2026-12-12
+saucony endorphin pro 4 vs 5,comparison,170,,/tools/shoes/compare/saucony-endorphin-pro-4-vs-saucony-endorphin-pro-5,observed,31,2026-09-14,DataForSEO US,2026-12-12
+endorphin pro 4 vs pro 5,comparison,90,,/tools/shoes/compare/saucony-endorphin-pro-4-vs-saucony-endorphin-pro-5,observed,32,2026-09-24,DataForSEO US,2026-12-12
+saucony endorphin pro 5 vs 4,comparison,70,,/tools/shoes/compare/saucony-endorphin-pro-4-vs-saucony-endorphin-pro-5,observed,32,2026-09-26,DataForSEO US,2026-12-12
+running analytics,informational,30,2,/,observed,33,2026-09-03,DataForSEO US,2026-12-12
+100 mile ultramarathon training plan,informational,590,,/blog/ultra-marathon-training-plan-100-miler-guide,observed,34,2026-11-28,DataForSEO US,2026-12-12
+brooks glycerin 23 release date,comparison,720,6,/tools/shoes/brooks-glycerin-23,observed,34,2026-11-17,DataForSEO US,2026-12-12
+shoe finder tool,comparison,50,27,/tools/shoe-finder,observed,34,2026-09-26,DataForSEO US,2026-12-12
+endorphin pro 4 vs 5,comparison,50,,/tools/shoes/compare/saucony-endorphin-pro-4-vs-saucony-endorphin-pro-5,observed,35,2026-09-29,DataForSEO US,2026-12-12
+running shoe matcher,comparison,40,21,/tools/shoe-finder,observed,36,2026-09-26,DataForSEO US,2026-12-12
+what is cardiovascular drift,informational,320,11,/blog/heart-rate-drift-aerobic-decoupling,observed,36,2026-12-01,DataForSEO US,2026-12-12
+glycerin 23 vs glycerin gts 23,comparison,390,,/tools/shoes/compare/brooks-glycerin-gts-23-vs-brooks-glycerin-gts-22,observed,37,2026-11-30,DataForSEO US,2026-12-12
+performance predictor,tool,70,13,/tools/race-predictor,observed,37,2026-09-03,DataForSEO US,2026-12-12
+running shoe finder tool,comparison,40,36,/tools/shoe-finder,observed,37,2026-10-02,DataForSEO US,2026-12-12
+ai runner,informational,320,31,/,observed,39,2026-09-09,DataForSEO US,2026-12-12
+best training plan,informational,50,,/blog/how-to-pick-a-training-plan,observed,39,2026-09-30,DataForSEO US,2026-12-12
+saucony endorphin pro 3 vs 4,comparison,30,,/tools/shoes/compare/saucony-endorphin-pro-3-vs-saucony-endorphin-pro-4,observed,39,2026-10-02,DataForSEO US,2026-12-12
+what is cardiac drift,informational,320,11,/blog/heart-rate-drift-aerobic-decoupling,observed,39,2026-12-01,DataForSEO US,2026-12-12
+fuelcell propel,comparison,70,,/tools/shoes/new-balance-fuelcell-propel-v5,observed,40,2026-09-13,DataForSEO US,2026-12-12
+track time predictor,tool,20,24,/tools/race-predictor,observed,40,2026-08-26,DataForSEO US,2026-12-12
+adios pro 5,comparison,3600,,/tools/shoes/adidas-adizero-adios-pro-5,observed,42,2026-11-22,DataForSEO US,2026-12-12
+heart rate decoupling,tool,30,,/tools/aerobic-decoupling-calculator,observed,42,2026-08-29,DataForSEO US,2026-12-12
+nike vomero 18 mileage,comparison,20,,/tools/shoes/nike-vomero-18,observed,42,2026-08-27,DataForSEO US,2026-12-12
+predict race time,tool,1000,23,/tools/race-predictor,observed,42,2026-11-15,DataForSEO US,2026-12-12
+predict race times,tool,1000,11,/tools/race-predictor,observed,42,2026-11-14,DataForSEO US,2026-12-12
+5k race predictor,tool,170,14,/tools/race-predictor,observed,43,2026-09-14,DataForSEO US,2026-12-12
+gw endurance fueling calculator,tool,40,,/tools/marathon-fueling,observed,43,2026-08-29,DataForSEO US,2026-12-12
+running cadence tracker,tool,140,12,/tools/cadence-analyzer,observed,43,2026-09-12,DataForSEO US,2026-12-12
+5k predictor,tool,170,8,/tools/race-predictor,observed,44,2026-09-14,DataForSEO US,2026-12-12
+half marathon predictor,tool,170,24,/tools/race-predictor,observed,45,2026-09-11,DataForSEO US,2026-12-12
+results predictor,tool,140,,/tools/race-predictor,observed,45,2026-09-19,DataForSEO US,2026-12-12
+runbundle,informational,170,18,/tools,observed,45,2026-09-12,DataForSEO US,2026-12-12
+how to train for 100 mile race,informational,260,,/blog/ultra-marathon-training-plan-100-miler-guide,observed,46,2026-12-03,DataForSEO US,2026-12-12
+running predictor,tool,30,24,/tools/race-predictor,observed,47,2026-09-03,DataForSEO US,2026-12-12
+estimate running time,tool,70,24,/tools/race-predictor,observed,48,2026-08-30,DataForSEO US,2026-12-12
+half marathon prediction,tool,170,24,/tools/race-predictor,observed,48,2026-09-11,DataForSEO US,2026-12-12
+nike vomero 18 weight,comparison,140,2,/tools/shoes/nike-vomero-18,observed,48,2026-09-14,DataForSEO US,2026-12-12
+precision fuel calculator,tool,50,,/tools/marathon-fueling,observed,48,2026-09-26,DataForSEO US,2026-12-12
+predicted half marathon time,tool,170,4,/tools/race-predictor,observed,48,2026-09-11,DataForSEO US,2026-12-12
+adidas adios pro 5,comparison,2400,1,/tools/shoes/adidas-adizero-adios-pro-5,observed,49,2026-11-24,DataForSEO US,2026-12-12
+half marathon time prediction,tool,170,24,/tools/race-predictor,observed,49,2026-09-11,DataForSEO US,2026-12-12
+half marathon time predictor,tool,170,42,/tools/race-predictor,observed,49,2026-09-11,DataForSEO US,2026-12-12
+how to train for 100 mile run,informational,260,,/blog/ultra-marathon-training-plan-100-miler-guide,observed,49,2026-12-03,DataForSEO US,2026-12-12
+race estimator running,tool,70,33,/tools/race-predictor,observed,49,2026-09-22,DataForSEO US,2026-12-12
+vomero 18 weight,comparison,110,14,/tools/shoes/nike-vomero-18,observed,49,2026-09-16,DataForSEO US,2026-12-12
+ai running coach,target,,,/ai-running-coach,target only,,,editorial,
+running pace calculator,target,,,/running-pace-calculator,target only,,,editorial,
+marathon pace chart,target,,,/marathon-pace-chart,target only,,,editorial,
+best strava analytics tools,target,,,/blog/best-strava-analytics-tools-2026,target only,,,editorial,
+garmin running analytics,target,,,/garmin,target only,,,editorial,
+garmin recovery insights,target,,,/garmin/recovery,target only,,,editorial,
+garmin running setup,target,,,/garmin/setup,target only,,,editorial,
+running app comparison,target,,,/compare,target only,,,editorial,
+marathon fueling calculator,target,,,/tools/marathon-fueling,target only,,,editorial,
+race time predictor,target,,,/tools/race-predictor,target only,,,editorial,
+how to analyze a strava run,target,,,/blog/how-to-analyze-a-strava-run,target only,,,editorial,
+strava vs runanalytics,target,,,/compare/strava-vs-runanalytics,target only,,,editorial,
+weekly running recap,target,,,/training-recap,target only,,,editorial,
+half marathon pace calculator,target,,,/half-marathon-pace-calculator,target only,,,editorial,
+runna alternative,target,,,/compare/runna-vs-runanalytics,target only,,,editorial,
