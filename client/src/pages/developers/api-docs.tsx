@@ -14,12 +14,10 @@ export default function APIDocs() {
       
       <PublicHeader />
       
-      <main className="flex-1 max-w-5xl mx-auto px-6 py-8">
-        <Link href="/developers">
-          <a className="flex items-center gap-2 text-gray-600 hover:text-strava-orange mb-6" data-testid="link-back-developers">
-            <ArrowLeft className="h-4 w-4" />
-            Back to Developer Hub
-          </a>
+      <main className="w-full min-w-0 flex-1 max-w-5xl mx-auto px-4 sm:px-6 py-8 [overflow-wrap:anywhere]">
+        <Link href="/developers" className="flex items-center gap-2 text-gray-600 hover:text-strava-orange mb-6" data-testid="link-back-developers">
+          <ArrowLeft className="h-4 w-4" />
+          Back to Developer Hub
         </Link>
 
         <div className="mb-8">
@@ -970,7 +968,7 @@ export default function APIDocs() {
               <CardDescription>Common error codes you may encounter</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="border rounded-lg overflow-hidden">
+              <div className="border rounded-lg overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50">
                     <tr>

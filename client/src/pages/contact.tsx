@@ -195,10 +195,8 @@ export default function ContactPage() {
                   <p className="text-gray-600 mb-3">
                     Check out our comprehensive FAQ page for quick answers to common questions.
                   </p>
-                  <Link href="/faq">
-                    <a className="inline-flex items-center text-strava-orange hover:underline font-medium">
-                      Visit FAQ Page →
-                    </a>
+                  <Link href="/faq" className="inline-flex items-center text-strava-orange hover:underline font-medium">
+                    Visit FAQ Page →
                   </Link>
                 </div>
               </div>
