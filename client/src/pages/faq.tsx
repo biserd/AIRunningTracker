@@ -1,3 +1,4 @@
+import { access } from "@shared/acquisition";
 import { HelpCircle, Zap, Target, BarChart, Shield, Clock, Bot } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -58,7 +59,7 @@ export default function FAQPage() {
                 <div>
                   <h3 className="font-semibold text-charcoal mb-2">Is RunAnalytics free to use?</h3>
                   <p>
-                    Eligible new accounts can start a 7-day trial with full access to Premium features: AI coaching, race predictions, training plans, and advanced analytics. A payment card is required, you pay $0 today, and you can cancel before the trial ends to avoid a charge. Standard renewal prices are $7.99/month or $79.99/year; see Pricing for any introductory web offer.
+                    Manual pace, split and race calculators and shoe comparisons work without registration. {access.account} {access.garmin} {access.strava} <a href="/pricing" className="underline">Compare access and current terms</a>.
                   </p>
                 </div>
               </div>
@@ -76,9 +77,7 @@ export default function FAQPage() {
                 <div>
                   <h3 className="font-semibold text-charcoal mb-2">What kind of insights do you provide?</h3>
                   <p>
-                    Our AI analyzes your running data to provide insights on performance trends, pace analysis, 
-                    training load, recovery recommendations, race predictions, injury risk assessment, and 
-                    personalized training plans. Each insight is tailored to your specific running patterns and goals.
+                    Compare pace and training load, explore race estimates, or get eligible Strava-based coaching suggestions. Estimates are not guarantees or medical assessments.
                   </p>
                 </div>
                 
@@ -92,9 +91,7 @@ export default function FAQPage() {
                 <div>
                   <h3 className="font-semibold text-charcoal mb-2">What is the Runner Score?</h3>
                   <p>
-                    The Runner Score is our comprehensive fitness metric that evaluates multiple aspects of your 
-                    running performance including endurance, speed, consistency, and efficiency. It's displayed 
-                    on a radar chart with scores from 0-100 across different categories.
+                    {access.score}
                   </p>
                 </div>
               </div>
@@ -184,9 +181,7 @@ export default function FAQPage() {
                 <div>
                   <h3 className="font-semibold text-charcoal mb-2">How often should I sync my Strava data?</h3>
                   <p>
-                    Your Strava data syncs automatically after each run when connected. For the most accurate 
-                    insights and real-time performance tracking, we recommend keeping your Strava connection active. 
-                    You can also manually sync from your dashboard if needed.
+                    {access.strava} Keep the connection active and check the dashboard for any missing runs.
                   </p>
                 </div>
               </div>
@@ -242,7 +237,7 @@ export default function FAQPage() {
                 <div>
                   <h3 className="font-semibold text-charcoal mb-2">What is AI Agent Coach?</h3>
                   <p>
-                    AI Agent Coach is a Premium feature that proactively analyzes every run after it syncs from 
+                    AI Agent Coach is a Premium feature that proactively analyzes eligible runs after they sync from
                     Strava. Instead of waiting for you to check dashboards, it delivers personalized coaching 
                     recaps, observations, and next-step recommendations automatically.
                   </p>
@@ -289,9 +284,7 @@ export default function FAQPage() {
                 <div>
                   <h3 className="font-semibold text-charcoal mb-2">Is my running data secure?</h3>
                   <p>
-                    Absolutely. We use enterprise-grade security measures including data encryption, secure 
-                    authentication, and trusted cloud infrastructure. Your data is never shared with third parties 
-                    without your explicit consent. Read our <Link href="/privacy" className="text-strava-orange hover:underline">Privacy Policy</Link> for details.
+                    You choose which sources to connect. For how account information and authorized activity data are handled, read our <Link href="/privacy" className="text-strava-orange hover:underline">Privacy Policy</Link> for details.
                   </p>
                 </div>
                 

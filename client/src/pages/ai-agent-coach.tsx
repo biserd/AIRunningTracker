@@ -8,7 +8,6 @@ import {
   Zap, 
   MessageCircle,
   CheckCircle,
-  Star,
   ArrowRight,
   Sparkles,
   Bell,
@@ -35,19 +34,14 @@ export default function AIAgentCoachLanding() {
       "@type": "Organization",
       "name": "RunAnalytics"
     },
-    "offers": {
-      "@type": "Offer",
-      "priceCurrency": "USD",
-      "price": "7.99",
-      "availability": "https://schema.org/InStock"
-    }
+
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-blue-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
       <SEO
         title="AI Agent Coach - Proactive Running Coach | RunAnalytics Premium"
-        description="Get an always-on AI running coach that proactively analyzes every run and delivers personalized coaching recaps, next-step recommendations, and training insights. Premium feature."
+        description="Get an always-on AI running coach that proactively analyzes eligible synced Strava runs and delivers personalized coaching recaps, next-step recommendations, and training insights. Premium feature."
         keywords="AI agent coach, proactive running coach, automated running feedback, AI training analysis, personalized coaching, running AI, Strava coaching, post-run analysis"
         url="https://aitracker.run/ai-agent-coach"
         type="website"
@@ -69,7 +63,7 @@ export default function AIAgentCoachLanding() {
           </h1>
           
           <p className="text-xl sm:text-2xl text-gray-700 dark:text-gray-300 mb-4 max-w-3xl mx-auto leading-relaxed">
-            AI Agent Coach proactively analyzes every run and delivers personalized coaching without you asking.
+            AI Agent Coach proactively analyzes eligible synced Strava runs and delivers personalized coaching without you asking.
           </p>
           
           <p className="text-lg text-gray-600 dark:text-gray-400 mb-8 max-w-2xl mx-auto">
@@ -80,7 +74,7 @@ export default function AIAgentCoachLanding() {
             <Link href={isAuthenticated ? "/dashboard?openChat=true" : "/pricing?benefit=coach_chat&source=ai_agent_coach"}>
               <Button size="lg" className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white px-8 py-6 text-lg shadow-xl hover:shadow-2xl transition-all" data-testid="cta-start-trial">
                 <Sparkles className="mr-2" size={20} />
-                {isAuthenticated ? "Open AI Coach" : "See Premium and start trial"} <ArrowRight className="ml-2" size={20} />
+                {isAuthenticated ? "Open AI Coach" : "Check Premium eligibility"} <ArrowRight className="ml-2" size={20} />
               </Button>
             </Link>
             <Link href="/blog/ai-agent-coach-proactive-coaching">
@@ -138,7 +132,7 @@ export default function AIAgentCoachLanding() {
               </div>
               <h3 className="text-xl font-bold text-charcoal dark:text-white mb-2">You Run</h3>
               <p className="text-gray-600 dark:text-gray-300">
-                Complete any run and sync it to Strava as usual. No extra steps required.
+                Connect Strava and enable coaching. Ongoing sync requires Premium or an eligible trial.
               </p>
             </div>
 
@@ -272,71 +266,6 @@ export default function AIAgentCoachLanding() {
           </div>
         </section>
 
-        <section className="py-16 bg-white dark:bg-slate-800 rounded-3xl shadow-xl mb-16 px-8" data-testid="section-testimonials">
-          <div className="text-center mb-12">
-            <div className="flex justify-center gap-1 mb-4">
-              {[1,2,3,4,5].map(i => (
-                <Star key={i} className="fill-yellow-400 text-yellow-400" size={28} />
-              ))}
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-bold text-charcoal dark:text-white mb-4" data-testid="heading-testimonials">
-              What Runners Are Saying
-            </h2>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            <Card className="border-0 shadow-lg dark:bg-slate-700">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-12 h-12 bg-gradient-to-r from-purple-600 to-blue-600 rounded-full flex items-center justify-center text-white font-bold">
-                    MR
-                  </div>
-                  <div>
-                    <p className="font-bold dark:text-white">Michael R.</p>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Ultra Runner</p>
-                  </div>
-                </div>
-                <p className="text-gray-700 dark:text-gray-300 italic">
-                  "I used to ignore my data. Now I actually understand what each run means for my training. The next-step recommendations are spot on."
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="border-0 shadow-lg dark:bg-slate-700">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-12 h-12 bg-gradient-to-r from-orange-500 to-red-600 rounded-full flex items-center justify-center text-white font-bold">
-                    KT
-                  </div>
-                  <div>
-                    <p className="font-bold dark:text-white">Katie T.</p>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Half Marathon</p>
-                  </div>
-                </div>
-                <p className="text-gray-700 dark:text-gray-300 italic">
-                  "The proactive coaching is a game-changer. I don't have to remember to check my stats; the insights come to me."
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="border-0 shadow-lg dark:bg-slate-700">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-12 h-12 bg-gradient-to-r from-green-500 to-teal-600 rounded-full flex items-center justify-center text-white font-bold">
-                    DL
-                  </div>
-                  <div>
-                    <p className="font-bold dark:text-white">David L.</p>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">10K Racer</p>
-                  </div>
-                </div>
-                <p className="text-gray-700 dark:text-gray-300 italic">
-                  "I set my coaching tone to 'direct' and the AI doesn't hold back. Finally, feedback that pushes me to improve."
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-        </section>
 
         <section className="py-16 text-center" data-testid="section-cta-bottom">
           <div className="bg-gradient-to-r from-purple-600 to-blue-600 rounded-3xl p-12 text-white">
@@ -344,13 +273,13 @@ export default function AIAgentCoachLanding() {
               Ready for Proactive Coaching?
             </h2>
             <p className="text-xl text-purple-100 mb-8 max-w-2xl mx-auto">
-              Join thousands of runners getting personalized coaching after every run.
+              See what coaching can look like after a run. Ongoing Strava coaching needs Premium or an eligible trial.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link href="/auth">
+              <Link href="/sample-run-analysis">
                 <Button size="lg" className="bg-white text-purple-700 hover:bg-gray-100 px-8 py-6 text-lg" data-testid="cta-bottom-start">
                   <Zap className="mr-2 h-5 w-5" />
-                  Start Premium Trial
+                  See sample analysis
                 </Button>
               </Link>
               <Link href="/pricing">
@@ -360,7 +289,7 @@ export default function AIAgentCoachLanding() {
               </Link>
             </div>
             <p className="text-sm text-purple-200 mt-6" data-testid="text-pricing-info">
-              AI Agent Coach is included with RunAnalytics Premium at $7.99/month
+              Compare current pricing and trial eligibility before checkout.
             </p>
           </div>
         </section>

@@ -219,6 +219,7 @@ export const blogPosts: BlogPostContent[] = [
   },
   {
     slug: "best-strava-analytics-tools-2026",
+    updated: "2026-12-12",
     title: "Best Strava Analytics Tools 2026",
     description: "Comprehensive comparison of the top Strava analytics platforms to help you choose the right tool for your training needs.",
     date: "January 15, 2026",
@@ -260,6 +261,7 @@ export const blogPosts: BlogPostContent[] = [
   },
   {
     slug: "how-to-improve-running-pace",
+    updated: "2026-12-12",
     title: "How to Improve Running Pace: Complete Guide",
     description: "Practical pace training with intervals, tempo running, strength work, recovery and safety context.",
     date: "January 15, 2026",

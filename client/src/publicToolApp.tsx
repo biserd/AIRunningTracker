@@ -1,3 +1,5 @@
+import {comparisonPaths,guidePaths} from "@shared/runnerGuides";
+import { paceGuides } from "@shared/acquisition";
 import React, { type ComponentType } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -11,6 +13,20 @@ import { ToolJourneyTracker } from "@/components/ToolJourneyTracker";
 type ToolModule = { default: ComponentType };
 
 const exactToolRoutes: Record<string, () => Promise<ToolModule>> = {
+  ...Object.fromEntries(paceGuides.map(g=>[g.path,()=>import("@/pages/pace-guides")])),
+  ...Object.fromEntries([...comparisonPaths,...guidePaths].map(path=>[path,()=>import("@/pages/runner-guides")])),
+  "/blog":()=>import("@/pages/blog/index"),
+  "/blog/best-strava-analytics-tools-2026":()=>import("@/pages/runner-guides"),
+  "/blog/how-to-improve-running-pace":()=>import("@/pages/blog/how-to-improve-running-pace"),
+  "/training-recap": () => import("@/pages/training-recap"),
+  "/sample-run-analysis": () => import("@/pages/sample-run-analysis"),
+  "/running-pace-calculator": () => import("@/pages/running-pace-calculator"),
+  "/pricing": () => import("@/pages/pricing"),
+  "/faq": () => import("@/pages/faq"),
+  "/features": () => import("@/pages/features"),
+  "/chrome-extension": () => import("@/pages/chrome-extension"),
+  "/proactive-running-coach": () => import("@/pages/proactive-running-coach"),
+  "/ai-agent-coach": () => import("@/pages/ai-agent-coach"),
   "/": () => import("@/pages/landing"),
   "/integrations": () => import("@/pages/integrations"),
   "/garmin": () => import("@/pages/integrations").then(m => ({default:m.GarminLandingPage})),

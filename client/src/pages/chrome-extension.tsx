@@ -30,7 +30,7 @@ const structuredData = {
   operatingSystem: "Chrome",
   applicationCategory: "BrowserApplication",
   description:
-    "Free Chrome extension that adds AI-powered RunAnalytics insights directly to every Strava activity page: run grade, Runner Score, readiness, and injury risk, with no extra clicks.",
+    "Free Chrome extension that adds AI-powered RunAnalytics insights directly to a matching Strava activity page: run grade, Runner Score, readiness, and injury risk, with no extra clicks.",
   url: "https://aitracker.run/chrome-extension",
   downloadUrl: CHROME_STORE_URL,
   offers: {
@@ -48,7 +48,7 @@ const structuredData = {
 const features = [
   {
     icon: Gauge,
-    title: "Run Grade on Every Activity",
+    title: "Run grade on matched runs",
     description:
       "See an instant A–F grade for each Strava run, scored against your own history: right on the activity page.",
   },
@@ -56,7 +56,7 @@ const features = [
     icon: TrendingUp,
     title: "Your Runner Score",
     description:
-      "Your performance index, updated with every run, surfaced inline so you always know where you stand.",
+      "Get a view of consistency, performance, volume and improvement from your Strava history when available.",
   },
   {
     icon: Activity,
@@ -74,7 +74,7 @@ const features = [
     icon: Brain,
     title: "AI Coaching Insights",
     description:
-      "The same AI engine that powers RunAnalytics, delivering context-aware takeaways for each run.",
+      "Review available takeaways on matching imported activities.",
   },
   {
     icon: Zap,
@@ -101,7 +101,7 @@ const steps = [
     icon: MousePointerClick,
     title: "Open any Strava run",
     description:
-      "Visit any Strava activity page and the RunAnalytics panel appears with your grade, score, readiness, and insights.",
+      "Visit a matching Strava run and the RunAnalytics panel appears with your grade, score, readiness, and insights.",
   },
 ];
 
@@ -109,8 +109,8 @@ export default function ChromeExtensionLanding() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-blue-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
       <SEO
-        title="RunAnalytics Chrome Extension for Strava | AI Insights on Every Run"
-        description="Add AI-powered running insights to every Strava activity with the free RunAnalytics Chrome extension. Get run grades, your Runner Score, readiness, and injury-risk signals without leaving Strava."
+        title="RunAnalytics Chrome Extension for Strava | Insights on Linked Runs"
+        description="Add AI-powered running insights to a matching Strava activity with the free RunAnalytics Chrome extension. Get run grades, your Runner Score, readiness, and injury-risk signals without leaving Strava."
         keywords="Strava Chrome extension, RunAnalytics extension, Strava AI insights, running analytics chrome extension, Strava run grade, Runner Score extension, Strava browser extension"
         url="https://aitracker.run/chrome-extension"
         ogImage="https://aitracker.run/public-objects/og/chrome-extension.jpg"
@@ -129,13 +129,11 @@ export default function ChromeExtensionLanding() {
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold text-charcoal dark:text-white mb-6 leading-tight">
             AI Running Insights on{" "}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-orange-600">
-              Every Strava Run
+              Your Strava Runs
             </span>
           </h1>
           <p className="text-xl sm:text-2xl text-gray-700 dark:text-gray-300 mb-8 max-w-3xl mx-auto leading-relaxed">
-            The free RunAnalytics Chrome extension drops your run grade, Runner
-            Score, readiness, and injury-risk signals straight onto every Strava
-            activity page: no extra clicks, no new tab.
+            Install free and sign in to see a brief on matching Strava activities in your account. Briefs are free during beta. Ongoing Strava sync and personalized coaching require Premium or an eligible trial.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-6">
@@ -148,7 +146,7 @@ export default function ChromeExtensionLanding() {
                 <Chrome className="mr-2" size={20} /> Add to Chrome: Free
               </Button>
             </a>
-            <Link href="/auth">
+            <Link href="/auth?redirect=%2Fdashboard">
               <Button
                 size="lg"
                 variant="outline"
@@ -160,7 +158,7 @@ export default function ChromeExtensionLanding() {
             </Link>
           </div>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Works alongside your free RunAnalytics account. Install in seconds.
+            Works alongside your free RunAnalytics account. Availability depends on imported data.
           </p>
         </section>
 

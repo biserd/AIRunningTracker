@@ -36,7 +36,7 @@ async function bootSpa() {
 }
 
 if (root?.dataset.ssrTool === "true") {
-  const interactiveTool = /^\/tools\/(?:race-predictor|marathon-fueling|shoe-compare|shoe-finder|rotation-planner|shoes\/compare)(?:\/|$)/.test(window.location.pathname);
+  const interactiveTool = /(?:pace-|sample-run-analysis|pricing|training-recap|race-split-calculator)/.test(window.location.pathname) || /^\/tools\/(?:race-predictor|marathon-fueling|shoe-compare|shoe-finder|rotation-planner|shoes\/compare)(?:\/|$)/.test(window.location.pathname);
   if (interactiveTool) {
     void hydratePublicTool();
   } else {

@@ -40,12 +40,15 @@ test("cadence score is always finite and within 0-100", () => {
 
 test("shoe aliases resolve to one sourced canonical record", () => {
   const shoes = [
-    { id: 1, brand: "ASICS", model: "Novablast 5 Men's", slug: "asics-novablast-5-mens" },
+    { id: 1, brand: "ASICS", model: "Novablast 5", slug: "asics-novablast-5-alias" },
     { id: 2, brand: "Asics", model: "Novablast 5", slug: "asics-novablast-5", sourceUrl: "https://example.com", lastVerified: "2026-08-01" },
   ];
   const result = canonicalizeShoeCatalog(shoes);
   assert.equal(result.canonicalShoes.length, 1);
-  assert.equal(result.aliasToCanonical.get("asics-novablast-5-mens"), "asics-novablast-5");
+  assert.equal(result.aliasToCanonical.get("asics-novablast-5-alias"), "asics-novablast-5");
+  const withVariant=canonicalizeShoeCatalog([...shoes,{id:3,brand:"ASICS",model:"Novablast 5 Men's",slug:"asics-novablast-5-mens"}]);
+  assert.equal(withVariant.canonicalShoes.length,2);
+  assert.equal(withVariant.aliasToCanonical.has("asics-novablast-5-mens"),false);
 });
 
 test("training paces are ordered from faster to slower within every zone", () => {

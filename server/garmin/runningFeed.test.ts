@@ -10,7 +10,7 @@ import {RunningFeed,registerRunningFeed,runningOverview} from './runningFeed';
 import {garminFeedRun,mergeRunningFeed,type FeedRun} from '../../shared/runningFeed';
 import type {GarminRun} from '../../shared/garmin';
 import {FREE_ACTIVITY_LIMIT} from '../../shared/entitlements';
-import {summarizeYear} from '../../shared/yearInReview';
+import {recapLines,recapPeriods,summarizeYear} from '../../shared/yearInReview';
 import {createYearReviewRecorded5k} from '../services/yearReviewRecorded5k';
 const g=(id='g1',overrides:Partial<GarminRun>={}):GarminRun=>({id,name:'Garmin morning run',type:'RUNNING',startDate:'2026-11-07T12:00:00.000Z',offsetSeconds:-18000,distance:5000,duration:1800,averageSpeed:5000/1800,averageHeartRate:145,maxHeartRate:165,cadence:170,elevationGain:null,calories:350,device:'Garmin',manual:false,...overrides});
 const s=(id='s1',overrides:Partial<FeedRun>={}):FeedRun=>({...garminFeedRun(g()),id,source:'strava',sources:['strava'],name:'Strava run',stravaRecordId:1,garminActivityId:null,detailUrl:'/activity/1',deleteUrl:'/api/activities/1',grade:'B',...overrides});
@@ -183,4 +183,28 @@ test('authenticated recap uses the exact 5K effort from a 5.17K race without exp
     await fetch(url,{headers:{authorization:'Bearer 1'}}).then(r=>r.json());
     assert.equal(reads,1);
   } finally {server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));f.sqlite.close();}
+});
+
+test("weekly and monthly cards are phone only, cross year safely, and respect selected fields",()=>{
+ const now=new Date("2027-01-02T12:00:00Z");
+ const phone={source:"phone",sources:["phone"],distance:4100,movingTime:1200,startDate:"2026-12-31T09:00:00Z"} as const;
+ const a=recapPeriods([s(),garminFeedRun(g()),{...phone,sources:["phone","strava"]},{...phone,sources:["phone"]},
+   {...phone,sources:["phone"],startDate:"2027-01-01T09:00:00Z"},{...phone,sources:["phone"],startDate:"2027-01-02T15:00:00Z"}],"km",now);
+ assert.deepEqual(a,{week:{runs:2,meters:8200,days:2},month:{runs:1,meters:4100,days:1},miles:false});
+ assert.deepEqual(recapLines(a,"week",["Runs"]),[{label:"Runs",value:"2"}]);
+ assert.deepEqual(recapLines(a,"month",[]),[]);
+});
+test("free private recap requires authentication and never exports another owner's data or metadata",async()=>{
+ const f=fixture(),app=express();
+ for(const id of [1,2])f.sqlite.prepare("INSERT INTO phone_runs(user_id,id,name,start_date,distance,moving_time,elapsed_time,created_at,metadata) VALUES(?,?,?,?,?,?,?,?,?)")
+ .run(id,"local-"+id,"Sensitive title","2026-11-06T08:00:00.000Z",1000*id,330,350,"2026-11-06T09:00:00.000Z",'{"notes":"private","averageHeartrate":140}');
+ registerRunningFeed(app,{authenticate(req,res,next){if(req.get("authorization")!=="Bearer owner")return res.sendStatus(401);(req as any).user={id:2};next()},db:async()=>f.db,now:()=>new Date("2026-11-07T12:00:00Z")});
+ const server=app.listen(0,"127.0.0.1");await new Promise<void>(resolve=>server.once("listening",resolve));
+ try{
+ const path="http://127.0.0.1:"+(server.address() as AddressInfo).port+"/api/runs/training-recap?userId=1";
+ assert.equal((await fetch(path)).status,401);
+ const res=await fetch(path,{headers:{Authorization:"Bearer owner"}});
+ assert.equal(res.status,200);assert.equal(res.headers.get("cache-control"),"private, no-store");
+ assert.deepEqual(await res.json(),{week:{runs:1,meters:2000,days:1},month:{runs:1,meters:2000,days:1},miles:true});
+ }finally{server.closeAllConnections();server.close();f.sqlite.close();}
 });

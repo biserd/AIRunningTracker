@@ -60,6 +60,7 @@ export function YearReviewLandingContent({ siteOrigin = "", signInHref = siteOri
           <article><span className="yr-number" aria-hidden="true">03</span><h3>Share the highlights</h3><p>Download a 4:5 recap poster. The optional weekly streak uses only runs recorded in Run Analytics.</p></article>
         </div>
       </section>
+      <div className="yr-shell"><a style={{display:"inline-block",padding:"14px 0",textDecoration:"underline"}} href={siteOrigin+"/running-pace-calculator"}>Plan your next goal for free</a> · <a style={{display:"inline-block",padding:"14px 0",textDecoration:"underline"}} href={siteOrigin+"/training-recap"}>Try a weekly or monthly recap</a></div>
       <section className="yr-start-wrap" aria-labelledby="yr-start-heading"><div className="yr-shell yr-start">
         <div><p className="yr-kicker">YOUR RECAP STAYS PRIVATE</p><h2 id="yr-start-heading">Start with the runs you have.</h2>
         <p>Sign in with your Run Analytics account. Runs you saved in the app or synced from <a href={siteOrigin + "/strava"}>Strava</a> or <a href={siteOrigin + "/garmin"}>Garmin</a> can count toward your private recap. You decide whether to share the poster; it doesn’t include your name, routes, or GPS data.</p></div>

@@ -68,7 +68,7 @@ export default function TrainingPaceCalculator() {
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
         <div className="mb-8 max-w-3xl">
           <Badge className="mb-4 bg-strava-orange">Free calculator</Badge>
-          <h1 className="text-3xl font-bold text-charcoal dark:text-white sm:text-5xl">Training Pace Calculator</h1>
+          <h1 className="text-3xl font-bold text-charcoal dark:text-white sm:text-5xl">Training Pace Calculator</h1><a className="inline-block py-3 text-teal-800 underline" href="/running-pace-calculator">Calculate a single finish pace</a>
           <p className="mt-4 text-lg text-slate-600 dark:text-slate-300">Turn a recent race into practical pace ranges, with an explicit usefulness rating and no false precision.</p>
         </div>
 

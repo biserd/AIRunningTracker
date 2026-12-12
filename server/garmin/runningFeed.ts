@@ -5,7 +5,7 @@ import {phoneFeedRun,type PhoneRunRow} from '../services/phoneRuns';
 import type {GarminRun} from '../../shared/garmin';
 import {FREE_ACTIVITY_LIMIT,hasPremiumAccess} from '../../shared/entitlements';
 import {getDashboardCalendarPeriods,getLastMonthComparisonEnd,partitionDashboardActivities} from '../services/dashboardPeriods';
-import {defaultReviewYear,summarizeYear,yearInReviewPath} from '../../shared/yearInReview';
+import {recapPeriods,reviewWeekStart,trainingRecapPath,defaultReviewYear,summarizeYear,yearInReviewPath} from '../../shared/yearInReview';
 import {yearReviewEditorialPath} from '../../shared/yearReviewNarrative';
 import {selectYearReviewTone} from '../services/yearReviewEditorial';
 interface StravaRow {id:number;name:string;start_date:string;type:string;distance:number;moving_time:number;elapsed_time:number|null;average_speed:number;average_heartrate:number|null;total_elevation_gain:number|null;cached_grade:string|null;locked_for_free:number|null;elev_high?:number|null;timezone?:string|null;strava_id?:string|null;}
@@ -129,6 +129,24 @@ export function registerRunningFeed(app:Express,deps:{authenticate:RequestHandle
   app.get(yearReviewEditorialPath,deps.authenticate,async(_req,res)=>{
     res.set({'Cache-Control':'private, no-store','X-Robots-Tag':'noindex'});
     return res.json({tone:await selectYearReviewTone()});
+  });
+  app.get(trainingRecapPath,deps.authenticate,async(req,res)=>{
+    res.set({'Cache-Control':'private, no-store','X-Robots-Tag':'noindex'});
+    try {
+      const owner=(req as any).user.id, db=await deps.db(), now=deps.now?.()||new Date();
+      const start=Math.min(reviewWeekStart(now.getTime()),Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1));
+      const user=await db.prepare('SELECT unit_preference FROM users WHERE id=?').bind(owner).first<{unit_preference:string|null}>();
+      if(!user)return res.sendStatus(404);
+      const rows:FeedRun[]=[];
+      for(let offset=0;;offset+=1000){
+        const batch=await db.prepare(`SELECT id,'' AS name,start_date,distance,moving_time,elapsed_time FROM phone_runs
+          WHERE user_id=? AND start_date>=? AND start_date<=? ORDER BY start_date,id LIMIT 1000 OFFSET ?`)
+          .bind(owner,new Date(start).toISOString(),now.toISOString(),offset).all<PhoneRunRow>();
+        rows.push(...batch.results.map(phoneFeedRun));
+        if(batch.results.length<1000)break;
+      }
+      return res.json(recapPeriods(rows,user.unit_preference||"km",now));
+    }catch{return res.status(503).json({message:"Recap unavailable."})}
   });
   app.get(yearInReviewPath,deps.authenticate,async(req,res)=>{
     res.set({'Cache-Control':'private, no-store','X-Robots-Tag':'noindex'});

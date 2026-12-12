@@ -11,8 +11,15 @@ function trackImage() {
   return track;
 }
 
+import type { recapLines } from "@shared/yearInReview";
+export function renderPeriodPoster(period:"week"|"month",lines:ReturnType<typeof recapLines>,sample:boolean){
+  return renderPoster({period,lines,sample});
+}
 /** Renders only the approved share model, client-side; the private recap is never serialized into the PNG. */
 export async function renderFigmaYearPoster(data: ReturnType<typeof figmaReviewShareData>): Promise<Blob> {
+  return renderPoster(data);
+}
+async function renderPoster(data:ReturnType<typeof figmaReviewShareData>|{period:"week"|"month";lines:ReturnType<typeof recapLines>;sample:boolean}):Promise<Blob>{
   const [art]=await Promise.all([trackImage(),document.fonts.load('700 36px "Space Grotesk"'),document.fonts.load('700 10px "Review Inter"')]);
   const canvas=document.createElement("canvas");
   const width=360,height=450,margin=24;
@@ -49,6 +56,16 @@ export async function renderFigmaYearPoster(data: ReturnType<typeof figmaReviewS
   ctx.drawImage(art,(width-artW)/2,artY+(artHeight-artH)/2,artW,artH);
   ctx.restore();
 
+  if("period" in data){
+    label("RunAnalytics",margin,34,16,ink,true);
+    label(data.sample?"SAMPLE DATA":"RUNNING RECAP",width-margin,34,10,rust,false,138,"right");
+    label(data.period==="week"?"This week on the run":"This month on the run",margin,275,24,ink,true);
+    data.lines.forEach(({label:title,value},i)=>{
+      label(title,margin,314+37*i,15,muted);
+      label(value,width-margin,314+37*i,23,rust,true,180,"right");
+    });
+    label("aitracker.run/training-recap",margin,428,13,ink,true);
+  }else{
   label("aitracker.run",margin,34,16,ink,true,150,"left",-.4);
   label(`${data.year} YEAR IN REVIEW`,width-margin,33,9,rust,false,146,"right",.7);
   label("A year in motion.",margin,265,22,ink,true,contentWidth,"left",-.7);
@@ -75,5 +92,6 @@ export async function renderFigmaYearPoster(data: ReturnType<typeof figmaReviewS
     label(value,x,407,18,ink,true,98,"left",-.5);
     label(title,x,425,9,muted,false,99,"left",.55);
   });
+  }
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("PNG export failed")),"image/png"));
 }

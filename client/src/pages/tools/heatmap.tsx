@@ -54,7 +54,7 @@ const HEATMAP_FAQS = [
 export default function RunningHeatmapPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const mapRef = useRef<LeafletMap | null>(null);
-  const leafletRef = useRef<typeof import("leaflet")["default"] | null>(null);
+  const leafletRef = useRef<typeof import("leaflet") | null>(null);
   const decodeRef = useRef<((encodedPath: string) => number[][]) | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -84,7 +84,8 @@ export default function RunningHeatmapPage() {
     ]).then(([leafletModule, _leafletStyles, polylineModule]) => {
       if (cancelled || !mapContainerRef.current) return;
       const L = leafletModule.default;
-      const polylineExports = polylineModule as typeof polylineModule & { default?: typeof polylineModule };
+      type Codec = {decode?:(path:string)=>number[][]};
+      const polylineExports:Codec & {default?:Codec} = polylineModule;
       leafletRef.current = L;
       decodeRef.current = polylineExports.decode ?? polylineExports.default?.decode ?? null;
 
@@ -272,13 +273,13 @@ export default function RunningHeatmapPage() {
                     <MapPin className="h-6 w-6 text-blue-600" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-gray-900">Register to see your running heatmap</h3>
+                    <h3 className="text-lg font-bold text-gray-900">See your own running heatmap</h3>
                     <p className="text-sm text-gray-600">Connect Strava to visualize your favorite routes and patterns.</p>
                   </div>
                 </div>
-                <Link href="/auth">
+                <Link href="/auth?redirect=%2Ftools%2Fheatmap">
                   <Button className="bg-blue-600 text-white hover:bg-blue-700 whitespace-nowrap">
-                    Register Now
+                    Sign in to view my map
                   </Button>
                 </Link>
               </div>

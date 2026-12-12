@@ -2,8 +2,8 @@ export type DistanceUnit = "km" | "miles";
 export type PaceConfidence = "High" | "Medium" | "Low";
 export type SplitStrategy = "even" | "conservative" | "negative";
 
-const METERS_PER_MILE = 1609.344;
-const RIEGEL_EXPONENT = 1.06;
+export const METERS_PER_MILE = 1609.344;
+export const RIEGEL_EXPONENT = 1.06;
 
 export interface TrainingPaceInput {
   distanceMeters: number;
@@ -144,21 +144,24 @@ export function calculateRaceSplits(input: RaceSplitInput): RaceSplitResult {
   const weightedUnits = segments.reduce((sum, segment) => sum + segment.splitDistance * segment.weight, 0);
   const basePace = input.goalTimeSeconds / weightedUnits;
   const rawTimes = segments.map((segment) => segment.splitDistance * segment.weight * basePace);
-  const roundedTimes = rawTimes.map((value) => Math.round(value));
-  roundedTimes[roundedTimes.length - 1] += Math.round(input.goalTimeSeconds) - roundedTimes.reduce((sum, value) => sum + value, 0);
-
+  // Round each exact checkpoint, not each leg. Never dump accumulated rounding
+  // error into a short final segment.
+  let exactElapsed = 0;
   let cumulativeSeconds = 0;
   let cumulativeDistance = 0;
   const rows = segments.map((segment, index) => {
-    cumulativeSeconds += roundedTimes[index];
+    exactElapsed += rawTimes[index];
+    const checkpoint = Math.round(index===segments.length-1 ? input.goalTimeSeconds : exactElapsed);
+    const splitSeconds = checkpoint - cumulativeSeconds;
+    cumulativeSeconds = checkpoint;
     cumulativeDistance += segment.splitDistance;
     return {
       split: index + 1,
       distance: cumulativeDistance,
       splitDistance: segment.splitDistance,
-      splitSeconds: roundedTimes[index],
+      splitSeconds,
       cumulativeSeconds,
-      paceSecondsPerUnit: roundedTimes[index] / segment.splitDistance,
+      paceSecondsPerUnit: rawTimes[index] / segment.splitDistance,
     };
   });
 

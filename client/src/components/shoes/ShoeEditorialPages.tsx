@@ -431,6 +431,7 @@ export function ShoeDetailPage() {
         ].map(([id,label]) => <a key={id} href={`#${id}`} className="inline-flex min-h-10 items-center rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 hover:border-orange-400 hover:text-orange-800 focus-visible:outline-orange-700">{label}</a>)}
       </nav>
       <ShoeProfileExplorer key={s.id} shoe={s} />
+      <p className="text-sm">Choosing for race day? <a className="text-teal-800 underline" href="/running-pace-calculator">Work out your goal pace</a> and try it in training before racing in new shoes.</p>
       {s.slug === "nike-structure-26" && <Section title="Which widths does the Structure 26 come in?">
         <p>Nike’s US men’s listing shows Regular and Wide. Its fit selector does not show a separate Extra Wide option, even though that wording appears in the URL. Check the exact listing for your market and size.</p>
         <p className="mt-2">Nike describes a ReactX midsole and a midfoot support system. Nike also recommends a half size up in the linked listing; use this as a try-on starting point, not a universal size rule.</p>

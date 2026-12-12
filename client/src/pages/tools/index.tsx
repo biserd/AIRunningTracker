@@ -1,3 +1,4 @@
+import { paceGuides } from "@shared/acquisition";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +10,12 @@ import { SEO } from "@/components/SEO";
 import PublicHeader from "@/components/PublicHeader";
 import { strideReplay, strideReplayLink } from "@shared/strideReplay";
 
-const tools = [
+type DirectoryTool = {
+  id:string; title:string; description:string; icon:typeof Calculator; url:string;
+  status:string; authRequired?:boolean; ctaLabel?:string; features:string[]; external?:boolean;
+};
+const tools: DirectoryTool[] = [
+  {id:"running-pace-calculator",title:"Running Pace Calculator",description:"Find pace per mile and kilometer, speed, finish time or distance.",icon:Calculator,url:"/running-pace-calculator",status:"available",authRequired:false,ctaLabel:"Calculate pace",features:["Race checkpoints","No account needed"]},
   {
     id: "running-heatmap",
     title: "Running Heatmap",
@@ -17,7 +23,7 @@ const tools = [
     icon: MapPin,
     url: "/tools/heatmap",
     status: "available",
-    authRequired: false,
+    authRequired: true,
     ctaLabel: "View Heatmap",
     features: [
       "Interactive route visualization",
@@ -92,6 +98,7 @@ const tools = [
     description: "Detect form fade and variability with a comprehensive Form Stability Score based on cadence, stride length, and drift patterns.",
     icon: Calculator,
     url: "/tools/cadence-analyzer",
+    authRequired:true,
     status: "available",
     ctaLabel: "Analyze Form",
     features: [
@@ -208,23 +215,12 @@ export default function ToolsPage() {
           "@context": "https://schema.org",
           "@type": "ItemList",
           "name": "Free Running Tools & Calculators",
-          "description": "Running calculators and analyzers. Manual tools work without an account; connected analysis requires Strava sign-in.",
+          "description": "Running calculators and analyzers. Manual tools work without an account; connected analysis needs an account and eligible Strava data.",
           "numberOfItems": tools.length,
-          "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Running Heatmap", "url": "https://aitracker.run/tools/heatmap" },
-            { "@type": "ListItem", "position": 2, "name": "Aerobic Decoupling Calculator", "url": "https://aitracker.run/tools/aerobic-decoupling-calculator" },
-            { "@type": "ListItem", "position": 3, "name": "Training Split Analyzer", "url": "https://aitracker.run/tools/training-split-analyzer" },
-            { "@type": "ListItem", "position": 4, "name": "Marathon Fueling Planner", "url": "https://aitracker.run/tools/marathon-fueling" },
-            { "@type": "ListItem", "position": 5, "name": "Race Time Predictor", "url": "https://aitracker.run/tools/race-predictor" },
-            { "@type": "ListItem", "position": 6, "name": "Cadence Analyzer", "url": "https://aitracker.run/tools/cadence-analyzer" },
-            { "@type": "ListItem", "position": 7, "name": strideReplay.title, "url": strideReplay.url },
-            { "@type": "ListItem", "position": 8, "name": "Training Pace Calculator", "url": "https://aitracker.run/tools/training-pace-calculator" },
-            { "@type": "ListItem", "position": 9, "name": "Race Split Calculator", "url": "https://aitracker.run/tools/race-split-calculator" },
-            { "@type": "ListItem", "position": 10, "name": "Running Shoe Database", "url": "https://aitracker.run/tools/shoes" },
-            { "@type": "ListItem", "position": 11, "name": "Shoe Finder", "url": "https://aitracker.run/tools/shoe-finder" },
-            { "@type": "ListItem", "position": 12, "name": "Rotation Planner", "url": "https://aitracker.run/tools/rotation-planner" },
-            { "@type": "ListItem", "position": 13, "name": "Shoe Comparisons", "url": "https://aitracker.run/tools/shoes/compare" }
-          ]
+          "itemListElement": tools.map((tool,index)=>({
+            "@type":"ListItem", position:index+1, name:tool.title,
+            url:tool.external?strideReplay.url:"https://aitracker.run"+tool.url
+          }))
         }}
       />
 
@@ -242,7 +238,7 @@ export default function ToolsPage() {
               </div>
               
               <h1 className="text-3xl sm:text-5xl font-bold text-charcoal mb-6">
-                Professional Running Analysis Tools
+                Free running tools and calculators
               </h1>
               
               <p className="text-lg sm:text-xl text-gray-600 mb-8 leading-relaxed">
@@ -256,11 +252,7 @@ export default function ToolsPage() {
 
               {!isAuthenticated && (
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                  <Link href="/auth">
-                    <Button size="lg" className="bg-strava-orange text-white hover:bg-strava-orange/90 w-full sm:w-auto" data-testid="button-get-started">
-                      Get My Free Strava Analysis
-                    </Button>
-                  </Link>
+                  <a className="inline-flex min-h-12 items-center rounded-lg bg-orange-700 px-5 text-white" href="/sample-run-analysis" data-testid="button-get-started">See a sample analysis</a>
                   <p className="text-sm text-gray-500">or scroll down to use tools without signing in</p>
                 </div>
               )}
@@ -268,6 +260,10 @@ export default function ToolsPage() {
           </div>
         </div>
 
+        <div className="max-w-6xl px-4 mx-auto"><h2 className="font-bold text-xl">Free pace charts and calculators</h2>
+          <p>Manual calculations need no account. To use saved efforts, sign in and connect Strava. Direct Garmin data is not used in the race predictor.</p>
+          <nav className="my-5 flex flex-wrap gap-x-5" aria-label="Pace references">{paceGuides.map(g=><a className="inline-block py-3 font-medium text-teal-800 underline" key={g.path} href={g.path}>{g.title}</a>)}<a href="/training-recap" className="py-3 text-teal-800 underline">Weekly and monthly recap</a></nav>
+        </div>
         {/* Tools Grid */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
@@ -293,11 +289,7 @@ export default function ToolsPage() {
                       <Badge className="bg-gray-500 text-white">Coming Soon</Badge>
                     </div>
                   )}
-                  {isAvailable && requiresAuth && !isAuthenticated && (
-                    <div className="absolute top-4 right-4 z-10">
-                      <Badge className="bg-blue-500 text-white">Login Required</Badge>
-                    </div>
-                  )}
+
                   
                   <CardHeader>
                     <div className="flex items-start space-x-4">
@@ -313,6 +305,7 @@ export default function ToolsPage() {
                       <div className="flex-1 min-w-0">
                         <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                           <CardTitle className="text-xl">{tool.title}</CardTitle>
+                          {requiresAuth&&<Badge className="bg-teal-800 text-white">Account + synced Strava runs</Badge>}
                           {tool.external && <Badge variant="outline" className="border-teal-300 bg-white text-teal-900">External</Badge>}
                         </div>
                         <CardDescription className="text-sm leading-relaxed">
@@ -346,17 +339,11 @@ export default function ToolsPage() {
                           </a>
                         </Button>
                       ) : isAvailable ? (
-                        <Link href={tool.url}>
-                          <Button 
-                            className="w-full bg-strava-orange text-white hover:bg-strava-orange/90 mt-2"
-                            data-testid={`button-open-${tool.id}`}
-                          >
-                            {tool.ctaLabel || "Open Tool"}
-                            <ArrowRight className="ml-2 h-4 w-4" />
-                          </Button>
-                        </Link>
+                        <Button asChild className="w-full bg-orange-700 text-white hover:bg-orange-800 mt-2" data-testid={`button-open-${tool.id}`}>
+                          <Link href={tool.url}>{tool.ctaLabel || "Open Tool"}<ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" /></Link>
+                        </Button>
                       ) : (
-                        <Button 
+                        <Button
                           variant="outline" 
                           className="w-full mt-2" 
                           disabled

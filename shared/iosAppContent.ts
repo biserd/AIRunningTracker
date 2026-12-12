@@ -43,7 +43,7 @@ export const iosPrivacyMeta = {
   image: iosAppMeta.image,
 };
 export const iosAppFaqs = [
-  {question:'Where can I download the app?',answer:'Run Analytics is available free on the App Store for iPhone and iPad. iPhone GPS recording and basic run history do not require a subscription. Premium coaching is optional.'},
+  {question:'Where can I download the app?',answer:'Run Analytics is available free on the App Store for iPhone and iPad. iPhone GPS recording and basic run history require a free account, not a subscription. Premium coaching is optional.'},
   {question:'Do I need a new RunAnalytics account?',answer:'No. Sign in with the email you already use for RunAnalytics. Your account, synced runs and saved training plans come from the same backend as the website. New runners can create an account with an email sign-in link in the app.'},
   {question:'How do my runs get into the app?',answer:'Record runs with GPS on your iPhone, connect Strava to import authorized running history, or connect Garmin for newly synced runs. Strava and Garmin are optional. Coaching based on synced activity history uses eligible Strava runs, not direct Garmin data.'},
   {question:'How much does Premium cost?',answer:'Through the U.S. App Store, Premium is $7.99/month or $79.99/year, with a 7-day free trial for eligible new subscribers. Web checkout may offer different introductory pricing. Existing paid RunAnalytics accounts can sign in without buying a second subscription.'},

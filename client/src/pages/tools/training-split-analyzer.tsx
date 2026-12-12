@@ -676,11 +676,11 @@ export default function TrainingSplitAnalyzer() {
             </CardHeader>
             <CardContent>
               <p className="text-gray-600 dark:text-gray-400 mb-4">
-                Sign up for RunAnalytics to get comprehensive training analysis, AI-powered insights, personalized training plans, and race predictions, all completely free!
+                See how a coach compares similar efforts. Ongoing personalized coaching requires eligible Strava history and Premium or an active trial.
               </p>
-              <Link href={isAuthenticated ? "/dashboard" : "/register"}>
+              <Link href={isAuthenticated ? "/dashboard" : "/sample-run-analysis"}>
                 <Button className="w-full sm:w-auto" data-testid="link-get-started">
-                  {isAuthenticated ? "Go to Dashboard" : "Get Started Free"}
+                  {isAuthenticated ? "Go to Dashboard" : "See a sample run analysis"}
                   <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
               </Link>

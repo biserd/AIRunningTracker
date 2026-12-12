@@ -1,3 +1,5 @@
+import {comparisonPaths,guidePaths} from "@shared/runnerGuides";
+import { paceGuides } from "@shared/acquisition";
 import { lazy, Suspense, useEffect } from "react";
 import { Switch, Route, Redirect, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
@@ -27,6 +29,10 @@ const MigrationChecks = lazy(() => import("@/pages/migration-checks"));
 const ActivityPage = lazy(() => import("@/pages/activity"));
 const ActivitiesPage = lazy(() => import("@/pages/activities"));
 const CoachInsightsPage = lazy(() => import("@/pages/coach-insights"));
+const PaceGuide=lazy(()=>import("@/pages/pace-guides"));
+const PeriodRecap=lazy(()=>import("@/pages/training-recap"));
+const PacePage=lazy(()=>import("@/pages/running-pace-calculator"));
+const SampleAnalysis=lazy(()=>import("@/pages/sample-run-analysis"));
 const LandingPage = lazy(() => import("@/pages/landing"));
 const AuthPage = lazy(() => import("@/pages/auth"));
 const ForgotPasswordPage = lazy(() => import("@/pages/forgot-password"));
@@ -192,6 +198,11 @@ function Router() {
     <Suspense fallback={<RouteFallback />}>
       <Switch>
         <Route path="/" component={LandingPage} />
+        {paceGuides.map(g=><Route path={g.path} key={g.path} component={PaceGuide}/>)}
+        {[...comparisonPaths,...guidePaths].map(path=><Route path={path} key={path} component={BestStravaTools}/>)}
+        <Route path="/training-recap" component={PeriodRecap}/>
+        <Route path="/running-pace-calculator" component={PacePage}/>
+        <Route path="/sample-run-analysis" component={SampleAnalysis}/>
         <Route path="/auth" component={AuthPage} />
         <Route path="/runs/phone/:id"><ProtectedRoute component={()=> <GarminRunPage phone/>}/></Route>
         <Route path="/runs/garmin/:id"><ProtectedRoute component={GarminRunPage}/></Route>

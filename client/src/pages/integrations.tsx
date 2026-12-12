@@ -1,3 +1,4 @@
+import {access,authFor} from "@shared/acquisition";
 import React from 'react';
 import { Link } from 'wouter';
 import { Activity, ArrowRight, CheckCircle, ChevronDown, ShieldCheck, Watch } from 'lucide-react';
@@ -38,8 +39,9 @@ export function SourceLanding({sourceKey}: {sourceKey: RunningSource}) {
     <PublicHeader/><main>
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-12 sm:py-20 lg:grid-cols-2">
         <div><Link href="/integrations" className="mb-6 inline-flex min-h-11 items-center text-sm font-medium text-gray-600 hover:text-orange-700">← All running connections</Link><p className="mb-4 text-sm font-semibold uppercase tracking-widest text-orange-700">{source.label}</p><h1 className="mb-6 text-4xl font-bold leading-tight text-charcoal sm:text-5xl">{source.headline}</h1><p className="mb-7 text-lg leading-relaxed text-gray-600">{source.intro}</p>
-          <Link href={isAuthenticated ? source.destination : '/auth'} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-orange-700 px-6 py-3 font-semibold text-white shadow-sm hover:bg-orange-800">{isAuthenticated ? source.cta : 'Get started with '+source.name}<ArrowRight size={18} aria-hidden="true"/></Link>
-          <p className="mt-4 text-sm text-gray-600">{garmin ? 'Connect from web Settings after sign-in. Strava is not required.' : 'Already have an account? Sign in, then connect from your dashboard.'}</p>
+          <Link href={isAuthenticated ? source.destination : authFor(garmin?'/settings':'/dashboard')} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-orange-700 px-6 py-3 font-semibold text-white shadow-sm hover:bg-orange-800">{isAuthenticated ? source.cta : 'Get started with '+source.name}<ArrowRight size={18} aria-hidden="true"/></Link>
+          <p className="mt-4 text-sm text-gray-600">{garmin ? 'Connect from web Settings after sign-in. Strava is not required.' : access.strava}</p>
+          {!garmin && <a className="mt-3 inline-block py-3 font-semibold text-teal-800 underline" href="/sample-run-analysis">See a sample run analysis</a>}
           {garmin && <div className="mt-5 flex flex-wrap gap-x-5"><Link href="/garmin/setup" className="inline-flex min-h-11 items-center font-semibold text-orange-700 underline">Step-by-step setup</Link><Link href="/garmin/recovery" className="inline-flex min-h-11 items-center font-semibold text-orange-700 underline">Sleep and HRV dashboard</Link></div>}
         </div>
         <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-lg sm:p-8"><span className="mb-6 inline-flex rounded-2xl bg-orange-50 p-4 text-orange-700"><Icon size={34} aria-hidden="true"/></span><h2 className="mb-3 text-2xl font-bold text-charcoal">{source.benefit}</h2><p className="mb-6 leading-relaxed text-gray-600">{source.summary}</p>

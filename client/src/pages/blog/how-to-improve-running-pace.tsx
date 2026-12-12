@@ -50,7 +50,7 @@ export default function ImproveRunningPace() {
       }
     },
     "datePublished": "2025-11-21",
-    "dateModified": "2025-11-21",
+    "dateModified": "2026-12-12",
     "mainEntityOfPage": {
       "@type": "WebPage",
       "@id": "https://aitracker.run/blog/how-to-improve-running-pace"
@@ -61,7 +61,7 @@ export default function ImproveRunningPace() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
       <SEO
-        title="How to Improve Running Pace: Complete Guide 2025 | RunAnalytics"
+        title="How to Improve Running Pace: Why Your Pace May Be Slowing | RunAnalytics"
         description="Practical ways to improve running pace with intervals, tempo running, strength work, recovery and better pacing, including limitations and safety context."
         keywords="improve running pace, run faster, speed training, interval training, tempo runs, running performance, increase running speed, pace training"
         url="https://aitracker.run/blog/how-to-improve-running-pace"
@@ -94,10 +94,16 @@ export default function ImproveRunningPace() {
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-charcoal dark:text-white mb-4">
               How to Improve Running Pace: Complete Guide
             </h1>
+            <section id="slower-pace" className="mt-5 mb-7 text-left text-base">
+              <h2 className="text-2xl font-bold">Why your pace may be slowing</h2>
+              <p>Check what changed before adjusting training. Did a longer route add a climb? Did the timer include a traffic light? Compare equal distances at similar effort and use the same definition of time.</p>
+              <p className="my-3">Example: 30:00 for 5 km is 6:00/km. Another 5 km in 31:30 looks 18 seconds/km slower. If 90 seconds were spent waiting, moving pace was identical. If both were uninterrupted, check terrain, wind and how hard the previous sessions felt. One reading cannot explain the cause.</p>
+              <a className="underline" href="/running-pace-calculator">Check your pace</a> · <a className="underline" href="/blog/is-my-running-improving">Compare two training blocks</a>
+            </section>
             <div className="flex items-center gap-4 text-gray-600 dark:text-gray-400 text-sm mb-6">
               <div className="flex items-center gap-1">
                 <Calendar className="h-4 w-4" />
-                <span>November 21, 2025</span>
+                <span>Updated Dec 12, 2026</span>
               </div>
               <div className="flex items-center gap-1">
                 <Clock className="h-4 w-4" />
@@ -707,11 +713,7 @@ export default function ImproveRunningPace() {
                 <p className="mb-4">
                   Want a training plan tailored specifically to your fitness level, goals, and schedule? <Link href="/ai-running-coach" className="underline font-semibold hover:text-gray-100">RunAnalytics AI Coach</Link> creates customized recommendations based on your actual running data.
                 </p>
-                <Link href="/auth">
-                  <Button className="bg-white text-strava-orange hover:bg-gray-100" data-testid="cta-get-plan">
-                    Get Your Free Plan <ArrowRight className="ml-2" size={16} />
-                  </Button>
-                </Link>
+                <a href="/sample-run-analysis" className="inline-block rounded-lg p-3 bg-white text-orange-800">See a sample run analysis</a>
               </CardContent>
             </Card>
           </section>
@@ -830,14 +832,10 @@ export default function ImproveRunningPace() {
                 <Brain className="mx-auto mb-4" size={48} />
                 <h3 className="text-3xl font-bold mb-4">Train Smarter with AI Guidance</h3>
                 <p className="text-xl mb-6 max-w-2xl mx-auto">
-                  Preview personalized analysis with a free account, then use the 7-day Premium trial for complete coaching and planning features from <Link href="/ai-running-coach" className="underline font-bold hover:text-gray-100">RunAnalytics AI Coach</Link>.
+                  See one eligible Strava analysis with a free account. Ongoing coaching and planning require Premium or an eligible trial with <Link href="/ai-running-coach" className="underline font-bold hover:text-gray-100">RunAnalytics AI Coach</Link>.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                  <Link href="/auth">
-                    <Button size="lg" className="bg-white text-purple-600 hover:bg-gray-100" data-testid="cta-start-improving">
-                      Start Improving Today <ArrowRight className="ml-2" size={18} />
-                    </Button>
-                  </Link>
+                  <a href="/sample-run-analysis" className="inline-block rounded-lg p-3 bg-white text-orange-800">See a sample run analysis</a>
                   <Link href="/tools/race-predictor">
                     <Button size="lg" variant="outline" className="border-white text-white hover:bg-white/10" data-testid="cta-predict-pace">
                       Predict Your Race Pace

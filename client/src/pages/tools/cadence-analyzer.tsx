@@ -175,7 +175,7 @@ export default function CadenceAnalyzer() {
                 </CardTitle>
                 <CardDescription className="dark:text-gray-300">
                   This tool analyzes cadence data from your Strava activities to measure form stability. 
-                  Sign in with Strava to analyze runs with 45+ minutes of cadence data.
+                  Sign in and connect Strava to analyze eligible runs with 45+ minutes of cadence data.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -203,10 +203,10 @@ export default function CadenceAnalyzer() {
                       </div>
                     </div>
                   </div>
-                  <Link href="/auth">
+                  <Link href="/auth?redirect=%2Ftools%2Fcadence-analyzer">
                     <Button className="w-full bg-strava-orange text-white hover:bg-strava-orange/90" data-testid="button-cta-signin">
                       <ActivityIcon className="mr-2 h-4 w-4" />
-                      Connect Strava to Get Started
+                      Sign in to review cadence
                     </Button>
                   </Link>
                 </div>

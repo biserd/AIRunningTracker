@@ -1,3 +1,4 @@
+import { access } from "@shared/acquisition";
 import Footer from "@/components/Footer";
 import PublicHeader from "@/components/PublicHeader";
 import { Activity, Brain, Target, TrendingUp, Calendar, Shield } from "lucide-react";
@@ -17,7 +18,7 @@ export default function FeaturesPage() {
         <div className="max-w-6xl mx-auto">
           <h1 className="text-5xl font-bold text-charcoal mb-8 text-center">
             Powerful <span className="text-strava-orange">Features</span>
-          </h1>
+          </h1><p className="mx-auto mb-6 max-w-3xl text-center">{access.strava} {access.garmin} <a className="underline" href="/sample-run-analysis">Explore a sample analysis</a></p>
           
           <p className="text-xl text-gray-600 mb-16 text-center max-w-3xl mx-auto">
             Discover how RunAnalytics transforms your running data into actionable insights with AI-powered analytics.
@@ -102,9 +103,9 @@ export default function FeaturesPage() {
             <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-200 text-center">
               <TrendingUp className="text-strava-orange mx-auto mb-4" size={48} />
               <h3 className="text-xl font-bold text-charcoal mb-2">Runner Score</h3>
-              <p className="text-gray-600">Get your personalized Runner Score that tracks your overall fitness and improvement.</p>
+              <p className="text-gray-600">{access.score}</p>
             </div>
-            
+
             <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-200 text-center">
               <Target className="text-strava-orange mx-auto mb-4" size={48} />
               <h3 className="text-xl font-bold text-charcoal mb-2">Goal Tracking</h3>

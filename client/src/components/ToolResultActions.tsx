@@ -32,6 +32,7 @@ export function ToolResultActions({ source, capability = "public_tool", title, s
         trackFunnelEvent("offer_clicked", { source, capability: nextStep, experimentVariant: "contextual_v1" }, { dedupeParts: [source, nextStep] });
       }}>{nextStep === "ai_coach" ? (isAuthenticated ? "Ask the free coach" : "Sign in to ask the free coach") : isAuthenticated ? "Use my training history" : "Create a free account & connect Strava"} →</a>
     </div>
+    <a href="/sample-run-analysis" className="inline-block min-h-11 py-3 text-sm font-medium text-teal-800 underline">Explore a sample run analysis</a>
     {saved && <p role="status" className="mt-3 text-sm">Your saved copy will appear when you return in this browser.</p>}
     {saveError && <p role="alert" className="mt-3 text-sm">Browser storage is unavailable. Copy or print your result before leaving.</p>}
   </section>;

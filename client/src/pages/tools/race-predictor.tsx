@@ -185,7 +185,7 @@ export default function RacePredictor() {
     }
     const distanceInMeters = data.baseDistanceUnit === "km" 
       ? data.baseDistance * 1000 
-      : data.baseDistance * 1609.34;
+      : data.baseDistance * 1609.344;
     if (distanceInMeters < 1000) {
       toast({
         title: "Invalid Distance",
@@ -289,6 +289,7 @@ export default function RacePredictor() {
 
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
           <div className="mb-8"><h1 className="text-3xl font-bold text-charcoal sm:text-5xl">{racePredictorCopy.heading}</h1><p className="mt-3 max-w-3xl text-lg text-gray-600">Estimate your 5K, 10K, half marathon or marathon time from one recent race or hard effort. Enter the result free without signing in, or choose a run you already synced from Strava.</p><p className="mt-3 text-sm text-slate-700">For Strava: sign in, connect and sync from Dashboard, then return here and choose From Strava. The predictor uses the saved effort you select, not an automatic prediction from your entire history.</p></div>
+          {form.watch("targetDistance")===42195 && <p className="mb-5 text-sm"><strong>Marathon estimate:</strong> Prefer a recent half marathon to a short sprint. Enter elapsed time and typical weekly kilometers, not peak mileage. <button className="py-2 font-medium underline" type="button" onClick={()=>{form.setValue("baseDistance",21.0975);form.setValue("baseDistanceUnit","km");}}>Use half marathon distance</button> · <a className="underline" href="/marathon-pace-chart">Plan a goal instead</a></p>}
           {reviewDaySeven && !result && (
             <section className="mb-6 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-950" data-testid="day-seven-race-review">
               <h2 className="text-lg font-semibold">Your next training step</h2>
@@ -350,7 +351,7 @@ export default function RacePredictor() {
                                   <FormControl>
                                     <Input 
                                       type="number"
-                                      step="0.1"
+                                      step="any"
                                       className="flex-1"
                                       {...field}
                                       data-testid="input-base-distance"
@@ -597,7 +598,7 @@ export default function RacePredictor() {
                 </TabsContent>
 
                   <TabsContent value="strava">
-                    {!isAuthenticated ? <div className="rounded-xl bg-orange-50 p-5 space-y-3"><h2 className="font-semibold">Use a synced Strava run</h2><p>Sign in and connect Strava on the dashboard, then sync your runs. Return here to choose a recent race or hard effort. You can keep using Manual Input without signing in.</p><a href="/auth?redirect=%2Fdashboard" className="inline-block underline text-orange-800">Sign in to connect Strava →</a></div> : isLoadingActivities ? (
+                    {!isAuthenticated ? <div className="rounded-xl bg-orange-50 p-5 space-y-3"><h2 className="font-semibold">Use a synced Strava run</h2><p>Sign in to select an imported race or hard effort. Connect Strava in settings first if needed. One initial import is free; ongoing sync requires Premium or an eligible trial. You can keep using Manual Input without signing in.</p><a href="/auth?redirect=%2Ftools%2Frace-predictor" className="inline-block underline text-orange-800">Sign in to connect Strava →</a></div> : isLoadingActivities ? (
                       <div className="text-center py-12">
                         <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-strava-orange" />
                         <p className="text-gray-600">Loading your saved running activities…</p>
@@ -693,6 +694,7 @@ export default function RacePredictor() {
               {result && (
                 <div className="mt-8 border-t pt-8">
                   <h3 className="text-lg font-semibold text-charcoal mb-6">Your Race Prediction</h3>
+                  {resultDistance===42195&&<p role="status" className="mb-4">Marathon scenarios: {formatTime(result.confidenceLower)} to {formatTime(result.confidenceUpper)}. The model estimates slowdown from volume and consistency. It cannot verify long-run durability or fueling. Use the slower end as a planning check, not a guaranteed finish.</p>}
                   
                   <div className="grid sm:grid-cols-3 gap-4 mb-6">
                     <Card className="bg-gradient-to-br from-blue-50 to-indigo-50">
@@ -714,7 +716,7 @@ export default function RacePredictor() {
                           {formatTime(result.confidenceLower)} - {formatTime(result.confidenceUpper)}
                         </div>
                         <div className="text-sm text-gray-600 mt-2">
-                          ±{Math.round((result.confidenceUpper - result.confidenceLower) / 2 / 60)} minutes
+                          Modeled scenarios, not probability bounds
                         </div>
                       </CardContent>
                     </Card>

@@ -1,3 +1,4 @@
+import {runnersGuides} from "@shared/runnerGuides";
 import { Link } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +23,7 @@ interface BlogPost {
 }
 
 const blogPosts: BlogPost[] = [
+  ...runnersGuides.map(({title,description,slug})=>({title,description,slug,date:"December 12, 2026",readTime:"2 min read",category:"Training",icon:TrendingUp,gradient:"from-teal-700 to-cyan-900"})),
   {
     slug: "ai-agent-coach-proactive-coaching",
     title: "AI Agent Coach: How Proactive AI Coaching Transforms Your Running",
@@ -56,8 +58,8 @@ const blogPosts: BlogPost[] = [
     slug: "best-strava-analytics-tools-2026",
     title: "Best Strava Analytics Tools 2026",
     description: "Comprehensive comparison of the top Strava analytics platforms to help you choose the right tool for your training needs.",
-    date: "January 15, 2026",
-    readTime: "10 min read",
+    date: "December 12, 2026",
+    readTime: "3 min read",
     category: "Tools & Reviews",
     icon: BarChart,
     gradient: "from-blue-500 to-cyan-600"
@@ -181,13 +183,9 @@ export default function BlogIndex() {
               Ready to Transform Your Running?
             </CardTitle>
             <CardDescription className="text-white/90 text-lg mb-6 max-w-2xl mx-auto">
-              Get personalized AI insights, race predictions, and comprehensive performance analytics for free.
+              Explore a sample run analysis, or calculate a race goal without signing in.
             </CardDescription>
-            <Link href="/auth">
-              <button className="bg-white text-purple-600 hover:bg-gray-100 px-8 py-3 rounded-lg font-semibold transition-colors" data-testid="blog-cta-getstarted">
-                Get Started Free
-              </button>
-            </Link>
+            <a href="/sample-run-analysis" className="inline-block p-3 rounded-lg bg-white text-purple-900">See a sample analysis</a> <a className="underline" href="/compare">Compare running apps</a>
           </CardHeader>
         </Card>
       </main>

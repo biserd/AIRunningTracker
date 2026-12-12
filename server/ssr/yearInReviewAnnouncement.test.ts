@@ -24,6 +24,7 @@ test('the recap is an exact, approved post-sign-in destination', () => {
 });
 
 test('marketing HTML gets a single free recap CTA and keeps its existing cache policy', async t => {
+  t.mock.method(Date,"now",()=>Date.parse("2026-12-12T12:00:00Z"));
   const app = express().use(yearInReviewAnnouncement);
   app.get('/tools/document', (_req, res) => res.json({ label: 'sample' }));
   app.all('*', (req, res) => res.set('Cache-Control', 'public, max-age=300')

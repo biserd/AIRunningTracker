@@ -139,13 +139,13 @@ export default function MagicLinkPage() {
 
             {(status === "expired" || status === "error") && (
               <CardContent className="space-y-3">
-                <Link href="/auth">
+                <Link href={"/auth?redirect="+encodeURIComponent(credentials.redirect)}>
                   <Button className="w-full bg-strava-orange hover:bg-strava-orange/90">
                     Sign in
                   </Button>
                 </Link>
                 {status === "error" && (
-                  <Link href="/auth">
+                  <Link href={"/auth?redirect="+encodeURIComponent(credentials.redirect)}>
                     <Button variant="outline" className="w-full">
                       Request a new sign-in link
                     </Button>

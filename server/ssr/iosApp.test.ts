@@ -75,7 +75,7 @@ test('website promotion has its own checkout and is absent when expired or unava
  assert.match(html,/Limited-time offer: web checkout only/);
  assert.match(html,/\$3\.99 for the first paid month, then \$7\.99\/month/);
  assert.match(html,/Ends December 31 at 11:59 p\.m\. ET/);
- assert.doesNotMatch(html,/\$39\.99/);
+ assert.doesNotMatch(html,/\$39\.99|undefined first year/);
  assert.match(html,/href="\/pricing">See web offer/);
  assert.match(html,/does not apply to App Store purchases/);
  assert.match(html,/Subscribe in the app through Apple/);
@@ -99,5 +99,6 @@ test('routes, sitemap and both native and server entry points are linked',()=>{
  for(const path of ['/ios-app','/ios-app/privacy']){
   assert.ok(routes.includes(`url: "${path}"`));assert.ok(app.includes(`path="${path}"`));
  }
- assert.match(readFileSync('client/src/components/PublicHeader.tsx','utf8'),/href: "\/ios-app"/);
+ assert.match(readFileSync('client/src/components/PublicHeader.tsx','utf8'),/publicSiteNavigation/);
+ assert.match(readFileSync('shared/publicSiteNavigation.ts','utf8'),/href:\s*["']\/ios-app/);
 });

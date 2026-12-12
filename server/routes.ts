@@ -100,6 +100,7 @@ import { getDashboardCalendarPeriods, getLastMonthComparisonEnd, partitionDashbo
 import { formatRunDistance, formatRunDuration, formatRunPace, runUnitLabels } from "@shared/runFormatting";
 import { summarizeTrainingSplit } from "@shared/trainingSplit";
 import { canonicalizeShoeCatalog, canonicalizeComparisons, normalizedShoeModelKey } from "@shared/shoeCanonicalization";
+import { publicAcquisitionPaths } from "@shared/acquisition";
 import { sitemapDate } from "./ssr/sitemapDates";
 import { registerPublicMarkdown } from './ssr/publicMarkdown';
 import { registerMcpRoutes } from "./mcp/router";
@@ -323,15 +324,15 @@ async function liveIntroCoupon(billingPeriod: 'monthly' | 'annual',
 
 async function publicWebIntroQuote(billingPeriod: 'monthly' | 'annual') {
   const couponId = await liveIntroCoupon(billingPeriod);
-  if (!couponId) return { active: false, billingPeriod };
   const [priceId, products] = await Promise.all([resolvePremiumPriceId(billingPeriod), billingCatalog.publicProducts()]);
   const price = products.flatMap(product => product.prices).find(candidate => candidate.id === priceId);
   const offer = price?.unit_amount != null
     ? webIntroOfferForPrice({ billingPeriod, regularUnitAmount: price.unit_amount, currency: price.currency,
       firstTimeSubscriber: true, couponId })
     : null;
-  if (!offer) warnIntroCoupon('unmatched_price', {billingPeriod, priceFound: Boolean(price), amount: price?.unit_amount, currency: price?.currency});
+  if (couponId && !offer) warnIntroCoupon('unmatched_price', {billingPeriod, priceFound: Boolean(price), amount: price?.unit_amount, currency: price?.currency});
   return { active: Boolean(offer), billingPeriod,
+    ...(price?.unit_amount && price.currency ? {regularUnitAmount:price.unit_amount,currency:price.currency} : {}),
     ...(offer ? { introductoryUnitAmount: offer.introductoryUnitAmount, regularUnitAmount: offer.regularUnitAmount,
       currency: price!.currency, introductoryPayments: offer.introductoryPayments, offerEndsAt: offer.offerEndsAt } : {}) };
 }
@@ -707,6 +708,7 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
         { url: yearInReviewLandingPath, changefreq: "monthly", priority: "0.8" },
         { url: "/pricing", changefreq: "weekly", priority: "0.9" },
         
+        ...publicAcquisitionPaths.map(url=>({url,changefreq:"monthly",priority:"0.8"})),
         // Blog & Content Marketing: derived from blogContent.ts so no post is ever missed
         { url: "/blog", changefreq: "weekly", priority: "0.9" },
         { url: "/ai-running-coach", changefreq: "weekly", priority: "0.9" },
@@ -935,6 +937,8 @@ ${allPages.map(page => `  <url>
 
   // Middleware to handle crawler requests for SEO pages (static marketing/tool pages)
   Object.entries(SEO_PAGES).forEach(([route, meta]) => {
+    // Use one React document for both human visitors and crawlers.
+    if (["/blog","/pricing","/faq","/tools","/features","/chrome-extension","/proactive-running-coach","/ai-agent-coach"].includes(route)) return;
     // Skip homepage - it gets full SSG above
     if (route === '/' || route === '/tools/shoes' || route === '/tools/shoes/compare' || route === '/ai-running-coach') {
       return;
@@ -985,6 +989,7 @@ ${allPages.map(page => `  <url>
 
   // SSG for blog posts - serves to crawlers only for SEO, regular users get SPA
   app.get("/blog/:slug", (req: any, res, next) => {
+    if (publicAcquisitionPaths.includes(req.path) || ["best-strava-analytics-tools-2026","how-to-improve-running-pace"].includes(req.params.slug)) return next();
     const userAgent = req.get('user-agent') || '';
 
     // Only serve SSG to crawlers (search engines + AI bots): regular users get the rich SPA
@@ -1059,7 +1064,7 @@ ${allPages.map(page => `  <url>
         return res.json(cached);
       }
 
-      const stats = await storage.getPlatformStats();
+      const stats = { ...await storage.getPlatformStats(), asOf:new Date().toISOString() };
       
       setCachedResponse(cacheKey, stats);
       res.setHeader('Cache-Control', 'public, max-age=300'); // 5 min browser cache
@@ -2299,7 +2304,7 @@ ${allPages.map(page => `  <url>
         if (isMobile) {
           return res.redirect(`${mobileScheme}?error=strava_denied`);
         }
-        return res.redirect("/auth?error=strava_denied");
+        return res.redirect("/auth?error=strava_denied"+(requestedRedirect?"&redirect="+encodeURIComponent(requestedRedirect):""));
       }
 
       // Exchange code for tokens

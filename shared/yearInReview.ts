@@ -41,6 +41,28 @@ export interface ReviewActivity {
     earliestLocalStart: ReviewMoment | null;
   };
 }
+
+export const trainingRecapPath="/api/runs/training-recap";
+export function recapPeriods(rows:readonly ReviewRun[],units:string,now:Date){
+  const week=reviewWeekStart(now.getTime());
+  const month=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1);
+  function period(start:number){
+    const eligible=rows.filter(row=>isOwnReviewRecording(row)&&Date.parse(row.startDate)>=start&&Date.parse(row.startDate)<=now.getTime());
+    // A Monday-based week can span two calendar years. Never expose the story or its dates.
+    const current=summarizeReviewPeriod(eligible,now.getUTCFullYear(),units,now);
+    const prev=start<Date.UTC(now.getUTCFullYear(),0,1)?summarizeReviewPeriod(eligible,now.getUTCFullYear()-1,units,now):null;
+    return {runs:current.runCount+(prev?.runCount??0),meters:current.distanceMeters+(prev?.distanceMeters??0),days:current.activeDays+(prev?.activeDays??0)};
+  }
+  return {week:period(week),month:period(month),miles:units==="miles"};
+}
+export type TrainingRecap=ReturnType<typeof recapPeriods>;
+export const recapFields=["Distance","Runs","Active days"] as const;
+export type RecapField=typeof recapFields[number];
+export function recapLines(data:TrainingRecap,period:"week"|"month",fields:readonly RecapField[]){
+  const {meters,runs,days}=data[period];
+  const values={"Distance":(meters/(data.miles?1609.344:1000)).toFixed(1)+(data.miles?" mi":" km"),"Runs":String(runs),"Active days":String(days)};
+  return recapFields.filter(label=>fields.includes(label)).map(label=>({label,value:values[label]}));
+}
 export interface YearReviewStory {
   weekdays: { weekday: number; runCount: number }[]; // ISO Monday = 1
   activeWeeks: number;

@@ -234,6 +234,7 @@ export function YearReviewDashboard({ recap }: { recap:YearInReview }) {
     <Milestones recap={recap}/>
     <MonthlyDistance key={recap.year} recap={recap}/>
     <Calendar key={`days-${recap.year}`} recap={recap}/>
+    <nav aria-label="Next goal" className="flex gap-x-5 flex-wrap text-teal-800 font-semibold underline"><a className="py-3" href="/running-pace-calculator">Plan your next goal for free</a><a className="py-3" href="/training-recap">Make a weekly or monthly recap</a></nav>
     <footer className="yrf-footer"><p>Only you can see your {recap.year} recap.</p></footer>
   </>;
 }

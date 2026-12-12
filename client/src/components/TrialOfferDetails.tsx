@@ -65,7 +65,7 @@ export function TrialOfferDetails({
   });
   const interval = billingPeriod === "annual" ? "year" : "month";
   const amount = offer ? formatTrialAmount(offer.unitAmount, offer.currency) : null;
-  const introductoryAmount = launchWindow && offer?.introductoryUnitAmount != null
+  const introductoryAmount = launchWindow && offer?.trialEligible && offer.introOfferEndsAt && Date.parse(offer.introOfferEndsAt)>Date.now() && offer.introductoryUnitAmount != null
     ? formatTrialAmount(offer.introductoryUnitAmount, offer.currency) : null;
   const freeAmount = offer ? formatTrialAmount(0, offer.currency) : "$0";
   const chargeDate = offer?.estimatedFirstChargeAt
@@ -79,7 +79,7 @@ export function TrialOfferDetails({
         <p className="mt-3"><strong className="text-orange-700">{freeAmount} today.</strong> Your {offer.trialDays}-day trial starts when you complete Checkout.</p>
       ) : offer?.trialEligible && amount && chargeDate ? (
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <p><span className="font-bold text-orange-700">{freeAmount} today</span> · Your 7-day trial starts when you complete Checkout.</p>
+          <p><span className="font-bold text-orange-700">{freeAmount} today</span> · Your {offer.trialDays}-day trial starts when you complete Checkout.</p>
           <p><span className="font-bold">Estimated first charge: {chargeDate}</span> · {introductoryAmount
             ? `${introductoryAmount} for the first paid ${interval}, then ${amount}/${interval}. Ends ${WEB_INTRO_DEADLINE_LABEL}.`
             : `${amount}/${interval} after that.`}</p>

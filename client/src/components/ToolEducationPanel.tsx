@@ -68,7 +68,7 @@ const CONTENT: Record<ToolVariant, {
   "training-pace": {
     source: "training_pace_calculator",
     capability: "training_paces",
-    example: "A recent 10K result is normalized to a 10K-equivalent pace and converted into deliberately broad easy, long, steady, threshold and interval ranges.",
+    example: "For 10 km in 50:00, race pace is 5:00/km. Multiply 300 seconds by 1.25 and 1.4 for the easy range: 6:15 to 7:00/km. If conversation is difficult, ease off.",
     methodology: "The tool uses a Riegel-normalized 10K equivalent and transparent pace multipliers. Recency, race distance and current volume determine the usefulness label.",
     limitations: ["Race fitness does not capture sleep, soreness, illness or terrain.", "The ranges are not individualized physiological thresholds.", "Heat and hills should move the target toward effort rather than pace."],
     interpretations: ["Begin at the slower end of each range.", "Easy pace should remain conversational.", "Do not add every pace category in the same week."],
@@ -78,7 +78,7 @@ const CONTENT: Record<ToolVariant, {
   "race-splits": {
     source: "race_split_calculator",
     capability: "race_splits",
-    example: "A negative-split plan makes the first half slightly slower and the second half slightly faster while preserving the exact goal time.",
+    example: "Choose 10K, 50:00, kilometers and even pacing. At 5:00 per km you reach 2 km in 10:00 and halfway in 25:00. If the route climbs early, match effort instead of chasing the watch.",
     methodology: "The calculator assigns a small pace weight to each segment, scales all segments back to the requested finish time and handles the final partial mile or kilometer.",
     limitations: ["Real courses rarely distribute hills and wind evenly.", "GPS distance can differ from certified course markers.", "Aggressive negative splits may be unrealistic for first-time racers."],
     interpretations: ["Use official course markers on race day.", "Choose even pacing unless you have practiced another strategy.", "Adjust individual splits for known climbs without changing the overall effort plan."],
@@ -98,6 +98,7 @@ export function ToolEducationPanel({ variant }: { variant: ToolVariant }) {
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <div className="mb-4 flex items-center gap-2"><BookOpen className="h-5 w-5 text-strava-orange" /><h2 className="text-2xl font-bold">How to use this result</h2></div>
         <p className="text-slate-700 dark:text-slate-300"><strong>Worked example:</strong> {content.example}</p>
+        <p className="mt-4 flex flex-wrap gap-4"><a href="/running-pace-calculator" className="underline">Calculate a goal pace</a><a className="underline" href="/sample-run-analysis">Explore a coaching example</a></p>
         <h3 className="mt-5 font-semibold">Methodology</h3>
         <p className="mt-1 text-slate-600 dark:text-slate-300">{content.methodology}</p>
         <div className="mt-6 grid gap-6 md:grid-cols-2">

@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { readPace } from "@/lib/paceSession";
+import { useEffect, useMemo, useState } from "react";
 import { Clipboard, Flag, Printer } from "lucide-react";
 import PublicHeader from "@/components/PublicHeader";
 import Footer from "@/components/Footer";
@@ -34,8 +35,17 @@ export default function RaceSplitCalculator() {
   const [message, setMessage] = useState<string | null>(null);
   const totalSeconds = useMemo(() => Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds), [hours, minutes, seconds]);
 
+  useEffect(()=>{
+    if(window.location.hash!=="#plan")return;
+    const saved=readPace();
+    if(!saved){setMessage("No recent pace result on this tab. Set a goal below.");return;}
+    const d=saved.km*1000, n=Math.round(saved.seconds);
+    setDistanceMeters(d);setHours(String(Math.floor(n/3600)));setMinutes(String(Math.floor(n%3600/60)));setSeconds(String(n%60));
+    setResult(calculateRaceSplits({distanceMeters:d,goalTimeSeconds:n,unit:"miles",strategy:"even"}));
+    setMessage("Loaded your goal from this tab.");
+  },[]);
   const calculate = () => {
-    if (totalSeconds < 300) { setMessage("Enter a realistic goal time."); setResult(null); return; }
+    if (!Number.isFinite(totalSeconds) || totalSeconds<=0 || ![hours,minutes,seconds].every(v=>/^\d+$/.test(v)) || Number(minutes)>=60 || Number(seconds)>=60 || Number(hours)>1000) { setMessage("Enter a realistic goal time."); setResult(null); return; }
     setResult(calculateRaceSplits({ distanceMeters, goalTimeSeconds: totalSeconds, unit, strategy }));
     setMessage(null);
   };
@@ -54,11 +64,12 @@ export default function RaceSplitCalculator() {
       <PublicHeader />
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
         <div className="mb-8 max-w-3xl"><Badge className="mb-4 bg-strava-orange">Free calculator</Badge><h1 className="text-3xl font-bold text-charcoal dark:text-white sm:text-5xl">Race Split Calculator</h1><p className="mt-4 text-lg text-slate-600 dark:text-slate-300">Build an exact mile or kilometer pacing chart that preserves your goal finish time.</p></div>
+        <p className="mb-4">Not sure of your target? <a className="underline text-teal-800" href="/running-pace-calculator">Calculate pace or finish time</a>.</p>
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><Flag className="h-5 w-5 text-strava-orange" />Goal and strategy</CardTitle><CardDescription>Choose a modest strategy; the calculator does not create extreme pacing swings.</CardDescription></CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-6" onChange={()=>{setResult(null);setMessage(null);}}>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div><Label htmlFor="split-distance">Race distance</Label><select id="split-distance" className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3" value={distanceMeters} onChange={(e) => setDistanceMeters(Number(e.target.value))}>{DISTANCES.map((distance) => <option key={distance.meters} value={distance.meters}>{distance.label}</option>)}</select></div>
+              <div><Label htmlFor="split-distance">Race distance</Label><select id="split-distance" className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3" value={distanceMeters} onChange={(e) => setDistanceMeters(Number(e.target.value))}>{!DISTANCES.some(d=>d.meters===distanceMeters)&&<option value={distanceMeters}>{Number((distanceMeters/1000).toFixed(5))} km</option>}{DISTANCES.map((distance) => <option key={distance.meters} value={distance.meters}>{distance.label}</option>)}</select></div>
               <div><Label>Goal time</Label><div className="mt-2 grid grid-cols-3 gap-2"><Input aria-label="Hours" type="number" min="0" value={hours} onChange={(e) => setHours(e.target.value)} /><Input aria-label="Minutes" type="number" min="0" max="59" value={minutes} onChange={(e) => setMinutes(e.target.value)} /><Input aria-label="Seconds" type="number" min="0" max="59" value={seconds} onChange={(e) => setSeconds(e.target.value)} /></div></div>
               <div><Label htmlFor="split-unit">Split unit</Label><select id="split-unit" className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3" value={unit} onChange={(e) => setUnit(e.target.value as DistanceUnit)}><option value="miles">Miles</option><option value="km">Kilometers</option></select></div>
               <div><Label htmlFor="split-strategy">Pacing strategy</Label><select id="split-strategy" className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3" value={strategy} onChange={(e) => setStrategy(e.target.value as SplitStrategy)}><option value="even">Even pace</option><option value="conservative">Conservative start</option><option value="negative">Negative split</option></select></div>

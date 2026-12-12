@@ -105,6 +105,11 @@ export function SEO({
     <meta property="og:title" content={ogTitle || title} />
     <meta property="og:description" content={ogDescription || description} />
     <meta property="og:image" content={ogImage} />
+    {url && <meta property="og:url" content={url}/>}
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:title" content={ogTitle||title}/>
+    <meta name="twitter:description" content={ogDescription||description}/>
+    <meta name="twitter:image" content={ogImage}/>
     <meta property="og:type" content={type} />
     {structuredData && <script id="structured-data" type="application/ld+json">{JSON.stringify(structuredData).replace(/</g, '\\u003c')}</script>}
     {url && <link rel="canonical" href={url} />}
