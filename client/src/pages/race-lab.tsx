@@ -1,3 +1,4 @@
+import { safeJson } from "@shared/shoeEditorial";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { recipes, calculate } from "@shared/seoTools";
@@ -17,7 +18,7 @@ export default function RaceLab(){
   const url="https://aitracker.run"+r.path;
   return <><SEO title={r.title+" | RunAnalytics"} url={url} description={r.description}/>
     <PublicHeader/><main className="mx-auto max-w-4xl px-4 py-8 space-y-6">
-    <script type="application/ld+json">{JSON.stringify({"@context":"https://schema.org","@type":"WebApplication",name:r.title,url,applicationCategory:"SportsApplication",operatingSystem:"Web",isAccessibleForFree:true,description:r.description})}</script>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson({"@context":"https://schema.org","@type":"WebApplication",name:r.title,url,applicationCategory:"SportsApplication",operatingSystem:"Web",isAccessibleForFree:true,description:r.description}) }}/>
     <a href="/tools" className="underline">All running tools</a>
     <h1 className="text-3xl font-bold tracking-tight">{r.title}</h1>
     <p className="text-lg">{r.intro} Edit this example to plan your race.</p>

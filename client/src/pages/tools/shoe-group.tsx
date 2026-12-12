@@ -1,3 +1,4 @@
+import { safeJson } from "@shared/shoeEditorial";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -24,7 +25,7 @@ export default function ShoeGroup(){
   const url="https://aitracker.run"+path;
   return <><SEO title={title} url={url} description={"Compare "+models.length+" "+data.label.toLowerCase()+" side by side. Sort by weight, heel, forefoot or drop and check each model’s source and verification date."}/>
     <PublicHeader/><main className="mx-auto max-w-5xl px-4 py-8 space-y-5">
-      <script type="application/ld+json">{JSON.stringify({"@context":"https://schema.org","@type":"ItemList",name:title,url,itemListElement:data.models.map((m,i)=>({"@type":"ListItem",position:i+1,url:"https://aitracker.run/tools/shoes/"+m.slug}))})}</script>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson({"@context":"https://schema.org","@type":"ItemList",name:title,url,itemListElement:data.models.map((m,i)=>({"@type":"ListItem",position:i+1,url:"https://aitracker.run/tools/shoes/"+m.slug}))}) }}/>
       <a href="/tools/shoes/compare" className="underline py-3">All running shoe comparisons</a>
       <h1 className="text-3xl font-bold">{data.label}: compare {models.length} models</h1>
       <p className="max-w-3xl text-lg">{data.advice}</p>
