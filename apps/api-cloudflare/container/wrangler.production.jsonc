@@ -69,8 +69,8 @@
   // Free, trial and paid dashboards; recorded-only splits and HR (source 84468c7; no migrations).
   // Dashboard Conversion report and checkout tracking (33d6c2b); no migrations.
   // Public coaching example, pace tools, training guides and opt-in recaps (888e8f1); no migrations.
-  // Unified public navigation and scheduled editorial gates (source 68e24a9); no migrations.
-  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:2cc67603f3b50a22089d206c637522ac2faf748d8f3af837c527b86e8890e044",
+  // SEO cloud scheduler and 19 document renderers (1d9f8bd); D1 0047 applied.
+  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:53d8b5abd2eb4279c7469ec5de695dd22a0146ec35f610703046621edf2dd474",
     "instance_type":"standard-1","max_instances":2 }],
   "durable_objects": { "bindings": [{ "name":"WEB","class_name":"RunAnalyticsProduction" }] },
   "migrations": [{ "tag":"v1","new_sqlite_classes":["RunAnalyticsProduction"] }],
