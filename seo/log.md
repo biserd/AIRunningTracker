@@ -13,3 +13,7 @@ Source `6ca5a71`; production Worker `cef7c0e3-971e-4344-84d5-db8cb6c33595`, cont
 - 2026-11-14 — [Homepage](https://aitracker.run/): deferred tag and removed automatic startup scroll snap from the tools carousel while preserving swipe and arrow controls. The original homepage Google lab run reported `NO_LCP` for both devices; the subsequent release recorded LCP on both.
 
 Production Worker `ce9adec5-f59a-4110-8fdb-e40298b09738`, container 65, source `80d725f`. Final browser check: 176 exact server-rendered anchors; one hub stylesheet; comparison events and signup-source payload verified with outbound collections and signup intercepted. Google lab reports: [hub](https://pagespeed.web.dev/analysis/https-aitracker-run-tools-shoes-compare/85wenv8a9c) 96/96 and [homepage](https://pagespeed.web.dev/analysis/https-aitracker-run/e4t3qn1r3h) 98/98 mobile/desktop, no missing LCP or blocking-time measurements. All 30 regression checks passed. No database migration.
+
+## 2026-12-12 · Setup
+
+Seeded US keyword map (75 DataForSEO observations and 15 editorial targets). Three positions in range passed freshness triage. Recheck search intent, especially 100K vs 100 miles. Editorial controls passed local positive and negative checks. No new article during setup. See RUNBOOK.md.
