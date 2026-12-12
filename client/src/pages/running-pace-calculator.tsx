@@ -3,6 +3,7 @@ import { useEffect,useState,useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SEO } from "@/components/SEO";
+import { recipes } from "@shared/seoTools";
 import PublicHeader from "@/components/PublicHeader";
 import Footer from "@/components/Footer";
 import { PaceTable,PlanLink } from "@/components/PaceTable";
@@ -117,7 +118,7 @@ export default function PaceCalculator(){
     <section className="mt-8 print:hidden"><h2 className="text-2xl font-bold">Marathon pace at a glance</h2>
       <PaceTable km={42.195} caption="Marathon · 42.195 km" times={[10800,12600,14400,16200,18000]} short/>
       <PaceTable km={21.0975} caption="Half marathon · 21.0975 km" times={[5400,6300,7200,8100,9000]} short/>
-      <nav className="my-5 flex flex-wrap gap-x-5" aria-label="Pace references">{paceGuides.map(g=><a className="inline-block py-3 font-medium text-teal-800 underline" key={g.path} href={g.path}>{g.title}</a>)}</nav>
+      <nav className="my-5 flex flex-wrap gap-x-5" aria-label="Pace references">{recipes.map(r=><a className="inline-flex min-h-11 items-center font-medium text-teal-800 dark:text-teal-300 underline" key={r.path} href={r.path}>{r.title}</a>)}{paceGuides.map(g=><a className="inline-block py-3 font-medium text-teal-800 underline" key={g.path} href={g.path}>{g.title}</a>)}</nav>
       <h2 className="mt-7 text-xl font-bold">How do I calculate running pace?</h2>
       <p>Divide elapsed time by distance. Multiply pace by distance for finish time, or divide time by pace for distance. One mile equals 1.609344 km.</p>
       <h2 className="mt-5 text-xl font-bold">Should I use moving time?</h2>

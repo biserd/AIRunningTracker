@@ -1,3 +1,4 @@
+import { priority, searchGroups } from "./conversions";
 import { readFile } from "node:fs/promises";
 import type { SqlDatabase } from "../d1/activities";
 import { origin,titleTargets,editionFor,invalidate } from "./catalog";
@@ -104,6 +105,8 @@ export async function jobDetail(db:SqlDatabase,key:string){
 }
 export async function optimize(db:SqlDatabase,day:string){
   const evidence=await metrics(day,false);
+  const scores=priority(await searchGroups(db).catch(()=>[]));
+  evidence.queue.sort((a,b)=>(scores.get(b.path)??0)-(scores.get(a.path)??0));
   for(const target of evidence.queue){
     const {path,query}=target;
     const prior=await db.prepare("SELECT * FROM seo_titles WHERE path=?").bind(path).first<{title:string;changed:string}>();

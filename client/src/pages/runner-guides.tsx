@@ -1,3 +1,4 @@
+import { GuideCalculator } from "@/components/GuideCalculator";
 import {EditorialContext} from "@/lib/editorialContext";
 import {useContext,useEffect} from "react";
 import {useLocation} from "wouter";
@@ -49,7 +50,8 @@ export default function RunnerGuides(){
  <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mt-4">{title}</h1>
  <p className="mt-4 text-lg">{description}</p>
  <p className="mt-4 text-sm text-slate-600">By RunAnalytics · {guide?"Published "+dateLabel(guide.published):"Last checked December 12, 2026"}. {guide?"Examples use fictional runs.":"We sell RunAnalytics Premium. This comparison uses vendor documentation, not hands-on ratings. Prices, taxes, trials and availability vary by region, store and account."}</p>
- {guide?<>{guide.sections.map(([head,body])=><section key={head}><h2 className={heading}>{head}</h2><p>{body}</p></section>)}
+ {guide?<>{edition.guide&&<GuideCalculator guide={guide} key={guide.slug}/>}
+   {guide.sections.map(([head,body])=><section key={head}><h2 className={heading}>{head}</h2><p>{body}</p></section>)}
    <a className={link+" mt-5"} href={guide.tool[0]}>{guide.tool[1]}</a>
    {guide.sources?.length ? <section><h2 className={heading}>Sources</h2><ul>{guide.sources.map(([url,label])=><li key={url}><a className={link} href={url}>{label}</a></li>)}</ul></section> : null}</>:<>
    {alternatives.filter(id=>!match||id===match).map(id=>{

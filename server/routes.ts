@@ -100,8 +100,11 @@ import { getDashboardCalendarPeriods, getLastMonthComparisonEnd, partitionDashbo
 import { formatRunDistance, formatRunDuration, formatRunPace, runUnitLabels } from "@shared/runFormatting";
 import { summarizeTrainingSplit } from "@shared/trainingSplit";
 import { canonicalizeShoeCatalog, canonicalizeComparisons, normalizedShoeModelKey } from "@shared/shoeCanonicalization";
+import { saveLanding } from "./seo/conversions";
 import { registerSearchJobs } from "./seo/scheduler";
 import { catalog as seoCatalog, slugPath as publishedGuidePath } from "./seo/catalog";
+import { collections } from "@shared/shoeCollections";
+import { recipes } from "@shared/seoTools";
 import { publicAcquisitionPaths } from "@shared/acquisition";
 import { sitemapDate } from "./ssr/sitemapDates";
 import { registerPublicMarkdown } from './ssr/publicMarkdown';
@@ -408,6 +411,7 @@ async function isFirstTimeWebSubscriber(
 
 export async function registerRoutes(app: Express, runtime?: { schedulerDatabase: SqlDatabase }): Promise<Server> {
   registerSearchJobs(app, authenticateAdmin);
+  app.post("/api/seo/first-touch",authenticateJWT,saveLanding);
   app.use(yearInReviewAnnouncement);
   registerStarterJourneyRoutes(app, { authenticate: authenticateJWT, admin: authenticateAdmin,
     database: async () => (await import("./d1/runtimeDatabase")).applicationSqlDatabase });
@@ -711,6 +715,7 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
         { url: yearInReviewLandingPath, changefreq: "monthly", priority: "0.8" },
         { url: "/pricing", changefreq: "weekly", priority: "0.9" },
         
+        ...recipes.map(({path:url})=>({url,changefreq:"monthly",priority:"0.8"})),
         ...publicAcquisitionPaths.map(url=>({url,changefreq:"monthly",priority:"0.8"})),
         // Blog & Content Marketing: derived from blogContent.ts so no post is ever missed
         { url: "/blog", changefreq: "weekly", priority: "0.9" },
@@ -791,7 +796,8 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
       const liveGuides = (await seoCatalog()).posts.map(g=>({
         url:"/blog/"+g.slug, changefreq:"monthly", priority:"0.8", lastmod:sitemapDate(g.published)
       }));
-      const allPages = [...liveGuides, ...staticPages.map(page => ({ ...page, lastmod: undefined })), ...blogPages, ...shoePages, ...comparisonPages];
+      const byUse=collections(shoes).map(c=>({url:c.path,changefreq:"weekly",priority:"0.7",lastmod:undefined}));
+      const allPages = [...byUse,...liveGuides, ...staticPages.map(page => ({ ...page, lastmod: undefined })), ...blogPages, ...shoePages, ...comparisonPages];
 
       const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

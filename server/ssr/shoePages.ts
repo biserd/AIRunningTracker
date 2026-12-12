@@ -1,3 +1,4 @@
+import { collections } from "../../shared/shoeCollections";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { Helmet } from "react-helmet";
@@ -26,7 +27,16 @@ export async function renderShoeDocument(
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
-  if (path === "/tools/shoes") {
+  if (path.startsWith("/tools/shoes/by-use/")) {
+    const [shoes,pairs]=await Promise.all([store.getShoes({}),store.getShoeComparisons({})]);
+    const group=collections(shoes).find(c=>c.path===path);
+    if(!group)return {status:404};
+    const names=new Map(group.models.map(m=>[m.id,m.name]));
+    const matches=canonicalizeComparisons(pairs,shoes).canonicalComparisons
+      .filter(p=>names.has(p.shoe1Id)&&names.has(p.shoe2Id))
+      .map(p=>({slug:p.slug,label:names.get(p.shoe1Id)+" vs "+names.get(p.shoe2Id)}));
+    client.setQueryData(["shoe-collections",path],{...group,matches});
+  } else if (path === "/tools/shoes") {
     const shoes = canonicalizeShoeCatalog(await store.getShoes({})).canonicalShoes.map(publicShoe);
     client.setQueryData(["/api/shoes"], shoes);
     client.setQueryData(
@@ -98,6 +108,7 @@ export function registerShoePages(app: Express, store: ShoeStore) {
       "/tools/shoes",
       "/tools/shoes/compare",
       "/tools/shoes/compare/:slug",
+      "/tools/shoes/by-use/:group",
       "/tools/shoes/:slug",
     ],
     async (req, res) => {

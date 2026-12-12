@@ -1,6 +1,7 @@
 import { readPace } from "@/lib/paceSession";
 import { useEffect, useMemo, useState } from "react";
 import { Clipboard, Flag, Printer } from "lucide-react";
+import { recipes } from "@shared/seoTools";
 import PublicHeader from "@/components/PublicHeader";
 import Footer from "@/components/Footer";
 import { SEO } from "@/components/SEO";
@@ -64,6 +65,7 @@ export default function RaceSplitCalculator() {
       <PublicHeader />
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
         <div className="mb-8 max-w-3xl"><Badge className="mb-4 bg-strava-orange">Free calculator</Badge><h1 className="text-3xl font-bold text-charcoal dark:text-white sm:text-5xl">Race Split Calculator</h1><p className="mt-4 text-lg text-slate-600 dark:text-slate-300">Build an exact mile or kilometer pacing chart that preserves your goal finish time.</p></div>
+        <div className="flex flex-wrap gap-x-5">{recipes.map(r=><a className="inline-flex min-h-11 items-center font-medium text-teal-800 dark:text-teal-300 underline" key={r.path} href={r.path}>{r.title}</a>)}</div>
         <p className="mb-4">Not sure of your target? <a className="underline text-teal-800" href="/running-pace-calculator">Calculate pace or finish time</a>.</p>
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><Flag className="h-5 w-5 text-strava-orange" />Goal and strategy</CardTitle><CardDescription>Choose a modest strategy; the calculator does not create extreme pacing swings.</CardDescription></CardHeader>

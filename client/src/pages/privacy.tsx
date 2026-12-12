@@ -231,6 +231,7 @@ export default function PrivacyPage() {
                   <ul className="list-disc list-inside space-y-1">
                     <li>Improve our AI algorithms and recommendation accuracy</li>
                     <li>Develop new features and analytics capabilities</li>
+                    <li>Measure how runners find us. For eligible search visits, we keep the landing page and approved campaign label in this tab for up to 24 hours. If you sign up, we link this to your account and paid conversion for up to 90 days. We respect Do Not Track and Global Privacy Control for this measurement.</li>
                     <li>Ensure platform security and prevent misuse</li>
                     <li>Provide customer support and technical assistance</li>
                   </ul>

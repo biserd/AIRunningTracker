@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { SEO } from "@/components/SEO";
+import { recipes } from "@shared/seoTools";
 import PublicHeader from "@/components/PublicHeader";
 import Footer from "@/components/Footer";
 import { PaceTable,PlanLink } from "@/components/PaceTable";
@@ -81,6 +82,7 @@ export default function PaceGuides(){
      {half&&<p className="mt-3">Recent results use time × (21.0975 ÷ distance in km) raised to 1.06. Treat this as a rough projection from a hard effort, not proof that your endurance, terrain or race conditions will match.</p>}
      </>}
      <nav aria-label="Race planning" className="flex gap-x-6 flex-wrap border-t mt-6 print:hidden">
+       {recipes.map(r=><a className="inline-flex min-h-11 items-center font-medium text-teal-800 dark:text-teal-300 underline" key={r.path} href={r.path}>{r.title}</a>)}
        {paceGuides.filter(g=>g!==item).map(g=><a className={link} href={g.path} key={g.path}>{g.title}</a>)}
        <a className={link} href="/tools/race-predictor">Estimate race performance</a>
        <a className={link} href="/tools/training-pace-calculator">Calculate training paces</a>

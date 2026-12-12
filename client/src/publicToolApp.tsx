@@ -1,5 +1,6 @@
 import { EditorialContext, type PublicEdition } from "./lib/editorialContext";
 import {comparisonPaths,guidePaths} from "@shared/runnerGuides";
+import { recipes } from "@shared/seoTools";
 import { paceGuides } from "@shared/acquisition";
 import React, { type ComponentType } from "react";
 import type { QueryClient } from "@tanstack/react-query";
@@ -14,6 +15,7 @@ import { ToolJourneyTracker } from "@/components/ToolJourneyTracker";
 type ToolModule = { default: ComponentType };
 
 const exactToolRoutes: Record<string, () => Promise<ToolModule>> = {
+  ...Object.fromEntries(recipes.map(r=>[r.path,()=>import("@/pages/race-lab")])),
   ...Object.fromEntries(paceGuides.map(g=>[g.path,()=>import("@/pages/pace-guides")])),
   ...Object.fromEntries([...comparisonPaths,...guidePaths].map(path=>[path,()=>import("@/pages/runner-guides")])),
   "/about": () => import("@/pages/about"),
@@ -72,6 +74,7 @@ export async function loadPublicToolComponent(pathname: string, edition?: Public
   const normalizedPath = normalizePathname(pathname);
   if (edition?.guide && normalizedPath === "/blog/"+edition.guide.slug)
     return (await import("@/pages/runner-guides")).default;
+  if (/^\/tools\/shoes\/by-use\/[a-z-]+$/.test(normalizedPath)) return (await import("@/pages/tools/shoe-group")).default;
   const exactLoader = exactToolRoutes[normalizedPath];
   if (exactLoader) return (await exactLoader()).default;
 
@@ -92,6 +95,7 @@ export async function loadPublicToolComponent(pathname: string, edition?: Public
 export function isPublicToolPath(pathname: string): boolean {
   const normalizedPath = normalizePathname(pathname);
   return Boolean(exactToolRoutes[normalizedPath])
+    || /^\/tools\/shoes\/by-use\/[a-z-]+$/.test(normalizedPath)
     || /^\/tools\/shoes\/compare\/[^/]+$/.test(normalizedPath)
     || /^\/tools\/shoes\/[^/]+$/.test(normalizedPath);
 }

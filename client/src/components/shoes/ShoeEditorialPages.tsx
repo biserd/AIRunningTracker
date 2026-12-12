@@ -31,6 +31,7 @@ import { ShoeHeadToHead } from "./ShoeHeadToHead";
 
 type Related = Pick<ShoeComparison, "slug" | "title">;
 export type ShoePayload = {
+  collection?:{path:string;label:string};
   shoe: RunningShoe;
   canonicalSlug: string;
   seriesShoes: RunningShoe[];
@@ -401,6 +402,7 @@ export function ShoeDetailPage() {
           {g.heading ?? shoeName(s)}
         </h1>
         <p className="text-lg leading-relaxed max-w-3xl">{g.summary}</p>
+        {data.collection&&<a href={data.collection.path} className="inline-block font-medium underline py-3">Compare {data.collection.label.toLowerCase()} by weight and stack</a>}
         {s.slug === "brooks-glycerin-23" && <div className="mt-4 border-t border-orange-200 pt-4 text-sm">
           <h2 className="font-semibold">Brooks Glycerin 23 U.S. release date</h2>
           <p className="mt-1">{glycerin23Release.summary}</p>

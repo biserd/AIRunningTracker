@@ -1,3 +1,4 @@
+import { collections, collectionLinks } from "../shared/shoeCollections";
 import type { IStorage } from "./storage";
 import { shoeSeriesHistory } from "./shoeSeries";
 import type { RunningShoe, ShoeComparison } from "../shared/schema";
@@ -35,7 +36,7 @@ export async function comparisonDirectory(store: Pick<ShoeStore, "getShoes" | "g
     if (!comparison.slug || !a || !b) return [];
     return [{ slug: comparison.slug, type: comparison.comparisonType, title: `${a.brand} ${a.model} vs ${b.brand} ${b.model}` }];
   });
-  return { models, links };
+  return { models, links, collections: collectionLinks(shoes) };
 }
 export function publicComparison(
   c: ShoeComparison,
@@ -130,6 +131,7 @@ export async function shoePayload(store: ShoeStore, slug: string) {
     .map(publicShoe);
   return {
     shoe: publicShoe(shoe),
+    collection: collections(allShoes).filter(c=>c.models.some(m=>m.slug===canonicalSlug)).map(({path,label})=>({path,label}))[0],
     canonicalSlug,
     seriesShoes,
     hasSeriesData: seriesShoes.length > 1,

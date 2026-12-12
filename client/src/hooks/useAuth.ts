@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { notifyExtensionLogout } from "@/lib/extensionBridge";
+import { claimSearch } from "@/lib/searchLanding";
 import { useLocation } from "wouter";
 
 export function useAuth() {
@@ -26,6 +27,10 @@ export function useAuth() {
     retry: false,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
+
+  useEffect(()=>{
+    if(token&&user&&!error)void claimSearch(token);
+  },[token,user,error]);
 
   const logout = () => {
     localStorage.removeItem("auth_token");

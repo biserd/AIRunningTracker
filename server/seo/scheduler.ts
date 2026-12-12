@@ -1,3 +1,5 @@
+import { expand } from "./expansion";
+import { reconcile,searchGroups } from "./conversions";
 import { timingSafeEqual } from "node:crypto";
 import type { Express,RequestHandler } from "express";
 import type { SqlDatabase } from "../d1/activities";
@@ -47,6 +49,9 @@ export async function tick(db:SqlDatabase,now:Date){
     });
   }
   if(finishedDay===date)return;
+  await once(db,"acquisitions:"+date,()=>reconcile(db));
+  const week=new Date(Date.parse(date)-((weekday+6)%7)*86400000).toISOString().slice(0,10);
+  await once(db,"matchup:"+week,async()=>expand(db,(await import("../storage")).storage));
   if(!job)await once(db,"preflight:cloud-v1",()=>readiness(db,date));
   const status=await auditBatch(db,date);
   if(status.checked===status.total){
@@ -68,6 +73,11 @@ export function registerSearchJobs(app:Express,admin:RequestHandler){
       console.error(JSON.stringify({event:"seo_tick_failed",reason:safe(e)}));
       res.sendStatus(503);
     }finally{busy=false}
+  });
+  app.get("/api/admin/seo/conversions",admin,async(_req,res)=>{
+    res.set("Cache-Control","private, no-store");
+    if(!enabled())return res.sendStatus(404);
+    try{res.json(await searchGroups(await database()))}catch{res.sendStatus(503)}
   });
   app.get("/api/admin/seo/status",admin,async(_req,res)=>{
     res.set("Cache-Control","private, no-store");

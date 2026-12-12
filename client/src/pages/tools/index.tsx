@@ -7,6 +7,7 @@ import { Activity, TrendingDown, Calculator, BarChart3, ArrowRight, Zap, MapPin,
 import Footer from "@/components/Footer";
 import { useAuth } from "@/hooks/useAuth";
 import { SEO } from "@/components/SEO";
+import { recipes } from "@shared/seoTools";
 import PublicHeader from "@/components/PublicHeader";
 import { strideReplay, strideReplayLink } from "@shared/strideReplay";
 
@@ -262,7 +263,7 @@ export default function ToolsPage() {
 
         <div className="max-w-6xl px-4 mx-auto"><h2 className="font-bold text-xl">Free pace charts and calculators</h2>
           <p>Manual calculations need no account. To use saved efforts, sign in and connect Strava. Direct Garmin data is not used in the race predictor.</p>
-          <nav className="my-5 flex flex-wrap gap-x-5" aria-label="Pace references">{paceGuides.map(g=><a className="inline-block py-3 font-medium text-teal-800 underline" key={g.path} href={g.path}>{g.title}</a>)}<a href="/training-recap" className="py-3 text-teal-800 underline">Weekly and monthly recap</a></nav>
+          <nav className="my-5 flex flex-wrap gap-x-5" aria-label="Pace references">{recipes.map(r=><a className="inline-flex min-h-11 items-center font-medium text-teal-800 dark:text-teal-300 underline" key={r.path} href={r.path}>{r.title}</a>)}{paceGuides.map(g=><a className="inline-block py-3 font-medium text-teal-800 underline" key={g.path} href={g.path}>{g.title}</a>)}<a href="/training-recap" className="py-3 text-teal-800 underline">Weekly and monthly recap</a></nav>
         </div>
         {/* Tools Grid */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16">

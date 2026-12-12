@@ -1,5 +1,7 @@
 import { registerSignupEmailLanding } from "./lib/signupEmailAttribution";
+import { rememberSearch } from "./lib/searchLanding";
 registerSignupEmailLanding();
+rememberSearch();
 
 // Development still uses Vite's stylesheet HMR; the production build links
 // the appropriate hashed stylesheet directly in the document.
@@ -38,7 +40,7 @@ async function bootSpa() {
 }
 
 if (root?.dataset.ssrTool === "true") {
-  const interactiveTool = /(?:pace-|sample-run-analysis|pricing|training-recap|race-split-calculator)/.test(window.location.pathname) || /^\/tools\/(?:race-predictor|marathon-fueling|shoe-compare|shoe-finder|rotation-planner|shoes\/compare)(?:\/|$)/.test(window.location.pathname);
+  const interactiveTool = /(?:pace-|track-split-|shoes\/by-use|sample-run-analysis|pricing|training-recap|race-split-calculator)/.test(window.location.pathname) || /^\/tools\/(?:race-predictor|marathon-fueling|shoe-compare|shoe-finder|rotation-planner|shoes\/compare)(?:\/|$)/.test(window.location.pathname);
   if (interactiveTool) {
     void hydratePublicTool();
   } else {

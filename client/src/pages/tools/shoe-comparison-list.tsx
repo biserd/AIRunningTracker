@@ -26,7 +26,7 @@ const comparisonUrl = (slug: string) => `/tools/shoes/compare/${slug}`;
 export default function ShoeComparisonList() {
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
-  const { data, isLoading, isError, refetch } = useQuery<{models: ShoePickerModel[]; links: ShoeComparisonLink[]}>({
+  const { data, isLoading, isError, refetch } = useQuery<{models: ShoePickerModel[]; links: ShoeComparisonLink[];collections?:{path:string;label:string}[]}>({
     queryKey: ["/api/shoes/comparison-directory"],
     queryFn: async () => {
       const response = await fetch("/api/shoes/comparison-directory");
@@ -58,6 +58,7 @@ export default function ShoeComparisonList() {
         <h1 className="text-3xl font-bold sm:text-5xl">{comparisonHubCopy.heading}</h1>
         <p className="mt-3 max-w-2xl text-muted-foreground">Pick two models to compare weight, drop, stack height and construction. Or browse existing matchups with dated sources and clearly marked missing data.</p>
       </header>
+      {Boolean(data?.collections?.length)&&<nav aria-label="Compare shoes by use" className="flex flex-wrap gap-x-5">{data?.collections?.map(c=><a className="inline-flex py-3 underline" href={c.path} key={c.path}>{c.label}</a>)}</nav>}
       <ShoeChooser models={data?.models ?? []} catalogLoading={isLoading} catalogError={isError} retryCatalog={() => { void refetch(); }} />
       {featured.length > 0 && !search.trim() && filter === "all" && <section aria-labelledby="featured-matchups">
         <h2 id="featured-matchups" className="mb-3 text-xl font-semibold">Featured comparisons</h2>

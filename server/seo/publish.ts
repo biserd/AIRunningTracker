@@ -1,3 +1,4 @@
+import { calculatorFor } from "../../shared/seoTools";
 import {readFile} from "node:fs/promises";
 import type {SqlDatabase} from "../d1/activities";
 import {renderPublicDocument} from "../ssr/reactToolRenderer";
@@ -8,6 +9,8 @@ import {getPage,inspect,mapUrls} from "./audit";
 import {research,jsonAnswer} from "./research";
 
 export const tools={
+  "/tools/aid-station-pace-calculator":"Budget time for water stops",
+  "/tools/track-split-calculator":"Plan laps and partial track splits",
   "/running-pace-calculator":"Calculate time, distance and pace",
   "/tools/race-predictor":"Estimate your finish time",
   "/tools/race-split-calculator":"Plan your race splits",
@@ -47,6 +50,7 @@ export async function preview(g:RunnerGuide,catalog:Catalog,template:string){
     if(!html||inspect(p,html).problems.length||!html.includes("data-public-navigation"))throw Error("render-check");
     if(p===path){
       if(!html.includes('href="'+g.tool[0]+'"')||!html.includes("datePublished")||!html.includes(g.published))throw Error("tool-or-schema");
+      if(calculatorFor(g.title,g.tool[0])&&!html.includes("data-guide-calculator="))throw Error("calculator-missing");
     }else if(!html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1].includes('href="'+path+'"'))throw Error("missing-inbound");
   }
 }
