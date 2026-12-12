@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import express from "express";
 import { resolve } from "node:path";
 import puppeteer from "puppeteer";
-import { setTimeout as delay } from "node:timers/promises";
 
 const dir = resolve(process.argv[2] || "dist/public");
 const app = express();
@@ -62,20 +61,26 @@ try {
   });
   await page.setViewport({width:1440,height:960});
   await page.goto(origin+"/admin?section=conversion");
-  const wait=(name:string)=>page.waitForFunction((s:string)=>document.body.innerText.includes(s),{},name);
+  const wait=async(name:string)=>{
+    try { await page.waitForFunction((s:string)=>document.body.innerText.includes(s),{},name); }
+    catch(e) { console.error(page.url(),requests,errors,await page.evaluate(()=>document.body.innerText.slice(0,600)));throw e; }
+  };
   await wait("Where trials came from");
   const capture=async(name:string)=>{
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"overflow: "+name);
     if(process.argv[3])await page.screenshot({fullPage:true,path:resolve(process.argv[3],name+".png") as `${string}.png`});
   };
-  for(const [title,n] of [["Free visitors",25],["Viewed analysis",18],["Clicked trial",6],["Started a trial",4]] as const){
+  for(const [title,n] of [["Free visitors",45],["Viewed analysis",18],["Clicked trial",6],["Started a trial",4]] as const){
     assert.ok(await page.evaluate((title,n)=>[...document.querySelectorAll("div")].some(el=>el.textContent===title && el.nextElementSibling?.textContent===String(n)),title,n),title);
   }
   await capture("desktop");
   await page.setViewport({width:390,height:844,isMobile:true});
+  await wait("Where trials came from");
   await capture("mobile");
   for(const [key,v] of [["provider","garmin"],["days","14"],["audience","new"],["device","mobile"]]){
+    const attempts=requests.length;
     await page.select("select[name="+key+"]",v);
+    for(let i=0;i<100 && requests.length===attempts;i++) await new Promise(r=>setTimeout(r,100));
     await wait("Where trials came from");
     assert.ok(requests.at(-1)?.includes(key+"="+v));
   }

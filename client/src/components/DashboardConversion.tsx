@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { audiences, devices, periods, providers, sources, type Filters, type Pair, type ConversionReport } from "@shared/dashboardConversion";
 
-const defaults: Filters = { days:"7", audience:"all", device:"all", provider:"all" };
+const defaults: Filters = { days:"30", audience:"all", device:"all", provider:"all" };
 const labels:Record<string,string> = {
   all:"All",new:"New",returning:"Returning",mobile:"Mobile",desktop:"Desktop",unknown:"Unknown",
   strava:"Strava",garmin:"Garmin",both:"Both",none:"Neither",dashboard:"Dashboard",activity:"Activity",
@@ -47,6 +47,8 @@ export function DashboardConversion() {
 function Results({data:d, filters}:{data:ConversionReport;filters:Filters}) {
   const c=d.current.counts, b=d.before.counts, a=d.after.counts;
   const kpi = filters.audience==="returning" ? c.conversion : c.newConversion;
+  const baseline = filters.audience==="returning" ? b.conversion : b.newConversion;
+  const latest = filters.audience==="returning" ? a.conversion : a.newConversion;
   const pending = (filters.audience==="returning"?c.visitors:c.newVisitors)-kpi.total;
   const steps:[string,number][] = [
     ["Saw email prompt",c.actions.email_prompt_visible],["Saw first insight",c.actions.insight_visible],
@@ -74,8 +76,8 @@ function Results({data:d, filters}:{data:ConversionReport;filters:Filters}) {
     </div>
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-teal-950 p-5 text-white">
       <div><h3 className="font-semibold">{filters.audience==="returning"?"Returning":"New"} runner → trial in 7 days</h3>
-        <p className="text-sm text-teal-100">{kpi.count} of {kpi.total} with full follow-up · {pending} pending</p></div>
-      <strong className="text-3xl">{kpi.total ? pct(kpi) : "Pending"}</strong>
+        <p className="text-sm text-teal-100">{kpi.total ? kpi.count+" of "+kpi.total+" with full follow-up" : "No completed weeks"} · {pending} pending</p></div>
+      <strong className="text-3xl">{kpi.total ? pct(kpi) : pending ? "Pending" : "—"}</strong>
     </div>
     <div className="grid gap-4 xl:grid-cols-2">
       <article className={card}><h3 className="mb-3 font-semibold">Free analysis & offer</h3>
@@ -110,8 +112,8 @@ function Results({data:d, filters}:{data:ConversionReport;filters:Filters}) {
           </div>;
         })}
       </div>
-      <p className={"mt-3 "+note}>{d.comparable && b.conversion.total && a.conversion.total
-        ? "Observed change: "+((a.conversion.count/a.conversion.total-b.conversion.count/b.conversion.total)*100).toFixed(1)+" percentage points. Not a controlled experiment."
+      <p className={"mt-3 "+note}>{d.comparable && baseline.total && latest.total
+        ? "Observed change for "+(filters.audience==="returning"?"returning":"new")+" runners: "+((latest.count/latest.total-baseline.count/baseline.total)*100).toFixed(1)+" percentage points. Not a controlled experiment."
         : "No lift estimate yet. Both groups need full seven-day follow-up and comparable data."} The week before launch is excluded to prevent overlap.</p>
     </article>
     <article className={card}><h3 className="font-semibold">Where trials came from</h3>

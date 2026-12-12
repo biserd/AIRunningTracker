@@ -134,7 +134,7 @@ export async function dashboardConversion(db:SqlDatabase, filters:Filters, now=D
   const segments: ConversionReport["segments"] = [];
   function period(from:number,to:number,breakdown=false):Period {
     const runners:Runner[]=[];
-    for (const events of groups.values()) {
+    for (const events of Array.from(groups.values())) {
       const r = observe(events,from,to,now);
       if (r && (filters.audience==="all" || filters.audience===r.audience) &&
           (filters.provider==="all" || filters.provider===r.provider) &&
