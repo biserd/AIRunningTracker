@@ -66,7 +66,8 @@
   // RunAnalytics-styled recap, enlarged share panel, and orange-and-cream PNG (source 4c3b5ea).
   // Private recorded 5K efforts from already-synced Strava runs (source 089c145).
   // First-party poster highlights in the private recap API (source 49d614a; no migrations).
-  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:9a3549b5a490cbad63aecea82b8d2f0df544fae25fb7a4b02f23dbf6cd25f64a",
+  // Free, trial and paid dashboards; recorded-only splits and HR (source 84468c7; no migrations).
+  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:ca79848d619ec03f636c30a7c8c116b0d22463ababa48444d8c27c44938a13cc",
     "instance_type":"standard-1","max_instances":2 }],
   "durable_objects": { "bindings": [{ "name":"WEB","class_name":"RunAnalyticsProduction" }] },
   "migrations": [{ "tag":"v1","new_sqlite_classes":["RunAnalyticsProduction"] }],
