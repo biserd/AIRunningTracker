@@ -10,7 +10,8 @@ async function get(path){
 }
 const map=await get("/sitemap.xml");
 assert.equal(map.status,200);
-const urls=Array.from((await map.text()).matchAll(/<loc>https:\/\/aitracker\.run(\/[^<]+)<\/loc>/g),m=>m[1]);
+// Accept both the bare origin and a trailing slash for the site root.
+const urls=Array.from((await map.text()).matchAll(/<loc>https:\/\/aitracker\.run(\/[^<]*)?<\/loc>/g),m=>m[1]||'/');
 assert.ok(urls.length>0);
 const robots=await get("/robots.txt");
 assert.equal(robots.status,200);

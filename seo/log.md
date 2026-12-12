@@ -17,3 +17,7 @@ Production Worker `ce9adec5-f59a-4110-8fdb-e40298b09738`, container 65, source `
 ## 2026-12-12 · Setup
 
 Seeded US keyword map (75 DataForSEO observations and 15 editorial targets). Three positions in range passed freshness triage. Recheck search intent, especially 100K vs 100 miles. Editorial controls passed local positive and negative checks. No new article during setup. See RUNBOOK.md.
+
+Production: 68e24a9, Cloudflare Worker dea057f9-afe0-4c02-b530-d95f54e843f6 (100%), container 110. Rollback digest sha256:2405fd49a8109ead35b7e03f60d39875149b11422323afa6c2fc58525526762e. No schema, billing or account changes. Menu checks passed on nine production documents at 1440, 390 and 320px before JS; 14 public HTTP checks passed. Hub and example matchup each load one stylesheet; 215 hub comparison anchors before and after. A race predictor 500 during switchover cleared on repeated checks. The original 549-path scan missed the root due to parsing: fixed in the local scheduled checker; all 26 priority pages including home passed a fresh check against the 550-URL sitemap.
+
+Local schedules active, device must be available. Daily at 06:00 ET; publish Tue/Thu 09:00 ET, only when qualified. In-memory Tuesday fixture validated post rendering and incoming links; duplicate, missing evidence, wrong weekday and failed privacy checks rejected. No synthetic URLs released. First scheduled slots Dec 15 and 17.
