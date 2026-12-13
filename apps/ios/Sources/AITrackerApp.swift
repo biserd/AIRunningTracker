@@ -49,7 +49,7 @@ import SwiftUI
                     // cannot restore that draft or inherit onboarding state.
                     let token = UUID().uuidString
                     let offerPreview=ProcessInfo.processInfo.arguments.contains("--test-premium-ux")
-                    store.onboarding=NativeOnboarding(stravaConnected:false,syncStatus:nil,hasAccess:false,billingProvider:nil,appAccountToken:token,purchasesAvailable:offerPreview)
+                    store.onboarding=NativeOnboarding(stravaConnected:ProcessInfo.processInfo.arguments.contains("--test-free-analysis"),syncStatus:nil,hasAccess:false,billingProvider:nil,appAccountToken:token,purchasesAvailable:offerPreview)
                     if offerPreview, let accountToken=UUID(uuidString:token) {
                         store.subscriptions=AppleSubscriptions(accountToken:accountToken) { _ in throw APIError.invalidResponse }
                     }

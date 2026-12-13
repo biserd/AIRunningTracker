@@ -1,0 +1,59 @@
+import XCTest
+@testable import AITracker
+
+final class FreeAnalysisTests: XCTestCase {
+    func testOnlyOneServerAssignedRunIsPermitted() throws {
+        let preview = try XCTUnwrap(FreeAnalysisFixture.preview().selected)
+        XCTAssertTrue(preview.allows(try FreeAnalysisFixture.detail()))
+        let denied = [
+            #"{"activity":{"id":41,"locked":false,"deepDiveLocked":false},"freeRunAnalysis":true,"locked":false}"#,
+            #"{"activity":{"id":42,"locked":false,"deepDiveLocked":true},"freeRunAnalysis":true,"locked":false}"#,
+            #"{"activity":{"id":42,"locked":true,"deepDiveLocked":false},"freeRunAnalysis":true,"locked":false}"#,
+            #"{"activity":{"id":42,"locked":false,"deepDiveLocked":false},"freeRunAnalysis":false,"locked":false}"#,
+            #"{"activity":{"id":42,"locked":false,"deepDiveLocked":false},"freeRunAnalysis":true,"locked":true}"#,
+            #"{"activity":{"id":42}}"#
+        ]
+        for payload in denied {
+            XCTAssertFalse(preview.allows(try JSONDecoder().decode(RunDetailResponse.self, from: Data(payload.utf8))))
+        }
+        for response in [
+            #"{"status":"preparing","preview":null}"#,
+            #"{"status":"ready","preview":{"activityId":43,"sourceData":{"activityId":42},"findings":["Steady"],"nextAction":"Rest"}}"#
+        ] {
+            XCTAssertNil(try JSONDecoder().decode(FreeAnalysisEnvelope.self, from: Data(response.utf8)).selected)
+        }
+    }
+
+    @MainActor func testFreeEntryDoesNotOverrideOtherProvidersOrSubscriptions() {
+        func eligible(connected: Bool = true, paid: Bool = false, sample: Bool = false) -> Bool {
+            NativeOnboarding(sampleData: sample, stravaConnected: connected, syncStatus: nil, hasAccess: paid,
+                             billingProvider: nil, appAccountToken: "example", purchasesAvailable: false).canCheckFreeAnalysis
+        }
+        XCTAssertTrue(eligible())
+        XCTAssertFalse(eligible(connected: false))
+        XCTAssertFalse(eligible(paid: true))
+        XCTAssertFalse(eligible(sample: true))
+        XCTAssertTrue(CoachAPI.isInsightReadPath("/api/premium-preview"))
+        XCTAssertFalse(CoachAPI.isInsightReadPath("/api/premium-preview/retry"))
+        XCTAssertFalse(CoachAPI.isRunPreparationPath("/api/premium-preview"))
+    }
+
+    func testRatingRequiresSeparateDaysAndRespectsCooldownAndVersion() throws {
+        let suite = "test.review." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        let policy = RunReviewPolicy(defaults: defaults, calendar: calendar)
+        func day(_ d: Int) -> Date { Date(timeIntervalSince1970: Double(d * 86400 + 3600)) }
+        policy.recordSave(account: "first", now: day(0))
+        policy.recordSave(account: "first", now: day(0).addingTimeInterval(1800))
+        XCTAssertFalse(policy.reserveRequest(account: "first", version: "1.1", now: day(0)))
+        policy.recordSave(account: "first", now: day(1))
+        XCTAssertFalse(policy.reserveRequest(account: "second", version: "1.1", now: day(1)))
+        XCTAssertTrue(policy.reserveRequest(account: "first", version: "1.1", now: day(1)))
+        XCTAssertFalse(policy.reserveRequest(account: "first", version: "1.2", now: day(120)))
+        XCTAssertFalse(policy.reserveRequest(account: "first", version: "1.1", now: day(121)))
+        XCTAssertTrue(policy.reserveRequest(account: "first", version: "1.2", now: day(121)))
+    }
+}

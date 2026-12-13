@@ -2,7 +2,7 @@ name: iOS simulator check
 on:
   workflow_call:
   push:
-    branches: [codex/ios-testflight]
+    branches: [codex/ios-testflight, codex/ios-1-1-release-57]
     paths: ['apps/ios/**', '.github/workflows/ios-check.yml']
   pull_request:
     paths: ['apps/ios/**', '.github/workflows/ios-check.yml']
@@ -58,6 +58,8 @@ jobs:
               if group == "Compact iPad":
                   if "13-inch" in name or "12.9-inch" in name: return None
                   return 0 if "mini" in name else 1 if "11-inch" in name else 2
+              if group == "iPad": return 0 if "13-inch" in name and "Pro" in name else 1
+              if group == "iPhone": return 0 if "Pro Max" in name else 1
               return 0
           for runtime in series:
               devices=[(size_rank(i),i) for i in data[runtime] if i["name"].startswith(family)]

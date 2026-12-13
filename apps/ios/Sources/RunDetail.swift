@@ -1,10 +1,11 @@
 import SwiftUI
 import MapKit
 
-struct RunDetailResponse:Decodable { let activity:RunDetail }
+struct RunDetailResponse:Decodable { let activity:RunDetail; let locked:Bool?; let freeRunAnalysis:Bool? }
 struct RunPreparationResponse:Decodable { let success:Bool }
 struct RunPreparationStatus:Decodable { let lapsData:String?; let hydrationStatus:String? }
 struct RunDetail:Decodable {
+    let id:Int?
     let formattedDistance:String?
     let formattedPace:String?
     let formattedDuration:String?

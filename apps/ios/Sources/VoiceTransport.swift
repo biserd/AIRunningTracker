@@ -12,6 +12,8 @@ import WebRTC
     private var channel: RTCDataChannel?
     private var track: RTCAudioTrack?
     private var disconnectCheck: Task<Void, Never>?
+    private var ownsAudioActivation = false
+    private var speakerRouting = VoiceSpeakerRouting()
     var onEvent: ((Data) -> Void)?
     var onFailure: (() -> Void)?
 
@@ -24,9 +26,35 @@ import WebRTC
         audio.lockForConfiguration()
         defer { audio.unlockForConfiguration() }
         try audio.setCategory(AVAudioSession.Category.playAndRecord,
-                              with: [.defaultToSpeaker, .allowBluetooth])
+                              with: [.allowBluetooth])
         try audio.setMode(AVAudioSession.Mode.voiceChat)
         try audio.setActive(true)
+        ownsAudioActivation = true
+    }
+
+    var currentOutput: VoiceAudioOutput {
+        let port = AVAudioSession.sharedInstance().currentRoute.outputs.first
+        return VoiceAudioOutput(port: port?.portType, name: port?.portName ?? "")
+    }
+    func observeOutput() throws {
+        let output = currentOutput
+        speakerRouting.systemSelected(output)
+        try speakerRouting.useInitialOutput(output, setSpeaker: Self.applySpeaker)
+    }
+    func canToggleSpeaker(_ output: VoiceAudioOutput, hasReceiver: Bool) -> Bool {
+        speakerRouting.canToggle(output, hasReceiver: hasReceiver)
+    }
+    func toggleSpeaker(hasReceiver: Bool) throws {
+        let output = currentOutput
+        try speakerRouting.toggle(output, hasReceiver: hasReceiver, setSpeaker: Self.applySpeaker)
+    }
+    private static func applySpeaker(_ enabled: Bool) throws {
+        let audio = RTCAudioSession.sharedInstance()
+        audio.lockForConfiguration()
+        defer { audio.unlockForConfiguration() }
+        // .none returns to the system route (receiver or accessory). Setting
+        // .defaultToSpeaker on the category would defeat that on a bare iPhone.
+        try audio.overrideOutputAudioPort(enabled ? .speaker : .none)
     }
     private func createOffer() async throws -> String {
         let configuration = RTCConfiguration()
@@ -81,15 +109,6 @@ import WebRTC
         track?.isEnabled = !muted
         send(["type": muted ? "session.input_audio.mute" : "session.input_audio.unmute"])
     }
-    func resumeAudio() {
-        let audio = RTCAudioSession.sharedInstance()
-        audio.lockForConfiguration()
-        defer { audio.unlockForConfiguration() }
-        try? audio.setCategory(AVAudioSession.Category.playAndRecord,
-                               with: [.defaultToSpeaker, .allowBluetooth])
-        try? audio.setMode(AVAudioSession.Mode.voiceChat)
-        try? audio.setActive(true)
-    }
     @discardableResult func send(_ event: [String: Any]) -> Bool {
         guard let channel, channel.readyState == .open else { return false }
         var event = event
@@ -108,8 +127,11 @@ import WebRTC
         peer?.delegate = nil
         peer?.close()
         peer = nil
+        guard ownsAudioActivation else { return }
+        ownsAudioActivation = false
         let audio = RTCAudioSession.sharedInstance()
         audio.lockForConfiguration()
+        if speakerRouting.appliedSpeakerOverride { try? audio.overrideOutputAudioPort(.none) }
         try? audio.setActive(false)
         audio.unlockForConfiguration()
     }

@@ -1,5 +1,6 @@
 import SwiftUI
 import MapKit
+import StoreKit
 
 struct NativeRun: Codable, Identifiable {
     let id: String
@@ -68,6 +69,9 @@ struct RunHome: View {
     @State private var accountSheet = false
     @State private var settingsSheet = false
     @State private var finishSheet = false
+    @Environment(\.requestReview) private var requestReview
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var reviewOpportunity: String?
     @State private var discard = false
     @State private var name = "Phone run"
     @State private var effort = 0
@@ -121,6 +125,17 @@ struct RunHome: View {
             }
         }
         .task { await store.refreshRuns() }
+        .task(id: reviewOpportunity) {
+            guard let account = reviewOpportunity else { return }
+            defer { if reviewOpportunity == account { reviewOpportunity = nil } }
+            do { try await Task.sleep(for: .seconds(3)) } catch { return }
+            guard !Task.isCancelled, scenePhase == .active, historyPath.isEmpty,
+                  recorder.draft == nil, !finishSheet, !settingsSheet, !accountSheet,
+                  !store.needsSignIn, !store.voice.active, store.onboarding?.appAccountToken == account,
+                  let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+                  RunReviewPolicy().reserveRequest(account: account, version: version) else { return }
+            requestReview()
+        }
         .onChange(of: recorder.draft?.id) { _, id in
             if id != nil { historyPath = [] }
         }
@@ -137,6 +152,9 @@ struct RunHome: View {
     private func home(wide: Bool) -> some View {
             List {
                 if recorder.draft == nil {
+                    if let status = store.onboarding, status.canCheckFreeAnalysis {
+                        Section { FreeAnalysisEntry(account: status.appAccountToken).id(status.appAccountToken) }
+                    }
                     Section {
                         NavigationLink(value: NativeRunRoute.yearInReview) {
                             HStack(alignment: .center, spacing: RunDesign.gap) {
@@ -287,7 +305,15 @@ struct RunHome: View {
                         Section {
                             Button {
                                 recorder.finish(name: name, effort: effort == 0 ? nil : effort, notes: notes)
-                                if recorder.draft == nil { finishSheet = false; Task { await store.refreshRuns() } }
+                                if recorder.draft == nil {
+                                    finishSheet = false
+                                    Task { await store.refreshRuns() }
+                                    if let status = store.onboarding, status.sampleData != true,
+                                       !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("--test-") }) {
+                                        RunReviewPolicy().recordSave(account: status.appAccountToken)
+                                        reviewOpportunity = status.appAccountToken
+                                    }
+                                }
                             } label: { Label("Save run", systemImage: "checkmark").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.borderedProminent).controlSize(.large).disabled(recorder.draft == nil)
                             if let message = recorder.message { Text(message).font(.footnote) }
                         } footer: { Text("Saved to your account when you’re online. Your GPS route stays on this iPhone.") }
@@ -475,6 +501,10 @@ struct NativeRunSummary: View {
                         Label("Open coach insight", systemImage: "sparkles")
                     }
                 }
+            }
+            if run.sources.contains("strava"), let id = run.stravaRecordId, id > 0,
+               let status = store.onboarding, status.canCheckFreeAnalysis {
+                Section { FreeAnalysisEntry(account: status.appAccountToken, requestedID: id).id(id) }
             }
             if let effort = recording?.effort ?? run.effort { Section("Effort") { Text("\(effort) / 10") } }
             if let notes = recording?.notes ?? run.notes, !notes.isEmpty { Section("Your notes") { Text(notes) } }

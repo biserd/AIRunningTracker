@@ -142,6 +142,7 @@ final class RejectRedirects: NSObject, URLSessionTaskDelegate {
     func startStrava() async throws -> NativeStravaStart { try await issuerRequest("/api/native/strava/start",body:[:]) }
     func deliverApple(_ signed:String) async throws { let _:OK = try await issuerRequest("/api/native/apple/transaction",body:["signedTransaction":signed]) }
     func deleteAccount() async throws { let _:OK = try await issuerRequest("/api/user/delete-with-feedback",body:["reason":"other","details":"Deleted from the iOS app"]) }
+    func freeAnalysis() async throws -> FreeAnalysisEnvelope { try await issuerRequest("/api/premium-preview") }
     func runDetail(_ id:Int) async throws -> RunDetailResponse { try await issuerRequest("/api/activities/\(id)") }
     func prepareRun(_ id:Int) async throws -> RunPreparationResponse {
         guard id > 0 else { throw APIError.invalidResponse }
@@ -165,7 +166,7 @@ final class RejectRedirects: NSObject, URLSessionTaskDelegate {
     func runnerScore(_ id:Int) async throws -> NativeRunnerScore { try await issuerRequest("/api/runner-score/\(id)") }
     func activityCalendar() async throws -> NativeActivityCalendar { try await issuerRequest("/api/activities/heatmap",query:[URLQueryItem(name:"range",value:"6m")]) }
     static func isInsightReadPath(_ path:String)->Bool {
-        path == "/api/coach-recaps" || path == "/api/activities/heatmap" || path.range(of:"^/api/(activities|runner-score|analytics/batch|performance/recovery)/[1-9][0-9]*$",options:.regularExpression) != nil || path.range(of:"^/api/activities/[1-9][0-9]*/(coach-recap|hydrate)$",options:.regularExpression) != nil
+        path == "/api/premium-preview" || path == "/api/coach-recaps" || path == "/api/activities/heatmap" || path.range(of:"^/api/(activities|runner-score|analytics/batch|performance/recovery)/[1-9][0-9]*$",options:.regularExpression) != nil || path.range(of:"^/api/activities/[1-9][0-9]*/(coach-recap|hydrate)$",options:.regularExpression) != nil
     }
     static func isRunPreparationPath(_ path:String)->Bool {
         path.range(of:"^/api/activities/[1-9][0-9]*/hydrate$",options:.regularExpression) != nil

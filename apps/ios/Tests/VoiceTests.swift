@@ -1,4 +1,5 @@
 import XCTest
+import AVFoundation
 @testable import AITracker
 
 final class VoiceTests: XCTestCase {
@@ -27,10 +28,55 @@ final class VoiceTests: XCTestCase {
         let voice = NativeVoiceCoach()
         await voice.end()
         voice.toggleMute()
+        voice.toggleSpeaker()
         XCTAssertEqual(voice.phase, .off)
         XCTAssertFalse(voice.muted)
+        XCTAssertEqual(voice.output, .unavailable)
+        XCTAssertFalse(voice.canToggleSpeaker)
     }
     @MainActor func testVoiceSessionAllowsFiveMinutes() {
         XCTAssertEqual(NativeVoiceCoach.maximumDuration, 300)
+    }
+    func testBarePhoneStartsOnSpeakerOnceAndCanSwitchBothWays() throws {
+        var route = VoiceSpeakerRouting()
+        var changes: [Bool] = []
+        try route.useInitialOutput(.unavailable) { changes.append($0) }
+        try route.useInitialOutput(.receiver) { changes.append($0) }
+        try route.toggle(.speaker, hasReceiver: true) { changes.append($0) }
+        // A route notification must not undo the choice to use the earpiece.
+        try route.useInitialOutput(.receiver) { changes.append($0) }
+        try route.toggle(.receiver, hasReceiver: true) { changes.append($0) }
+        XCTAssertEqual(changes, [true, false, true])
+    }
+    func testHeadphonesStaySelectedUnlessRunnerTapsSpeaker() throws {
+        for port: AVAudioSession.Port in [.headphones, .bluetoothHFP] {
+            let headphones = VoiceAudioOutput(port: port, name: "My headphones")
+            XCTAssertEqual(headphones, .accessory("My headphones"))
+            var route = VoiceSpeakerRouting()
+            var changes: [Bool] = []
+            try route.useInitialOutput(headphones) { changes.append($0) }
+            XCTAssertTrue(changes.isEmpty)
+            try route.toggle(headphones, hasReceiver: false) { changes.append($0) }
+            try route.toggle(.speaker, hasReceiver: false) { changes.append($0) }
+            XCTAssertEqual(changes, [true, false])
+            route.systemSelected(headphones)
+            try route.useInitialOutput(.receiver) { changes.append($0) }
+            XCTAssertFalse(route.appliedSpeakerOverride)
+            XCTAssertEqual(changes, [true, false])
+        }
+    }
+    func testIPadWithoutAnAlternateOutputHasNoFalseSpeakerOffState() throws {
+        var route = VoiceSpeakerRouting()
+        XCTAssertFalse(route.canToggle(.unavailable, hasReceiver: true))
+        try route.useInitialOutput(.speaker) { _ in XCTFail("Do not override an already active speaker") }
+        XCTAssertFalse(route.canToggle(.speaker, hasReceiver: false))
+        try route.toggle(.speaker, hasReceiver: false) { _ in XCTFail("No alternate output") }
+    }
+    func testFailedSwitchCanBeRetriedWithoutReportingSuccess() throws {
+        var route = VoiceSpeakerRouting()
+        XCTAssertThrowsError(try route.useInitialOutput(.receiver) { _ in throw URLError(.unknown) })
+        XCTAssertFalse(route.appliedSpeakerOverride)
+        try route.toggle(.receiver, hasReceiver: true) { XCTAssertTrue($0) }
+        XCTAssertTrue(route.appliedSpeakerOverride)
     }
 }

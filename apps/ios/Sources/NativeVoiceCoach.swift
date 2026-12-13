@@ -28,6 +28,9 @@ enum VoiceEvent {
     enum Phase { case off, connecting, live, ending }
     @Published private(set) var phase: Phase = .off
     @Published private(set) var muted = false
+    @Published private(set) var output: VoiceAudioOutput = .unavailable
+    @Published private(set) var canToggleSpeaker = false
+    @Published private(set) var outputError: String?
     @Published private(set) var checking = false
     @Published private(set) var caption = ""
     @Published private(set) var remaining = maximumDuration
@@ -80,12 +83,11 @@ enum VoiceEvent {
                   type == AVAudioSession.InterruptionType.ended.rawValue,
                   let optionsValue = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt,
                   AVAudioSession.InterruptionOptions(rawValue: optionsValue).contains(.shouldResume) else { return }
-            Task { @MainActor in self?.transport?.resumeAudio() }
+            // WebRTC resumes its audio session; do not acquire an extra activation.
+            Task { @MainActor in self?.audioRouteChanged() }
         })
-        observers.append(NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] note in
-            guard let reason = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
-                  reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
-            Task { @MainActor in self?.transport?.resumeAudio() }
+        observers.append(NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.audioRouteChanged() }
         })
     }
     deinit { observers.forEach { NotificationCenter.default.removeObserver($0) } }
@@ -160,6 +162,7 @@ enum VoiceEvent {
         // Shut off local audio immediately, even if the network is unavailable.
         transport?.send(["type": "session.close"])
         transport?.close(); transport = nil
+        output = .unavailable; canToggleSpeaker = false; outputError = nil
         delegation?.cancel(); delegation = nil
         timer?.cancel(); timer = nil
         checking = false; muted = false
@@ -179,6 +182,27 @@ enum VoiceEvent {
         guard phase == .live else { return }
         muted.toggle(); transport?.mute(muted)
     }
+    private var hasReceiver: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+    private func publishOutput(_ transport: VoiceTransport) {
+        output = transport.currentOutput
+        canToggleSpeaker = transport.canToggleSpeaker(output, hasReceiver: hasReceiver)
+    }
+    private func audioRouteChanged() {
+        guard phase == .live, let transport else { return }
+        do { try transport.observeOutput() }
+        catch { outputError = "Couldn’t switch to speaker. You can keep talking or try again." }
+        publishOutput(transport)
+    }
+    func toggleSpeaker() {
+        guard phase == .live, let transport else { return }
+        do {
+            try transport.toggleSpeaker(hasReceiver: hasReceiver)
+            outputError = nil
+        } catch {
+            outputError = "Couldn’t switch audio output. Your call is still connected."
+        }
+        publishOutput(transport)
+    }
     private func commentary(_ content: String, id: String, call: UUID) {
         guard call == generation, phase == .live else { return }
         transport?.send(["type": "session.commentary.append", "delegation_id": id, "content": String(content.prefix(1500))])
@@ -189,6 +213,7 @@ enum VoiceEvent {
         case .started:
             if phase == .connecting {
                 phase = .live
+                audioRouteChanged()
                 cuePlayer = try? AVAudioPlayer(data: Self.connectedCue)
                 cuePlayer?.prepareToPlay()
                 cuePlayer?.play()
@@ -232,6 +257,21 @@ private struct VoiceAnswer: Decodable { let sdp: String; let seconds: Int }
 struct NativeVoiceControls: View {
     @ObservedObject var voice: NativeVoiceCoach
     let store: CoachStore
+    @ViewBuilder private var callActions: some View {
+        Button { voice.toggleMute() } label: { Label(voice.muted ? "Unmute" : "Mute", systemImage: voice.muted ? "mic.fill" : "mic.slash.fill") }
+            .runSecondaryActionStyle().disabled(voice.phase != .live)
+        Button { voice.toggleSpeaker() } label: {
+            Label("Speaker", systemImage: voice.output == .speaker ? "speaker.wave.3.fill" : "speaker")
+        }
+        .runSecondaryActionStyle()
+        .tint(voice.output == .speaker ? RunBrand.orange : .secondary)
+        .disabled(!voice.canToggleSpeaker)
+        .accessibilityValue(Text(voice.output.name))
+        .accessibilityAddTraits(voice.output == .speaker ? .isSelected : [])
+        .accessibilityIdentifier("voice-speaker")
+        Button(role: .destructive) { Task { await voice.end() } } label: { Label("End call", systemImage: "phone.down.fill") }
+            .runPrimaryActionStyle(tint: .red).disabled(voice.phase == .ending)
+    }
     var body: some View {
         VStack(spacing: 12) {
             if voice.active {
@@ -242,16 +282,18 @@ struct NativeVoiceControls: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(voice.phase == .connecting ? "Connecting…" : voice.phase == .ending ? "Ending call…" : voice.checking ? "Checking with your coach…" : voice.muted ? "Microphone muted" : "Connected to your coach")
                             .font(.headline).accessibilityAddTraits(.updatesFrequently)
-                        if voice.phase == .live { Text("\(voice.remaining / 60):\(String(format: "%02d", voice.remaining % 60)) remaining").font(.caption).foregroundStyle(.secondary) }
+                        if voice.phase == .live {
+                            Text("\(voice.remaining / 60):\(String(format: "%02d", voice.remaining % 60)) remaining · Audio: \(voice.output.name)")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                     Spacer()
                 }
-                HStack {
-                    Button { voice.toggleMute() } label: { Label(voice.muted ? "Unmute" : "Mute", systemImage: voice.muted ? "mic.fill" : "mic.slash.fill") }
-                        .runSecondaryActionStyle().disabled(voice.phase != .live)
-                    Button(role: .destructive) { Task { await voice.end() } } label: { Label("End call", systemImage: "phone.down.fill") }
-                        .runPrimaryActionStyle(tint: .red).disabled(voice.phase == .ending)
+                ViewThatFits(in: .horizontal) {
+                    HStack { callActions }.fixedSize(horizontal: true, vertical: false)
+                    VStack { callActions }
                 }
+                if let outputError = voice.outputError { Text(outputError).font(.callout).foregroundStyle(.secondary) }
                 if !voice.caption.isEmpty { Text(voice.caption).font(.callout).foregroundStyle(.secondary).lineLimit(3).privacySensitive() }
             } else {
                 Button { voice.start(store: store) } label: {

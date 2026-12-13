@@ -1,0 +1,243 @@
+import SwiftUI
+
+// The web and native clients share a single, server-selected activity. Never
+// infer access from the most recent row, local history, or an unlocked summary.
+struct FreeAnalysisEnvelope: Decodable {
+    let status: String
+    let preview: FreeAnalysis?
+    var selected: FreeAnalysis? {
+        guard status == "ready", let preview, preview.id > 0,
+              preview.activityId == nil || preview.activityId == preview.id,
+              !preview.nextAction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return preview
+    }
+}
+
+struct FreeAnalysis: Decodable {
+    struct Source: Decodable {
+        let activityId: Int
+        let name: String?
+        let startDate: String?
+    }
+    let activityId: Int?
+    let sourceData: Source
+    let findings: [String]
+    let nextAction: String
+    var id: Int { sourceData.activityId }
+
+    func allows(_ response: RunDetailResponse) -> Bool {
+        response.freeRunAnalysis == true && response.locked == false &&
+        response.activity.id == id && response.activity.locked == false &&
+        response.activity.deepDiveLocked == false
+    }
+}
+
+extension NativeOnboarding {
+    var canCheckFreeAnalysis: Bool { stravaConnected && !hasAccess && sampleData != true }
+}
+
+struct FreeAnalysisEntry: View {
+    let account: String
+    var requestedID: Int? = nil
+    @State private var presented = false
+
+    var body: some View {
+        Button { presented = true } label: {
+            HStack(spacing: RunDesign.gap) {
+                Image(systemName: "sparkles").foregroundStyle(RunDesign.action).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(requestedID == nil ? "See my free run analysis" : "Analyze this run")
+                        .font(.headline).foregroundStyle(.primary)
+                    if requestedID == nil {
+                        Text("One eligible Strava run. No trial needed.")
+                            .font(.subheadline).foregroundStyle(RunDesign.mutedText)
+                    }
+                }.fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Image(systemName: "chevron.forward").foregroundStyle(.secondary).accessibilityHidden(true)
+            }.frame(minHeight: RunDesign.minimumTarget)
+        }
+        .accessibilityIdentifier("open-free-analysis")
+        .sheet(isPresented: $presented) {
+            FreeAnalysisScreen(account: account, requestedID: requestedID)
+        }
+    }
+}
+
+private struct FreeAnalysisScreen: View {
+    @EnvironmentObject private var store: CoachStore
+    @Environment(\.dismiss) private var dismiss
+    let account: String
+    let requestedID: Int?
+    @State private var attempt = 0
+    @State private var useAssigned = false
+    @State private var offer = false
+    @State private var state: Phase = .loading
+    @State private var saved: RunRecapResponse.Recap?
+
+    enum Phase {
+        case loading, unavailable(String), different(FreeAnalysis), ready(FreeAnalysis, RunDetail)
+    }
+
+    private var current: Bool {
+        store.onboarding?.appAccountToken == account && store.onboarding?.canCheckFreeAnalysis == true && !store.needsSignIn
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if current {
+                    switch state {
+                    case .loading: ProgressView("Checking your run…")
+                    case .unavailable(let message):
+                        Text(message)
+                        Button("Try again") { attempt += 1 }
+                    case .different(let preview):
+                        Text("Your free analysis is for \(preview.sourceData.name ?? "another Strava run"). You can revisit it any time while connected.")
+                        Button("Open my free analysis") { useAssigned = true; attempt += 1 }
+                            .buttonStyle(RunActionStyle())
+                        if store.subscriptions != nil && store.onboarding?.purchasesAvailable == true {
+                            Button("See Premium plans for more runs") { offer = true }
+                        }
+                    case let .ready(preview, detail):
+                        report(preview, detail)
+                    }
+                } else {
+                    Text("Your access changed. Close this view and refresh your runs.")
+                }
+            }
+            .scrollContentBackground(.hidden).background(RunDesign.canvas)
+            .navigationTitle("Run analysis").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .modifier(NativeVisualTestSettings())
+            .task(id: attempt) { await load() }
+            .sheet(isPresented: $offer) {
+                if let subscriptions = store.subscriptions {
+                    NativePaywallSheet(subscriptions: subscriptions, entry: .coach)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func report(_ preview: FreeAnalysis, _ detail: RunDetail) -> some View {
+        Section {
+            VStack(alignment: .leading, spacing: RunDesign.gap) {
+                Label("Free analysis", systemImage: "sparkles")
+                    .font(.subheadline.bold()).foregroundStyle(RunDesign.action)
+                Text(preview.sourceData.name ?? "Strava run").font(.title2.bold())
+                if let date = preview.sourceData.startDate {
+                    Text("Strava · \(String(date.prefix(10)))").font(.subheadline).foregroundStyle(.secondary)
+                }
+                ForEach(Array(preview.findings.prefix(3).enumerated()), id: \.offset) { _, finding in
+                    Text(finding).fixedSize(horizontal: false, vertical: true)
+                }
+            }.padding(.vertical, 6)
+        }.listRowBackground(RunDesign.highlight)
+        Section("Your next run") {
+            Text(saved?.nextStep ?? preview.nextAction)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("analysis-next-step")
+        }.listRowBackground(RunDesign.recovery)
+        Section("Run breakdown") {
+            if let distance = detail.formattedDistance { LabeledContent("Distance", value: distance) }
+            if let duration = detail.formattedDuration { LabeledContent("Moving time", value: duration) }
+            if let pace = detail.formattedPace { LabeledContent("Average pace", value: pace + " " + (detail.paceUnit ?? "")) }
+            if let hr = detail.averageHeartrate { LabeledContent("Average heart rate", value: "\(Int(hr.rounded())) bpm") }
+        }
+        if let saved {
+            Section("Coach insights") {
+                Text(saved.coachingCue)
+                ForEach(Array(saved.recapBullets.enumerated()), id: \.offset) { _, bullet in Text(bullet) }
+                Text(saved.nextStepRationale)
+            }
+        }
+        if !detail.laps.isEmpty {
+            Section("Recorded laps") {
+                ForEach(Array(detail.laps.enumerated()), id: \.offset) { index, lap in
+                    if let meters = lap.distance, let seconds = lap.moving_time, meters > 0, seconds > 0 {
+                        LabeledContent("Lap \(index + 1)", value: runPace(minutes: seconds / 60, km: meters / 1000, miles: detail.distanceUnit == "mi"))
+                    }
+                }
+            }
+        }
+    }
+
+    @MainActor private func load() async {
+        guard current else { return }
+        state = .loading
+        saved = nil
+        do {
+            let response: FreeAnalysisEnvelope
+            #if DEBUG
+            let fixture = ProcessInfo.processInfo.arguments.contains("--test-free-analysis")
+            if fixture { response = try FreeAnalysisFixture.preview() }
+            else { response = try await store.api.freeAnalysis() }
+            #else
+            response = try await store.api.freeAnalysis()
+            #endif
+            guard !Task.isCancelled, current else { return }
+            guard let preview = response.selected else {
+                state = .unavailable(response.status == "preparing" ?
+                    "Your runs are still importing. Check back when sync finishes." :
+                    "No eligible Strava run yet. Check your Strava connection and recent running activities.")
+                return
+            }
+            let result: RunDetailResponse
+            #if DEBUG
+            if fixture { result = try FreeAnalysisFixture.detail() }
+            else { result = try await store.api.runDetail(preview.id) }
+            #else
+            result = try await store.api.runDetail(preview.id)
+            #endif
+            guard !Task.isCancelled, current else { return }
+            guard preview.allows(result) else {
+                state = .unavailable("This analysis isn’t available for your current account. Refresh your runs and try again.")
+                return
+            }
+            if let requestedID, requestedID != preview.id, !useAssigned {
+                state = .different(preview)
+                return
+            }
+            state = .ready(preview, result.activity)
+            #if DEBUG
+            if fixture { return }
+            #endif
+            // Ask for enrichment only after the server has confirmed the selected
+            // run. The original personalized guidance stays usable during sync.
+            let existing = try? await store.api.runRecap(preview.id)
+            guard !Task.isCancelled, current else { return }
+            saved = existing?.recap
+            guard saved == nil || !result.activity.lapsFetched else { return }
+            guard (try? await store.api.prepareRun(preview.id)) != nil else { return }
+            var detail = result.activity
+            for _ in 0..<6 {
+                try await Task.sleep(nanoseconds: 4_000_000_000)
+                guard current else { return }
+                if saved == nil, let recap = try? await store.api.runRecap(preview.id).recap {
+                    guard current, !Task.isCancelled else { return }
+                    saved = recap
+                }
+                if !detail.lapsFetched, let status = try? await store.api.runPreparationStatus(preview.id), let laps = status.lapsData {
+                    guard current, !Task.isCancelled else { return }
+                    detail.lapsData = laps
+                    state = .ready(preview, detail)
+                }
+                if saved != nil && detail.lapsFetched { break }
+            }
+        } catch {
+            guard !Task.isCancelled, current else { return }
+            state = .unavailable("Couldn’t load your analysis. Check your connection and try again.")
+        }
+    }
+}
+
+#if DEBUG
+enum FreeAnalysisFixture {
+    static func preview() throws -> FreeAnalysisEnvelope {
+        try JSONDecoder().decode(FreeAnalysisEnvelope.self, from: Data(#"{"status":"ready","preview":{"activityId":42,"sourceData":{"activityId":42,"name":"Saturday long run","startDate":"2026-11-21T12:00:00Z"},"findings":["You ran 12 seconds per mile faster than on similar runs, at the same average heart rate."],"nextAction":"Start your next long run at a conversational effort. Check how the last two miles feel before increasing your pace."}}"#.utf8))
+    }
+    static func detail() throws -> RunDetailResponse {
+        try JSONDecoder().decode(RunDetailResponse.self, from: Data(#"{"activity":{"id":42,"formattedDistance":"8.6 mi","formattedDuration":"1:20:00","formattedPace":"9:18","paceUnit":"/mi","averageHeartrate":146,"locked":false,"deepDiveLocked":false},"locked":false,"freeRunAnalysis":true}"#.utf8))
+    }
+}
+#endif
