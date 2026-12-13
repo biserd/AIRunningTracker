@@ -139,7 +139,7 @@ private struct FreeAnalysisScreen: View {
                 .accessibilityIdentifier("analysis-next-step")
         }.listRowBackground(RunDesign.recovery)
         Section("Run breakdown") {
-            if let distance = detail.formattedDistance { LabeledContent("Distance", value: distance) }
+            if let distance = detail.formattedDistance { LabeledContent("Distance", value: [distance, detail.distanceUnit].compactMap { $0 }.joined(separator: " ")) }
             if let duration = detail.formattedDuration { LabeledContent("Moving time", value: duration) }
             if let pace = detail.formattedPace { LabeledContent("Average pace", value: pace + " " + (detail.paceUnit ?? "")) }
             if let hr = detail.averageHeartrate { LabeledContent("Average heart rate", value: "\(Int(hr.rounded())) bpm") }
@@ -237,7 +237,7 @@ enum FreeAnalysisFixture {
         try JSONDecoder().decode(FreeAnalysisEnvelope.self, from: Data(#"{"status":"ready","preview":{"activityId":42,"sourceData":{"activityId":42,"name":"Saturday long run","startDate":"2026-11-21T12:00:00Z"},"findings":["You ran 12 seconds per mile faster than on similar runs, at the same average heart rate."],"nextAction":"Start your next long run at a conversational effort. Check how the last two miles feel before increasing your pace."}}"#.utf8))
     }
     static func detail() throws -> RunDetailResponse {
-        try JSONDecoder().decode(RunDetailResponse.self, from: Data(#"{"activity":{"id":42,"formattedDistance":"8.6 mi","formattedDuration":"1:20:00","formattedPace":"9:18","paceUnit":"/mi","averageHeartrate":146,"locked":false,"deepDiveLocked":false},"locked":false,"freeRunAnalysis":true}"#.utf8))
+        try JSONDecoder().decode(RunDetailResponse.self, from: Data(#"{"activity":{"id":42,"formattedDistance":"8.60","distanceUnit":"mi","formattedDuration":"80:00","formattedPace":"9:18","paceUnit":"/mi","averageHeartrate":146,"locked":false,"deepDiveLocked":false},"locked":false,"freeRunAnalysis":true}"#.utf8))
     }
 }
 #endif
