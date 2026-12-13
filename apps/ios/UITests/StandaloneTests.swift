@@ -119,7 +119,12 @@ final class StandaloneTests:XCTestCase {
         for _ in 0..<5 { if open.isHittable { break }; app.swipeUp() }
         XCTAssertTrue(open.isHittable)
         open.tap()
-        XCTAssertTrue(app.staticTexts["27:30"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.navigationBars["Park loop"].waitForExistence(timeout: 10))
+        // SwiftUI exposes LabeledContent as a single accessible label, even at AX sizes.
+        let time = app.staticTexts["Running time, 27:30"]
+        for _ in 0..<4 { if time.isHittable { break }; app.swipeUp() }
+        XCTAssertTrue(time.exists)
+        capture("Selected Garmin run detail at accessibility size")
     }
 
     func testGarminConnectionAndRecoveryAreVisibleWithoutStrava() {
