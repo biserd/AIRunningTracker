@@ -58,6 +58,17 @@ import SwiftUI
                     if ProcessInfo.processInfo.arguments.contains("--test-garmin-display") {
                         store.garminConnection = NativeGarminStatus(available: true, connected: true, status: "connected", activityCount: 0)
                     }
+                    if ProcessInfo.processInfo.arguments.contains("--test-watch-report") {
+                        store.garminConnection = NativeGarminStatus(available: true, connected: true, status: "connected", activityCount: 2)
+                        let formatter = ISO8601DateFormatter()
+                        let feed = """
+                        {"activities":[
+                        {"id":"garmin:today","name":"Park loop","startDate":"\(formatter.string(from:Date().addingTimeInterval(-3600)))","source":"garmin","sources":["garmin"],"distance":5000,"movingTime":1650},
+                        {"id":"garmin:prior","name":"Previous loop","startDate":"\(formatter.string(from:Date().addingTimeInterval(-86400)))","source":"garmin","sources":["garmin"],"distance":5000,"movingTime":1680}
+                        ],"total":2,"page":1,"totalPages":1,"unitPreference":"km","garminConnected":true}
+                        """
+                        store.runFeed = try? JSONDecoder().decode(NativeRunFeed.self, from: Data(feed.utf8))
+                    }
                     if ProcessInfo.processInfo.arguments.contains("--test-run-history") {
                         store.runFeed = try? JSONDecoder().decode(NativeRunFeed.self, from: Data(Self.historyFeedFixture.utf8))
                     }

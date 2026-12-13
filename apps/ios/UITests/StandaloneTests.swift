@@ -106,6 +106,22 @@ final class StandaloneTests:XCTestCase {
         finish.tap()
         XCTAssertTrue(app.navigationBars["Save your run"].waitForExistence(timeout: 8))
     }
+    func testGarminReportOpensSourceRunWithoutStrava() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--test-standalone","--test-watch-report","--test-dark-accessibility"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["garmin-report-title"].waitForExistence(timeout: 12))
+        let result = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "6 sec/km faster")).firstMatch
+        for _ in 0..<5 { if result.isHittable { break }; app.swipeUp() }
+        XCTAssertTrue(result.exists)
+        capture("Garmin watch report at accessibility size")
+        let open = app.buttons["garmin-open-run"]
+        for _ in 0..<5 { if open.isHittable { break }; app.swipeUp() }
+        XCTAssertTrue(open.isHittable)
+        open.tap()
+        XCTAssertTrue(app.staticTexts["27:30"].waitForExistence(timeout: 8))
+    }
+
     func testGarminConnectionAndRecoveryAreVisibleWithoutStrava() {
         XCUIDevice.shared.orientation = UIDevice.current.userInterfaceIdiom == .pad ? .landscapeLeft : .portrait
         defer { XCUIDevice.shared.orientation = .portrait }

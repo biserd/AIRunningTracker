@@ -63,7 +63,7 @@ struct NativeOnboardingView:View {
                     Text(managing ? "Your account" : "Ready to record").font(.largeTitle.bold())
                         .accessibilityAddTraits(.isHeader)
                     if managing {
-                        Text("Connect a service to import your running history, or keep using Run Analytics on its own.").foregroundStyle(.secondary)
+                        Text("Sync new runs from Garmin or import history from Strava. You can also record with your phone.").foregroundStyle(.secondary)
                     }
                     if let status=store.onboarding {
                         if status.sampleData == true {
@@ -135,7 +135,7 @@ struct NativeOnboardingView:View {
                 Label("Garmin", systemImage: "applewatch").font(.title3.bold())
                 if garmin?.connected == true { Text("Connected. Your Garmin runs sync to this account.") }
                 else {
-                    Text("Import running activity summaries from Garmin. Health and sleep sharing are separate permissions.").foregroundStyle(.secondary)
+                    Text("Sync new runs after connecting. Earlier runs aren’t imported. Health sharing is optional. Garmin data stays out of AI coaching.").foregroundStyle(.secondary)
                     Toggle("Allow RunAnalytics to import my Garmin activities", isOn: $garminConsent)
                     Button("Connect Garmin") { Task { await connectGarmin() } }
                         .buttonStyle(RunActionStyle(prominence: .secondary))

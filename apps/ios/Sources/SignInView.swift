@@ -103,6 +103,16 @@ struct SignInView: View {
                     }
                 }.padding(20).background(RunDesign.surface, in: RoundedRectangle(cornerRadius: RunDesign.panelRadius))
 
+                DisclosureGroup("Already joined with Garmin?") {
+                    VStack(alignment: .leading, spacing: RunDesign.gap) {
+                        Text("Use the email you verified on the web. No email yet? Sign in with Garmin on the web, verify an email there, then return here and choose Sign in. Don’t create another account.")
+                        Link("Use my existing Garmin account on the web", destination: URL(string: "https://aitracker.run/auth?redirect=%2Fdashboard%3Fsetup%3Dgarmin-email")!)
+                            .frame(minHeight: RunDesign.minimumTarget)
+                    }.padding(.top, RunDesign.gap)
+                }.padding(RunDesign.insetPadding)
+                    .background(RunDesign.surface, in: RoundedRectangle(cornerRadius: RunDesign.panelRadius))
+                    .accessibilityIdentifier("garmin-account-help")
+
                 DisclosureGroup(isExpanded: $showLink) {
                     VStack(alignment: .leading, spacing: 16) {
                         Button("Reviewer sign-in") { showReviewer=true }

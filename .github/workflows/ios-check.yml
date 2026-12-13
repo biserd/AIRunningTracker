@@ -12,6 +12,10 @@ on:
         description: Also test a compact iPhone and compact iPad
         type: boolean
         default: false
+      garmin_only:
+        description: Test Garmin first-run, recovery and connection paths with offline fixtures
+        type: boolean
+        default: false
       recap_only:
         description: Build the full app and run the Year in Review and Run navigation regression tests
         type: boolean
@@ -43,6 +47,7 @@ jobs:
         working-directory: apps/ios
         env:
           SIMULATOR_CLASS: ${{ matrix.device }}
+          GARMIN_ONLY: ${{ inputs.garmin_only }}
           RECAP_ONLY: ${{ inputs.recap_only }}
         run: |
           DEVICE_ID=$(xcrun simctl list devices available -j | python3 -c 'import json,os,re,sys
@@ -69,12 +74,15 @@ jobs:
           xcrun simctl list devices available | grep "$DEVICE_ID"
           echo "RECAP_SIMULATOR_ID=$DEVICE_ID" >> "$GITHUB_ENV"
           TEST_SCOPE=()
-          if [[ "$RECAP_ONLY" == true ]]; then
+          if [[ "$GARMIN_ONLY" == true ]]; then
+            TEST_SCOPE+=("-only-testing:AITrackerTests/NativeGarminTests" "-only-testing:AITrackerTests/RunHistoryLayoutTests" "-only-testing:AITrackerUITests/StandaloneTests/testNewRunnerCanContinueWithoutOpeningConnections" "-only-testing:AITrackerUITests/StandaloneTests/testGarminReportOpensSourceRunWithoutStrava" "-only-testing:AITrackerUITests/StandaloneTests/testGarminConnectionAndRecoveryAreVisibleWithoutStrava")
+          elif [[ "$RECAP_ONLY" == true ]]; then
             TEST_SCOPE+=("-only-testing:AITrackerTests/ReviewPosterTests" "-only-testing:AITrackerTests/ReviewReelTests" "-only-testing:AITrackerTests/RunHistoryLayoutTests" "-only-testing:AITrackerUITests/YearInReviewUITests" "-only-testing:AITrackerUITests/RunHistoryUITests")
           fi
           # Keep the app's offline fixture and inspected files on the named simulator.
           xcodebuild -project AITracker.xcodeproj -scheme AITracker -destination "platform=iOS Simulator,id=$DEVICE_ID" -parallel-testing-enabled NO -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO "${TEST_SCOPE[@]}" test
       - name: Verify the actual silent and scored reel exports
+        if: ${{ !inputs.garmin_only }}
         working-directory: apps/ios
         run: |
           # xcodebuild can shut down this simulator after the test runner exits.

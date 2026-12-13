@@ -77,6 +77,9 @@ struct RunHome: View {
     @State private var effort = 0
     @State private var notes = ""
     private var miles: Bool { recorder.draft?.unitMiles ?? recorder.usesMiles }
+    private var watchFirst: Bool {
+        store.garminConnection?.connected == true && store.onboarding?.stravaConnected == false
+    }
     private var runs: [NativeRun] {
         let remote = store.runFeed?.activities ?? []
         let pending = recorder.saved.filter { recording in (!recording.synced || (recording.endedAt ?? recording.checkpoint) > (store.runFeed?.fetchedAt ?? .distantPast)) && !remote.contains(where: { $0.id == "phone:" + recording.id.uuidString.lowercased() }) }
@@ -152,6 +155,13 @@ struct RunHome: View {
     private func home(wide: Bool) -> some View {
             List {
                 if recorder.draft == nil {
+                    if watchFirst {
+                        Section {
+                            GarminWatchPanel(miles: miles) { run in
+                                historyPath = [.run(.init(run: run))]
+                            }.id(store.onboarding?.appAccountToken)
+                        }
+                    }
                     if let status = store.onboarding, status.canCheckFreeAnalysis {
                         Section { FreeAnalysisEntry(account: status.appAccountToken).id(status.appAccountToken) }
                     }
@@ -168,7 +178,7 @@ struct RunHome: View {
                                 }
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text("Year in Review").font(.headline).foregroundStyle(.primary)
-                                    Text("See your highlights and make a free reel.")
+                                    Text(watchFirst ? "See your private running highlights." : "See your highlights and make a free reel.")
                                         .font(.subheadline).foregroundStyle(RunDesign.mutedText)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -233,7 +243,7 @@ struct RunHome: View {
                             Button("Retry sync") { Task { await store.refreshRuns() } }.buttonStyle(.bordered).disabled(recorder.syncing)
                         }
                     }
-                    if store.garminConnection?.connected == true || ["reconnect_required", "permission_required", "disconnect_pending"].contains(store.garminConnection?.status ?? "") || (store.garminConnection == nil && store.runFeed?.garminConnected == true) {
+                    if !watchFirst, store.garminConnection?.connected == true || ["reconnect_required", "permission_required", "disconnect_pending"].contains(store.garminConnection?.status ?? "") || (store.garminConnection == nil && store.runFeed?.garminConnected == true) {
                         Section { NativeGarminConnectionCard() }
                     }
                     Section("Recent runs") {
@@ -246,7 +256,7 @@ struct RunHome: View {
                                     .accessibilityIdentifier("open-native-run-history")
                             }
                         }
-                        if runs.isEmpty { ContentUnavailableView("Your running starts here", systemImage: "figure.run", description: Text("Record a run or connect Garmin or Strava.")) }
+                        if runs.isEmpty && !watchFirst { ContentUnavailableView("Your running starts here", systemImage: "figure.run", description: Text("Record a run or connect Garmin or Strava.")) }
                         ForEach(runs) { run in
                             nativeHistoryRow(run, wide: wide)
                         }
