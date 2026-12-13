@@ -2,7 +2,7 @@ name: iOS simulator check
 on:
   workflow_call:
   push:
-    branches: [codex/ios-testflight, codex/ios-1-1-release-57]
+    branches: [codex/ios-testflight]
     paths: ['apps/ios/**', '.github/workflows/ios-check.yml']
   pull_request:
     paths: ['apps/ios/**', '.github/workflows/ios-check.yml']
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: ${{ fromJSON(github.ref == 'refs/heads/codex/ios-1-1-release-57' && '["Medium iPhone"]' || inputs.extended_devices && '["iPhone","iPad","Compact iPhone","Compact iPad"]' || '["iPhone","iPad"]') }}
+        device: ${{ fromJSON(inputs.extended_devices && '["iPhone","iPad","Compact iPhone","Compact iPad"]' || '["iPhone","iPad"]') }}
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -48,21 +48,16 @@ jobs:
           DEVICE_ID=$(xcrun simctl list devices available -j | python3 -c 'import json,os,re,sys
           data=json.load(sys.stdin)["devices"]
           group=os.environ["SIMULATOR_CLASS"]
-          family=group.removeprefix("Compact ").removeprefix("Medium ")
+          family=group.removeprefix("Compact ")
           series=sorted(data,key=lambda name:tuple(map(int,re.findall(r"\d+",name))),reverse=True)
           def size_rank(item):
               name=item["name"]
-              if group == "Medium iPhone":
-                  if name == "iPhone 17 Pro": return 0
-                  return 1 if name in ("iPhone 16 Pro","iPhone 17","iPhone 16","iPhone 15 Pro") else None
               if group == "Compact iPhone":
                   if "Pro" in name or "Plus" in name or "Air" in name: return None
                   return 0 if "SE" in name else 1 if re.search(r"\de\b",name) else 2
               if group == "Compact iPad":
                   if "13-inch" in name or "12.9-inch" in name: return None
                   return 0 if "mini" in name else 1 if "11-inch" in name else 2
-              if group == "iPad": return 0 if "13-inch" in name and "Pro" in name else 1
-              if group == "iPhone": return 0 if "Pro Max" in name else 1
               return 0
           for runtime in series:
               devices=[(size_rank(i),i) for i in data[runtime] if i["name"].startswith(family)]
@@ -74,15 +69,12 @@ jobs:
           xcrun simctl list devices available | grep "$DEVICE_ID"
           echo "RECAP_SIMULATOR_ID=$DEVICE_ID" >> "$GITHUB_ENV"
           TEST_SCOPE=()
-          if [[ "$SIMULATOR_CLASS" == "Medium iPhone" ]]; then
-            TEST_SCOPE+=("-only-testing:AITrackerUITests/FreeAnalysisUITests" "-only-testing:AITrackerUITests/StandaloneTests" "-only-testing:AITrackerUITests/AdaptiveLayoutTests" "-only-testing:AITrackerUITests/InsightLayoutTests" "-only-testing:AITrackerUITests/YearInReviewUITests/testFreeRunnerCanOpenNativeRecap")
-          elif [[ "$RECAP_ONLY" == true ]]; then
+          if [[ "$RECAP_ONLY" == true ]]; then
             TEST_SCOPE+=("-only-testing:AITrackerTests/ReviewPosterTests" "-only-testing:AITrackerTests/ReviewReelTests" "-only-testing:AITrackerTests/RunHistoryLayoutTests" "-only-testing:AITrackerUITests/YearInReviewUITests" "-only-testing:AITrackerUITests/RunHistoryUITests")
           fi
           # Keep the app's offline fixture and inspected files on the named simulator.
           xcodebuild -project AITracker.xcodeproj -scheme AITracker -destination "platform=iOS Simulator,id=$DEVICE_ID" -parallel-testing-enabled NO -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO "${TEST_SCOPE[@]}" test
       - name: Verify the actual silent and scored reel exports
-        if: matrix.device != 'Medium iPhone'
         working-directory: apps/ios
         run: |
           # xcodebuild can shut down this simulator after the test runner exits.
