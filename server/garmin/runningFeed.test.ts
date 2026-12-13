@@ -208,3 +208,33 @@ test("free private recap requires authentication and never exports another owner
  assert.deepEqual(await res.json(),{week:{runs:1,meters:2000,days:1},month:{runs:1,meters:2000,days:1},miles:true});
  }finally{server.closeAllConnections();server.close();f.sqlite.close();}
 });
+
+test("Garmin recap requires export approval, consent, permission and ownership at each read",async()=>{
+ const f=fixture(),app=express();
+ let approved=false;
+ app.use(express.json());
+ f.addG(1,g("someone-else"));f.addG(2,g("mine",{device:"Garmin Forerunner 265"}));
+ f.addG(2,g("manual",{manual:true}));f.addG(2,g("future",{startDate:"2026-11-09T08:00:00Z"}));
+ registerRunningFeed(app,{authenticate(req,res,next){if(req.get("authorization")!=="Bearer owner")return res.sendStatus(401);(req as any).user={id:2};next()},
+   db:async()=>f.db,garminExportApproved:()=>approved,now:()=>new Date("2026-11-07T13:00:00Z")});
+ const server=app.listen(0,"127.0.0.1");await new Promise<void>(resolve=>server.once("listening",resolve));
+ try {
+   const path="http://127.0.0.1:"+(server.address() as AddressInfo).port+"/api/runs/training-recap";
+   const ask=(shareConsent=true,source="garmin",authorization="Bearer owner")=>fetch(path,{method:"POST",headers:{"Content-Type":"application/json",authorization},body:JSON.stringify({userId:1,shareConsent,source})});
+   assert.equal((await ask(true,"garmin","")).status,401);
+   assert.equal((await ask(false)).status,400);
+   assert.equal((await ask(true,"strava")).status,400);
+   assert.equal((await ask()).status,403);
+   approved=true;
+   assert.equal((await ask()).status,403);
+   f.sqlite.prepare("UPDATE garmin_connections SET permissions=? WHERE user_id=2").run('["ACTIVITY_EXPORT"]');
+   const result=await ask();
+   assert.equal(result.headers.get("cache-control"),"private, no-store");
+   const totals={runs:1,meters:5000,days:1,attribution:"Garmin Forerunner 265"};
+   assert.deepEqual(await result.json(),{week:totals,month:totals,miles:true});
+   approved=false;assert.equal((await ask()).status,403);
+   approved=true;
+   f.sqlite.prepare("UPDATE garmin_connections SET status='disconnect_pending' WHERE user_id=2").run();
+   assert.equal((await ask()).status,403);
+ }finally{server.closeAllConnections();server.close();f.sqlite.close();}
+});

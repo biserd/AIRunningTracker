@@ -76,7 +76,7 @@ export default function TrainingPaceCalculator() {
 
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><Gauge className="h-5 w-5 text-strava-orange" />Recent performance</CardTitle><CardDescription>All fields except average heart rate are required.</CardDescription></CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-6" onChange={()=>setResult(null)}>
             <div className="grid gap-4 sm:grid-cols-2">
               <div><Label htmlFor="pace-distance">Race distance</Label><select id="pace-distance" value={distanceMeters} onChange={(event) => setDistanceMeters(Number(event.target.value))} className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3">{DISTANCES.map((distance) => <option key={distance.meters} value={distance.meters}>{distance.label}</option>)}</select></div>
               <div><Label>Finish time</Label><div className="mt-2 grid grid-cols-3 gap-2"><Input aria-label="Hours" type="number" min="0" value={hours} onChange={(e) => setHours(e.target.value)} placeholder="Hours" /><Input aria-label="Minutes" type="number" min="0" max="59" value={minutes} onChange={(e) => setMinutes(e.target.value)} placeholder="Minutes" /><Input aria-label="Seconds" type="number" min="0" max="59" value={seconds} onChange={(e) => setSeconds(e.target.value)} placeholder="Seconds" /></div></div>
@@ -97,7 +97,8 @@ export default function TrainingPaceCalculator() {
               <p className="mb-5 text-sm text-slate-600">{result.confidenceReason}</p>
               <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b"><th className="py-3 pr-4">Run type</th><th className="py-3 pr-4">Starting range</th><th className="py-3">Purpose</th></tr></thead><tbody>{result.zones.map((zone) => <tr key={zone.key} className="border-b last:border-0"><th className="py-4 pr-4 font-semibold">{zone.label}</th><td className="whitespace-nowrap py-4 pr-4">{formatPace(zone.fasterSecondsPerKm, unit)}–{formatPace(zone.slowerSecondsPerKm, unit)}</td><td className="py-4 text-slate-600">{zone.purpose}</td></tr>)}</tbody></table></div>
               <ul className="mt-5 space-y-2 text-sm text-slate-600">{result.notes.map((note) => <li key={note}>• {note}</li>)}</ul>
-              <ToolResultActions source="training_pace_result" capability="training_paces" />
+              <ToolResultActions source="training_pace_result" capability="training_paces" title="My training paces"
+                summary={result.zones.map(zone => zone.label+": "+formatPace(zone.fasterSecondsPerKm,unit)+" to "+formatPace(zone.slowerSecondsPerKm,unit)).join("\n")} />
             </CardContent>
           </Card>
         )}

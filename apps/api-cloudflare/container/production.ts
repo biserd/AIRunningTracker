@@ -4,7 +4,7 @@ import { nativeD1Transport } from './d1-database';
 export { ContainerProxy };
 import { servePublicAsset } from './public-assets';
 import { privateAssets } from './private-assets';
-import { productionEnvironment } from './production-environment';
+import { productionEnvironment, optionalGrowthSettings } from './production-environment';
 import {consentPage} from '../../../shared/mcpConsentPage';
 import {privateCoachNotifications} from './coach-notification-bridge';
 import {receiveGarminWebhook,isGarminSource} from './garmin-webhook';
@@ -15,10 +15,11 @@ import type {AtomicSqlDatabase} from '../../../server/d1/jobStore';
 // Promoted after Replit was paused. The old preflight instance has APP_ROLE=web.
 // Keep this identity stable across subsequent deployments for caches and SSE.
 const productionInstance = 'production-live';
-const refreshedRuntimeNames = ['GARMIN_SYNC_ENABLED','GARMIN_CLIENT_ID','GARMIN_CLIENT_SECRET','GARMIN_TOKEN_ENCRYPTION_KEY','GARMIN_WEBHOOK_SECRET',
+const refreshedRuntimeNames = [...optionalGrowthSettings,'GARMIN_SYNC_ENABLED','GARMIN_CLIENT_ID','GARMIN_CLIENT_SECRET','GARMIN_TOKEN_ENCRYPTION_KEY','GARMIN_WEBHOOK_SECRET',
   'STRIPE_WEB_INTRO_MONTHLY_COUPON','STRIPE_WEB_INTRO_ANNUAL_COUPON'];
 function refreshedRuntime(values: object): Record<string,string> {
-  return Object.fromEntries(refreshedRuntimeNames.map(name=>[name,Reflect.get(values,name)]).filter((entry):entry is [string,string]=>typeof entry[1]==='string'));
+  const version = Reflect.get(values, "WORKER_RELEASE")?.id;
+  return {releaseId:typeof version==="string"?version:"local",...Object.fromEntries(refreshedRuntimeNames.map(name=>[name,Reflect.get(values,name)]).filter((entry):entry is [string,string]=>typeof entry[1]==='string'))};
 }
 
 export class RunAnalyticsProduction extends Container<ProductionEnv> {
@@ -35,7 +36,9 @@ export class RunAnalyticsProduction extends Container<ProductionEnv> {
         if(typeof runtime[name]==='string')this.envVars[name]=runtime[name];
         else delete this.envVars[name];
       }
-      const release = `web-acquisition-888e8f1-${signupReminders}-${runtime.GARMIN_SYNC_ENABLED==='true'}-${runtime.STRIPE_WEB_INTRO_MONTHLY_COUPON ?? ''}-${runtime.STRIPE_WEB_INTRO_ANNUAL_COUPON ?? ''}`;
+      // Secret rotations create a Worker version. Store only its opaque ID,
+      // never secret material or a digest of the API credentials.
+      const release = `growth-v2-${runtime.releaseId}-${signupReminders}-${runtime.GARMIN_SYNC_ENABLED==='true'}`;
       const runtimeVersionKey = 'refreshed-runtime-release';
       if (await this.ctx.storage.get(runtimeVersionKey) === release) return;
       // An image rollout can retain an already-running process and its old env.

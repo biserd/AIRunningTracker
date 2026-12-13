@@ -5,7 +5,7 @@ import type { Express,RequestHandler } from "express";
 import type { SqlDatabase } from "../d1/activities";
 import {database,eastern,enabled} from "./catalog";
 import {auditBatch} from "./audit";
-import {plan,jobDetail,optimize,report} from "./keywords";
+import {configuredSources,plan,jobDetail,optimize,report} from "./keywords";
 import {initial,publish,readiness} from "./publish";
 
 type Result=Record<string,unknown>;
@@ -86,7 +86,8 @@ export function registerSearchJobs(app:Express,admin:RequestHandler){
       const db=await database();
       const jobs=await db.prepare("SELECT job_key,state,started_at,finished_at,detail FROM seo_jobs ORDER BY started_at DESC LIMIT 16").all<{detail:string}>();
       const scans=await db.prepare("SELECT day,cursor,json_array_length(urls) AS total,updated_at FROM seo_crawls ORDER BY day DESC LIMIT 7").all();
-      res.json({timezone:"America/New_York",scans:scans.results,jobs:jobs.results.map(j=>({...j,detail:JSON.parse(j.detail)}))});
+      const providers=await db.prepare("SELECT job_key,finished_at,json_extract(detail,'$.providerStatus') AS sources FROM seo_jobs WHERE json_extract(detail,'$.providerStatus') IS NOT NULL ORDER BY started_at DESC LIMIT 6").all<{sources:string}>();
+      res.json({timezone:"America/New_York",configured:configuredSources(),recentChecks:providers.results.map(p=>({...p,sources:JSON.parse(p.sources)})),scans:scans.results,jobs:jobs.results.map(j=>({...j,detail:JSON.parse(j.detail)}))});
     }catch{res.sendStatus(503)}
   });
 }

@@ -522,7 +522,7 @@ export function ShoeDetailPage() {
         title="Other models to research"
         items={(data.similarShoes || []).map((x) => ({
           href: `/tools/shoes/${x.slug}`,
-          label: `${shoeName(x)} · ${categoryName(x.category)}`,
+          label: `${shoeName(x)} · ${categoryName(x.category)}${x.availability === "upcoming" ? " (upcoming)" : ""}`,
         }))}
       />
       <Questions questions={g.questions} />

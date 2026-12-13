@@ -19,3 +19,9 @@ Recheck against fresh results, Search Console, current canonicals and existing g
 
 - First cloud audit: 550/550 sitemap pages; zero page or duplicate metadata errors. Validate 91 raw-anchor orphan candidates before adding links. The 12 linked paths outside the sitemap were 11 HTTP 301 aliases plus /tools/shoe-compare (200). Prefer final destinations in source links in a separate pass. Do not add the redirects to the sitemap.
 - Connect read-only Search Console and, if desired, DataForSEO through Worker secrets. Then compare observed queries, CTR and positions against the pre-change period and independently inspect Google-selected canonicals.
+
+### 2026-12-13 — Awaiting rollout
+
+- 91/91 validated and linked in local HTML. After release, recheck the live sitemap against [the 91 URLs](internal-links-report.md) and confirm the next full Cloudflare crawl. Keep redirects out of the sitemap.
+- [Connect search sources](CONNECT-SEARCH.md) and verify the next Monday snapshot, Wednesday decision, and Friday report. Compare measured periods only; the 31-day evaluation gate starts at each actual change.
+- Leave GARMIN_RECAP_EXPORT_APPROVED unset unless the integration agreement authorizes attributed, user-initiated sharing. Validate permission withdrawal with an authorized test connection before enabling.

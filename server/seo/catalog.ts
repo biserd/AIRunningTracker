@@ -6,17 +6,19 @@ import type { PublicEdition } from "../../client/src/lib/editorialContext";
 export const origin = "https://aitracker.run";
 export const sources = guidePaths.slice(0, 3);
 export const slugPath = /^\/blog\/field-[a-z0-9]+(?:-[a-z0-9]+)*$/;
-export const titleTargets: Record<string, [string,string]> = {
-  "/tools/race-predictor": ["race|predict|finish time","Race Time Predictor: Estimate 5K to Marathon Times"],
-  "/running-pace-calculator": ["pace|speed","Running Pace Calculator: Miles, Kilometers and Time"],
-  "/tools/marathon-fueling": ["fuel|carb|gel","Marathon Fueling Calculator: Plan Your Race Intake"],
-  "/tools/shoe-finder": ["shoe|sneaker","Running Shoe Finder: Match Shoes to Your Runs"],
-  "/tools/rotation-planner": ["shoe|rotation","Running Shoe Rotation Planner for Your Weekly Runs"],
-  "/tools/aerobic-decoupling-calculator": ["cardiac|drift|decoupling","Aerobic Decoupling Calculator: Check Heart Rate Drift"],
-  "/tools/race-split-calculator": ["split|pace","Race Split Calculator: Plan Your Mile or KM Splits"],
-  "/marathon-pace-chart": ["marathon|pace","Marathon Pace Chart: Mile and Kilometer Splits"],
-  "/garmin/setup": ["garmin","Garmin Connect Setup: Sync Runs to RunAnalytics"],
-  "/training-recap": ["recap|weekly|summary","Running Recap: Review Your Week or Month"],
+export const titleTargets: Record<string, [string,string,string]> = {
+  "/tools/race-predictor": ["race|predict|finish time","Race Time Predictor: Estimate 5K to Marathon Times","Race Predictor: From a Recent Run to a Finish Time"],
+  "/running-pace-calculator": ["pace|speed","Running Pace Calculator: Miles, Kilometers and Time","Running Pace Calculator: Find Pace, Speed or Time"],
+  "/tools/marathon-fueling": ["fuel|carb|gel","Marathon Fueling Calculator: Plan Your Race Intake","Marathon Fueling Calculator and Race Day Schedule"],
+  "/tools/shoe-finder": ["shoe|sneaker","Running Shoe Finder: Match Shoes to Your Runs","Running Shoe Finder: Compare Shoes by Training Goal"],
+  "/tools/rotation-planner": ["shoe|rotation","Running Shoe Rotation Planner for Your Weekly Runs","Shoe Rotation Planner: Match Your Shoes to Each Run"],
+  "/tools/aerobic-decoupling-calculator": ["cardiac|drift|decoupling","Aerobic Decoupling Calculator: Check Heart Rate Drift","Heart Rate Drift Calculator for Steady Runs"],
+  "/tools/race-split-calculator": ["split|pace","Race Split Calculator: Plan Your Mile or KM Splits","Race Splits Calculator: Even and Negative Pacing"],
+  "/marathon-pace-chart": ["marathon|pace","Marathon Pace Chart: Mile and Kilometer Splits","Marathon Pace Chart by Goal Finish Time"],
+  "/garmin/setup": ["garmin","Garmin Connect Setup: Sync Runs to RunAnalytics","How to Connect Garmin and Sync Your Runs"],
+  "/tools/training-pace-calculator": ["pace|training zone","Training Pace Calculator: Easy to Interval Paces","Running Training Paces From a Recent Race Time"],
+  "/garmin/recovery": ["garmin|hrv|sleep","Garmin Recovery Dashboard: Sleep and HRV Trends","Garmin Sleep and HRV: Review Your Recovery Trends"],
+  "/training-recap": ["recap|weekly|summary","Running Recap: Review Your Week or Month","Weekly and Monthly Running Recap Cards"],
 };
 
 export async function database() {

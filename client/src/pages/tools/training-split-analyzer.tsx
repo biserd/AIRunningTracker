@@ -666,7 +666,7 @@ export default function TrainingSplitAnalyzer() {
                   </div>
                 </CardContent>
               </Card>
-              <ToolResultActions source="training_split_result" />
+              <ToolResultActions source="training_split_result" {...(!isAuthenticated ? { title:"My training distribution", summary:result.classification+": "+Math.round(result.totalMinutes)+" minutes across "+result.periodDays+" days." } : {})} />
             </div>
           )}
 

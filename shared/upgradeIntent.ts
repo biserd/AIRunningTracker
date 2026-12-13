@@ -68,6 +68,7 @@ const ALLOWED_RETURN_PATHS = [
   /^\/billing(?:[/?#]|$)/,
   /^\/settings(?:[/?#]|$)/,
   /^\/recovery(?:[?#]|$)/,
+  /^\/coach\/onboarding(?:[?#]|$)/,
   /^\/coach\/settings(?:[/?#]|$)/,
   /^\/ai-running-coaching-guide(?:[/?#]|$)/,
   /^\/mcp\/consent(?:[/?#]|$)/,
@@ -96,7 +97,7 @@ export function sanitizeReturnTo(value: unknown): string | null {
   if (!value.startsWith("/") || value.startsWith("//")) return null;
   if (value.includes("\\") || value.includes("\n") || value.includes("\r")) return null;
   if (/^\/[^/?#]*:/.test(value)) return null;
-  if (/^\/(?:running-pace-calculator|training-recap|sample-run-analysis|tools\/(?:race-predictor|race-split-calculator|training-pace-calculator|cadence-analyzer|heatmap))$/.test(value)) return value;
+  if (/^\/(?:running-pace-calculator|training-recap|sample-run-analysis|tools\/(?:race-predictor|marathon-fueling|aerobic-decoupling-calculator|training-split-analyzer|race-split-calculator|training-pace-calculator|cadence-analyzer|heatmap))$/.test(value)) return value;
   if (/[\u0000-\u001f]|%(?:00|0a|0d|5c)/i.test(value) || /%|(?:^|\/)\.{1,2}(?:\/|$)/.test(value.split(/[?#]/)[0])) return null;
   return value === DAY_SEVEN_RACE_REVIEW || value === yearInReviewPagePath ||
     ALLOWED_RETURN_PATHS.some((pattern) => pattern.test(value)) ? value : null;

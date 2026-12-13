@@ -1,3 +1,7 @@
+export const optionalGrowthSettings = [
+  "SEO_DATAFORSEO_AUTH","SEO_GOOGLE_CLIENT_ID","SEO_GOOGLE_CLIENT_SECRET","SEO_GOOGLE_REFRESH_TOKEN",
+  "GARMIN_RECAP_EXPORT_APPROVED",
+] as const;
 /** Explicit allowlist: no Replit connector identity or development keys enter production. */
 export function productionEnvironment(values: object): Record<string, string> {
   const required = ['D1_TRANSPORT_SECRET','JWT_SIGNING_SECRET','EMAIL_UNSUBSCRIBE_SIGNING_SECRET_V2',
@@ -20,8 +24,7 @@ export function productionEnvironment(values: object): Record<string, string> {
   if (!output.STRIPE_SECRET_KEY.startsWith('sk_live_') || !output.VITE_STRIPE_PUBLIC_KEY.startsWith('pk_live_')) {
     throw new Error('Production requires live Stripe keys');
   }
-  for (const name of ['SEO_DATAFORSEO_AUTH','SEO_GOOGLE_CLIENT_ID','SEO_GOOGLE_CLIENT_SECRET','SEO_GOOGLE_REFRESH_TOKEN',
-    'GARMIN_SYNC_ENABLED','GARMIN_CLIENT_ID','GARMIN_CLIENT_SECRET','GARMIN_TOKEN_ENCRYPTION_KEY','GARMIN_WEBHOOK_SECRET',
+  for (const name of [...optionalGrowthSettings,'GARMIN_SYNC_ENABLED','GARMIN_CLIENT_ID','GARMIN_CLIENT_SECRET','GARMIN_TOKEN_ENCRYPTION_KEY','GARMIN_WEBHOOK_SECRET',
     'STRAVA_VERIFY_TOKEN','VAPID_PRIVATE_KEY','VAPID_PUBLIC_KEY','VAPID_SUBJECT',
     'ENABLE_PROACTIVE_COACH_WORKER','ENABLE_NOTIFICATION_DELIVERY','RESEND_WEBHOOK_SECRET','STRIPE_WEBHOOK_SECRET',
     'CLOUDFLARE_CHECKOUT_NOTICE_POLICY_APPROVED',

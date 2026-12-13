@@ -426,3 +426,22 @@ test("inline hydration/structured data cannot terminate a script", () => {
   assert.ok(!safeJson(value).includes("</script>"));
   assert.deepEqual(JSON.parse(safeJson(value)), value);
 });
+
+test("model discovery reaches past the card limit and links both ways within a category",async()=>{
+  const models=Array.from({length:31},(_,i)=>({...a,id:i+1,model:"Runner "+(i+1),slug:"test-runner-"+(i+1),versionNumber:i+1}));
+  const store={getShoes:async()=>models,getShoeBySlug:async (slug:string)=>models.find(m=>m.slug===slug),getShoeComparisonsByShoeId:async()=>[]} as unknown as ShoeStore;
+  const {renderShoeDocument}=await import("./shoePages");
+  const catalog=await renderShoeDocument("/tools/shoes",store,template);
+  assert.ok("html" in catalog && catalog.html);
+  const inbound=new Map<string,Set<string>>();
+  for(const m of models){
+    assert.ok(catalog.html.includes('href="/tools/shoes/'+m.slug+'"'));
+    const item=await shoePayload(store,m.slug);
+    for(const peer of item!.similarShoes){
+      assert.notEqual(peer.slug,m.slug);
+      if(!inbound.has(peer.slug!))inbound.set(peer.slug!,new Set());
+      inbound.get(peer.slug!)!.add(m.slug);
+    }
+  }
+  for(const m of models)assert.ok((inbound.get(m.slug)?.size??0)>=2,m.slug);
+});

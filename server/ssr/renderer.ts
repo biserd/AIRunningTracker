@@ -231,7 +231,7 @@ ${faqSchemaHtml}
         ${isUltra ? "" : `<div class="ssr-cta">
           <h3>Ready to improve your running?</h3>
           <p>Get AI-powered insights from your Strava data.</p>
-          <a href="/auth">Start Free &rarr;</a>
+          <a href="/auth?redirect=%2Fdashboard">Start Free &rarr;</a>
         </div>`}
       </article>
     </main>
@@ -1266,7 +1266,7 @@ ${listSchema}
         <div class="ssr-cta">
           <h3>Get AI-powered running insights</h3>
           <p>Connect your Strava account and start training smarter.</p>
-          <a href="/auth">Get Started Free &rarr;</a>
+          <a href="/auth?redirect=%2Fdashboard">Get Started Free &rarr;</a>
         </div>
       </article>
     </main>
@@ -1562,7 +1562,7 @@ export function renderFeaturesPage(): string {
         <div class="ssr-cta">
           <h3>Try all features free for 7 days</h3>
           <p>Connect Strava, review your current data, and inspect the trial terms before starting.</p>
-          <a href="/auth">Get Started Free &rarr;</a>
+          <a href="/auth?redirect=%2Fdashboard">Get Started Free &rarr;</a>
         </div>
       </article>
     </main>
@@ -1625,7 +1625,7 @@ ${orgSchema}
         <div class="ssr-cta">
           <h3>Start your free trial</h3>
           <p>Connect your Strava account and experience AI-powered coaching for yourself.</p>
-          <a href="/auth">Get Started Free &rarr;</a>
+          <a href="/auth?redirect=%2Fdashboard">Get Started Free &rarr;</a>
         </div>
       </article>
     </main>
@@ -1757,7 +1757,7 @@ export function renderDevelopersPage(): string {
         <div class="ssr-cta">
           <h3>Ready to build?</h3>
           <p>Create a free account to get your API key and start integrating.</p>
-          <a href="/auth">Get Started &rarr;</a>
+          <a href="/auth?redirect=%2Fdashboard">Get Started &rarr;</a>
         </div>
       </article>
     </main>
@@ -1821,7 +1821,7 @@ export function renderDevelopersApiPage(): string {
         <div class="ssr-cta">
           <h3>Get your API key</h3>
           <p>Create a free account to start building with the RunAnalytics API.</p>
-          <a href="/auth">Get Started &rarr;</a>
+          <a href="/auth?redirect=%2Fdashboard">Get Started &rarr;</a>
         </div>
       </article>
     </main>
@@ -1942,7 +1942,7 @@ ${listSchema}
         <div class="ssr-cta">
           <h3>Connect Strava for personalized insights</h3>
           <p>Manual calculators work without an account. Tools that analyze your training history require sign-in and a Strava connection.</p>
-          <a href="/auth">Get Started Free &rarr;</a>
+          <a href="/auth?redirect=%2Fdashboard">Get Started Free &rarr;</a>
         </div>
       </article>
     </main>

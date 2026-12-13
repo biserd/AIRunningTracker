@@ -51,11 +51,14 @@ export default function RaceSplitCalculator() {
     setMessage(null);
   };
 
-  const copyPlan = async () => {
-    if (!result) return;
+  const planText = () => {
+    if (!result) return "";
     const label = unit === "miles" ? "mi" : "km";
     const text = [`Race split plan: ${strategy}: goal ${formatDuration(totalSeconds)}`, ...result.rows.map((row) => `${row.distance.toFixed(row.splitDistance < 1 ? 2 : 0)} ${label}: ${formatDuration(row.splitSeconds)} split / ${formatDuration(row.cumulativeSeconds)} elapsed`)].join("\n");
-    try { await navigator.clipboard.writeText(text); setMessage("Split plan copied."); } catch { setMessage("Copy is unavailable in this browser. Select the table to copy it manually."); }
+    return text;
+  };
+  const copyPlan = async () => {
+    try { await navigator.clipboard.writeText(planText()); setMessage("Split plan copied."); } catch { setMessage("Copy is unavailable in this browser. Select the table to copy it manually."); }
   };
 
   return (
@@ -81,7 +84,7 @@ export default function RaceSplitCalculator() {
           </CardContent>
         </Card>
 
-        {result && <Card className="mt-8 print:shadow-none" data-testid="race-split-result"><CardHeader><div className="flex flex-wrap items-start justify-between gap-3"><div><CardTitle>{strategy === "even" ? "Even" : strategy === "negative" ? "Negative" : "Conservative-start"} split plan</CardTitle><CardDescription>Average pace {formatDuration(result.averagePaceSecondsPerUnit)}/{unit === "miles" ? "mi" : "km"}; first half {formatDuration(result.firstHalfSeconds)}, second half {formatDuration(result.secondHalfSeconds)}</CardDescription></div><div className="flex gap-2 print:hidden"><Button variant="outline" size="sm" onClick={copyPlan}><Clipboard className="mr-2 h-4 w-4" />Copy</Button><Button variant="outline" size="sm" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print</Button></div></div></CardHeader><CardContent><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b"><th className="py-3">Marker</th><th>Split</th><th>Elapsed</th><th>Pace</th></tr></thead><tbody>{result.rows.map((row) => <tr key={row.split} className="border-b last:border-0"><td className="py-3 font-semibold">{row.distance.toFixed(row.splitDistance < 1 ? 2 : 0)} {unit === "miles" ? "mi" : "km"}</td><td>{formatDuration(row.splitSeconds)}</td><td>{formatDuration(row.cumulativeSeconds)}</td><td>{formatDuration(row.paceSecondsPerUnit)}/{unit === "miles" ? "mi" : "km"}</td></tr>)}</tbody></table></div><ToolResultActions source="race_split_result" capability="race_splits" /></CardContent></Card>}
+        {result && <Card className="mt-8 print:shadow-none" data-testid="race-split-result"><CardHeader><div className="flex flex-wrap items-start justify-between gap-3"><div><CardTitle>{strategy === "even" ? "Even" : strategy === "negative" ? "Negative" : "Conservative-start"} split plan</CardTitle><CardDescription>Average pace {formatDuration(result.averagePaceSecondsPerUnit)}/{unit === "miles" ? "mi" : "km"}; first half {formatDuration(result.firstHalfSeconds)}, second half {formatDuration(result.secondHalfSeconds)}</CardDescription></div><div className="flex gap-2 print:hidden"><Button variant="outline" size="sm" onClick={copyPlan}><Clipboard className="mr-2 h-4 w-4" />Copy</Button><Button variant="outline" size="sm" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print</Button></div></div></CardHeader><CardContent><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b"><th className="py-3">Marker</th><th>Split</th><th>Elapsed</th><th>Pace</th></tr></thead><tbody>{result.rows.map((row) => <tr key={row.split} className="border-b last:border-0"><td className="py-3 font-semibold">{row.distance.toFixed(row.splitDistance < 1 ? 2 : 0)} {unit === "miles" ? "mi" : "km"}</td><td>{formatDuration(row.splitSeconds)}</td><td>{formatDuration(row.cumulativeSeconds)}</td><td>{formatDuration(row.paceSecondsPerUnit)}/{unit === "miles" ? "mi" : "km"}</td></tr>)}</tbody></table></div><ToolResultActions source="race_split_result" capability="race_splits" title="My race split plan" summary={planText()} /></CardContent></Card>}
 
         <ToolEducationPanel variant="race-splits" />
         <section className="mt-8 rounded-xl bg-white p-6 dark:bg-slate-900"><h2 className="text-2xl font-bold">Frequently asked questions</h2>{FAQS.map((faq) => <details key={faq.question} className="border-b py-4"><summary className="cursor-pointer font-semibold">{faq.question}</summary><p className="mt-2 text-slate-600 dark:text-slate-300">{faq.answer}</p></details>)}</section>

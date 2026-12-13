@@ -1,9 +1,11 @@
+import { clearLoginResult } from "@/lib/toolJourney";
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
 import { notifyExtensionLogout } from "@/lib/extensionBridge";
 import { isReadOnlyStaging, stagingWriteMessage } from '@/lib/runtime';
 
 function clearInvalidSession(): void {
   if (typeof window === "undefined" || !localStorage.getItem("auth_token")) return;
+  clearLoginResult();
   localStorage.removeItem("auth_token");
   notifyExtensionLogout();
   queryClient.clear();

@@ -202,7 +202,7 @@ export default function CoachSettingsPage() {
   }
 
   if (!user) {
-    setLocation("/auth");
+    setLocation("/auth?redirect=%2Fcoach%2Fsettings");
     return null;
   }
 

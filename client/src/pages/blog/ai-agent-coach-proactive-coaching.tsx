@@ -548,7 +548,7 @@ export default function AIAgentCoachBlogPost() {
                   See the Telegram Coach
                 </Button>
               </Link>
-              <Link href="/auth">
+              <Link href="/auth?redirect=%2Fdashboard%3FopenChat%3Dnew">
                 <Button size="lg" className="w-full sm:w-auto bg-strava-orange text-white hover:bg-orange-600 font-semibold px-8 h-12 shadow-md" data-testid="cta-get-started">
                   Get Started Free
                 </Button>

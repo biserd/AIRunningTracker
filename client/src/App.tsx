@@ -1,3 +1,4 @@
+import { sanitizeReturnTo as safeLoginTarget } from "@shared/upgradeIntent";
 import {comparisonPaths,guidePaths} from "@shared/runnerGuides";
 import { paceGuides } from "@shared/acquisition";
 import { lazy, Suspense, useEffect } from "react";
@@ -150,8 +151,7 @@ function ProtectedRoute({ component: Component, signInRedirect }: { component: R
   }
 
   if (!isAuthenticated) {
-    if (signInRedirect) window.location.replace(`/auth?redirect=${encodeURIComponent(signInRedirect)}`);
-    else window.location.href = "/auth";
+    window.location.replace("/auth?redirect=" + encodeURIComponent(safeLoginTarget(signInRedirect) ?? safeLoginTarget(window.location.pathname) ?? "/dashboard"));
     return null;
   }
 
@@ -180,7 +180,7 @@ function PremiumProtectedRoute({ component: Component }: { component: React.Comp
   }
 
   if (!isAuthenticated) {
-    window.location.href = "/auth";
+    window.location.replace("/auth?redirect=" + encodeURIComponent(safeLoginTarget(window.location.pathname) ?? "/dashboard"));
     return null;
   }
 

@@ -242,6 +242,12 @@ export default function ShoeDatabasePage() {
     return bTime - aTime;
   })) || [];
 
+  const modelsByBrand = new Map<string, RunningShoe[]>();
+  for (const shoe of filteredShoes) {
+    if (!shoe.slug) continue;
+    if (!modelsByBrand.has(shoe.brand)) modelsByBrand.set(shoe.brand, []);
+    modelsByBrand.get(shoe.brand)!.push(shoe);
+  }
   const displayedShoes = filteredShoes.slice(0, displayedCount);
   const hasMore = displayedCount < filteredShoes.length;
 
@@ -395,6 +401,23 @@ export default function ShoeDatabasePage() {
             </div>
           </div>
 
+          {modelsByBrand.size > 0 && (
+            <details className="mb-5 rounded-xl border bg-white px-4">
+              <summary className="cursor-pointer py-3 font-semibold text-teal-900">
+                Browse {hasActiveFilters ? "matching" : "all"} models by brand
+              </summary>
+              <div className="grid gap-x-6 pb-4 sm:grid-cols-2 lg:grid-cols-3">
+                {Array.from(modelsByBrand.keys()).sort().map(brand => (
+                  <details key={brand} className="border-t">
+                    <summary className="cursor-pointer py-3 font-medium">{brand} ({modelsByBrand.get(brand)!.length})</summary>
+                    <ul>{modelsByBrand.get(brand)!.sort((a,b) => a.model.localeCompare(b.model)).map(shoe =>
+                      <li key={shoe.slug}><a className="inline-flex min-h-11 items-center py-2 text-teal-800 underline underline-offset-4" href={`/tools/shoes/${shoe.slug}`}>{brand} {shoe.model}</a></li>
+                    )}</ul>
+                  </details>
+                ))}
+              </div>
+            </details>
+          )}
           <div className="flex items-center justify-between mb-6">
             <p className="text-gray-600">
               Showing <span className="font-medium">{displayedShoes.length}</span> of <span className="font-medium">{filteredShoes.length}</span> shoes

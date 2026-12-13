@@ -1,3 +1,4 @@
+import { clearLoginResult } from "@/lib/toolJourney";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -33,6 +34,7 @@ export function useAuth() {
   },[token,user,error]);
 
   const logout = () => {
+    clearLoginResult();
     localStorage.removeItem("auth_token");
     notifyExtensionLogout();
     // Clear all cached data

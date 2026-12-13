@@ -63,7 +63,7 @@ export const FUNNEL_EVENTS = {
 } as const satisfies Record<string, FunnelEventSpec>;
 
 export type FunnelEventName = keyof typeof FUNNEL_EVENTS;
-export const TOOL_OFFER_SOURCES = ["race_predictor_result", "marathon_fueling_result", "shoe_comparison_result", "shoe_guide_result", "shoe_finder_result", "rotation_planner_result"] as const;
+export const TOOL_OFFER_SOURCES = ["training_split_result", "aerobic_decoupling_result", "race_split_result", "training_pace_result", "race_predictor_result", "marathon_fueling_result", "shoe_comparison_result", "shoe_guide_result", "shoe_finder_result", "rotation_planner_result"] as const;
 export function validToolOfferSource(value: unknown): value is typeof TOOL_OFFER_SOURCES[number] {
   return typeof value === "string" && (TOOL_OFFER_SOURCES as readonly string[]).includes(value);
 }

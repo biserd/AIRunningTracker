@@ -21,7 +21,7 @@ export default function CoachOnboardingPage() {
   }
 
   if (!user) {
-    setLocation("/auth");
+    setLocation("/auth?redirect=%2Fcoach%2Fonboarding");
     return null;
   }
 

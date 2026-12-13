@@ -123,12 +123,54 @@ export function runningOverview(rows:FeedRun[],units:string,range:string,now=new
   const chartData=Array.from(buckets).sort(([a],[b])=>a.localeCompare(b)).map(([key,runs])=>({week:key,pace:distance(runs)>0?duration(runs)/60/(distance(runs)/divisor):null,distance:distance(runs)/divisor}));
   return {stats,chartData};
 }
+// Direct activity summaries only. Never source exports from the merged feed,
+// wellness tables, provider notes, or the private annual story.
+const permittedConnection = `c.status='connected' AND EXISTS (
+  SELECT 1 FROM json_each(c.permissions) WHERE value='ACTIVITY_EXPORT')`;
+async function garminRecap(db:AtomicSqlDatabase, owner:number, now:Date) {
+  const week = new Date(reviewWeekStart(now.getTime())).toISOString();
+  const month = new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)).toISOString();
+  // Check current consent in the same statement as the read, including rechecks
+  // at download time. Two aggregates, no activity names, routes or timestamps.
+  const totals=await db.prepare(`WITH periods(label,start) AS (VALUES ('week',?),('month',?))
+    SELECT p.label,u.unit_preference,COUNT(a.activity_id) AS runs,COUNT(DISTINCT substr(a.start_date,1,10)) AS days,
+      COALESCE(SUM(json_extract(a.summary,'$.distance')),0) AS meters,
+      GROUP_CONCAT(DISTINCT json_extract(a.summary,'$.device')) AS devices
+    FROM garmin_connections c JOIN users u ON u.id=c.user_id CROSS JOIN periods p
+    LEFT JOIN garmin_activity_summaries a ON a.user_id=c.user_id AND a.start_date>=p.start AND a.start_date<=?
+      AND json_extract(a.summary,'$.manual')=0 AND json_extract(a.summary,'$.distance') BETWEEN 0 AND 2000000
+    WHERE c.user_id=? AND ${permittedConnection} GROUP BY p.label`)
+    .bind(week,month,now.toISOString(),owner)
+    .all<{label:string;unit_preference:string;runs:number;days:number;meters:number;devices:string|null}>();
+  if(totals.results.length!==2)return null;
+  function period(label:string){
+    const {runs,days,meters,devices}=totals.results.find(row=>row.label===label)!;
+    const models=Array.from(new Set((devices??"").split(",").map(v=>v.replace(/^garmin\b/i,"").trim()).filter(Boolean)));
+    if(models.some(v=>!/^[-A-Za-z0-9 +.®™()]{1,50}$/.test(v)) || models.join(", ").length>56)
+      return {runs,days,meters,attribution:"Garmin · multiple or unidentified devices"};
+    return {runs,days,meters,attribution:models.length?"Garmin "+models.join(", "):"Garmin"};
+  }
+  return {week:period("week"),month:period("month"),miles:totals.results[0].unit_preference==="miles"};
+}
+
 export function registerRunningFeed(app:Express,deps:{authenticate:RequestHandler;db:()=>Promise<AtomicSqlDatabase>;now?:()=>Date;
+  garminExportApproved?:()=>boolean;
   recorded5k?:(owner:number, rows:FeedRun[],year:number,now:Date)=>Promise<void>}){
   const read=async(userId:number)=>new RunningFeed(await deps.db()).read(userId);
   app.get(yearReviewEditorialPath,deps.authenticate,async(_req,res)=>{
     res.set({'Cache-Control':'private, no-store','X-Robots-Tag':'noindex'});
     return res.json({tone:await selectYearReviewTone()});
+  });
+  const approved = deps.garminExportApproved ?? (()=>process.env.GARMIN_RECAP_EXPORT_APPROVED==="true" && process.env.GARMIN_SYNC_ENABLED==="true");
+  app.post(trainingRecapPath,deps.authenticate,async(req,res)=>{
+    res.set({'Cache-Control':'private, no-store','X-Robots-Tag':'noindex'});
+    if(req.body?.source!=="garmin" || req.body?.shareConsent!==true)return res.sendStatus(400);
+    if(!approved())return res.sendStatus(403);
+    try {
+      const result=await garminRecap(await deps.db(),(req as any).user.id,deps.now?.()||new Date());
+      if(!result)return res.sendStatus(403);
+      return res.json(result);
+    }catch{return res.status(503).json({message:"Garmin recap unavailable."})}
   });
   app.get(trainingRecapPath,deps.authenticate,async(req,res)=>{
     res.set({'Cache-Control':'private, no-store','X-Robots-Tag':'noindex'});
@@ -145,7 +187,10 @@ export function registerRunningFeed(app:Express,deps:{authenticate:RequestHandle
         rows.push(...batch.results.map(phoneFeedRun));
         if(batch.results.length<1000)break;
       }
-      return res.json(recapPeriods(rows,user.unit_preference||"km",now));
+      const data=recapPeriods(rows,user.unit_preference||"km",now);
+      if(approved() && await db.prepare(`SELECT 1 FROM garmin_connections c WHERE c.user_id=? AND ${permittedConnection}`).bind(owner).first())
+        return res.json({...data,garminAvailable:true});
+      return res.json(data);
     }catch{return res.status(503).json({message:"Recap unavailable."})}
   });
   app.get(yearInReviewPath,deps.authenticate,async(req,res)=>{

@@ -10,7 +10,8 @@ The existing minute trigger in `apps/api-cloudflare/container/production.ts` inv
 
 - Daily starting 06:00: read robots and sitemap, crawl up to 100 public paths per tick at the container origin, compare titles and descriptions, detect missing/duplicate metadata, canonical, H1, noindex, response, robots and latency problems. Raw links identify *possible* orphans and unlisted links, not indexing status. Confirm edge behavior separately with `node scripts/seo-health.mjs`.
 - Monday 06:00: choose two distinct briefs, inspect the Runna, Strava and TrainingPeaks sitemaps where available, and update the search snapshot. On the first Monday of the month compare the seed CSV with observations. Missing data remains unknown.
-- Wednesday 06:00: at most one reviewed title from the allowlist. Requires a matching Search Console query in positions 8–20 with at least 20 impressions, an improved title supported by the page and research, and clean preview and origin checks. The 28-day guard and insert-only change record prevent repeated edits. No qualified evidence means no title change.
+- Wednesday 06:00: at most one title edit or reversal. Compare Search Console USA page/query rows for the last 28 days ending three days ago with the prior 28 days (up to 10,000 rows per window; a sample, not overall site totals). At most one opportunity per page; allowlisted positions 4–20 only, at least 50 impressions. Low CTR thresholds: 2.5% before position 8, 1.5% at 8–10 and 0.8% below that. These are policy thresholds, not traffic forecasts. Under 100 impressions requires zero clicks. Material CTR losses can qualify separately. Prioritize mature paid cohorts, then estimated click gaps. Inspect at most three researched candidates; skip no-gap, weak evidence, or rejected variants. Only reviewed preset titles with clean HTML checks may publish.
+- Wait 31 days after a change. From day 31 through 58, roll back a material decline only when both the matched query and the observed page sample fall: at least 100 impressions in each period, previous clicks ≥10, clicks lost ≥5, CTR down at least 40%, impressions within 25%, average position within two. Never infer a loss from missing rows. Suppress failed variants. Conditional writes protect intervening updates; a failed post-write HTML check restores the prior override or removes the just-created override. Inspect SEO jobs and titles to review decisions.
 - Friday 06:00: 7- and 28-day sitewide signups, tool completions and distinct recorded Stripe trial starts (complete UTC days), search data if connected, and completed editorial changes. Not an organic attribution report.
 - Tuesday and Thursday 09:00: up to one article per slot. Initial topics: comparing 100K and 100 miles at a given pace, and converting treadmill speed to pace. Later briefs use the existing topic inventory, tool allowlist, seed map and available candidate paths. A skipped slot is preferable to filler.
 
@@ -20,12 +21,12 @@ The existing OpenAI key powers web research, writing and a separate review pass.
 
 ## Integrations and access
 
-Set optional secrets **in the production Worker**, never in Git, logs, public client configuration or this file:
+Use the [guided credential setup](CONNECT-SEARCH.md). Set optional secrets **in the production Worker**, never in Git, logs, public client configuration or this file:
 
 - Search Console: `SEO_GOOGLE_CLIENT_ID`, `SEO_GOOGLE_CLIENT_SECRET`, `SEO_GOOGLE_REFRESH_TOKEN` with read-only Search Console access to sc-domain:aitracker.run.
 - DataForSEO: `SEO_DATAFORSEO_AUTH` (base64 of API login:password) for one bounded US organic snapshot on Monday. The desktop plugin cannot authenticate the Worker.
 
-Refresh the running container environment after changing secrets. Validate the next weekly observations; an unavailable source is not zero traffic. No automated index submission or multi-assistant answer tracking is claimed. Desktop sign-ins do not transfer.
+The production version binding triggers a one-time refresh after secret changes; verify configured flags and actual provider outcomes separately. Validate the next weekly observations; an unavailable source is not zero traffic. No automated index submission or multi-assistant answer tracking is claimed. Desktop sign-ins do not transfer.
 
 ## Operations
 

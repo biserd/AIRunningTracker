@@ -66,3 +66,44 @@ for(const path of ["/","/blog","/blog/best-strava-analytics-tools-2026","/blog/h
 test("all acquisition pages have inbound links in initial HTML",()=>{
  assert.deepEqual(publicAcquisitionPaths.filter(path=>!inbound.has(path)),[]);
 });
+
+test("only real declining or low CTR opportunities, one per page and one full window before rollback",async()=>{
+  const {triage,needsRollback,configuredSources}=await import("../seo/keywords");
+  const r={path:"/tools/shoe-finder",position:8,query:"running shoes",impressions:500,clicks:6};
+  const prior={...r,clicks:21};
+  const candidates=triage([r,{...r,query:"trail shoes"},{...r,path:"/private"},{...r,query:"new shoes",position:2},
+    {...r,query:"unrelated"},{...r,impressions:10,clicks:0}],[prior]);
+  assert.equal(candidates.length,1);
+  assert.equal(candidates[0].reason,"ctr-decline");
+  assert.equal(triage([prior]).length,0);
+  assert.equal(triage([{...r,clicks:0,impressions:120}])[0].reason,"low-ctr");
+  const old={path:r.path,changed:"2026-10-01",title:"Test",prior:"Before",evidence:JSON.stringify({target:prior,baseline:prior})};
+  assert.equal(needsRollback(old,"2026-11-05",[r]),true);
+  assert.equal(needsRollback(old,"2026-10-30",[r]),false);
+  assert.equal(needsRollback(old,"2026-11-05",[]),false);
+  assert.equal(needsRollback(old,"2026-11-05",[{...r,position:15}]),false);
+  assert.equal(needsRollback(old,"2026-11-05",[r,{...r,query:"another",clicks:80}]),false);
+  assert.ok(Object.values(configuredSources()).every(v=>typeof v==="boolean"));
+});
+test("every curated SEO alternative survives server rendering and the health gate",async()=>{
+  const {titleTargets,editionFor}=await import("../seo/catalog");
+  const {inspect}=await import("../seo/audit");
+  const template='<html><head><title>shell</title></head><body><div id="root"></div></body></html>';
+  for(const [path,variants] of Object.entries(titleTargets)){
+    for(const title of variants.slice(1)){
+      const page=await renderPublicDocument(path,template,editionFor(path,{titles:{[path]:title},posts:[]}));
+      assert.ok(page,path);
+      const actual=inspect(path,page);
+      assert.equal(actual.title,title,path);
+      assert.deepEqual(actual.problems,[],path);
+    }
+  }
+});
+test("Garmin acquisition and calculator destinations survive the login allowlist",async()=>{
+  const {tasks,authFor}=await import("../../shared/acquisition");
+  for(const target of Object.keys(tasks) as (keyof typeof tasks)[]){
+    assert.equal(sanitizeReturnTo(new URL(authFor(target),"https://aitracker.run").searchParams.get("redirect")),target);
+  }
+  const page=await renderPublicDocument("/garmin",'<html><head></head><body><div id="root"></div></body></html>');
+  assert.ok(page?.includes(authFor("/settings#garmin"))&&page.includes(authFor("/recovery")));
+});

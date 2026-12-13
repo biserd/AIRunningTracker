@@ -70,7 +70,7 @@ export default function CheckoutCompletePage() {
         {status === 'error' && <Button className="mt-7 bg-[#c63b00] hover:bg-[#a83200]" onClick={() => window.location.reload()}>Try connecting again</Button>}
         {message && status === 'email' && <p className="mt-4 text-sm text-slate-500">{message}</p>}
         {!sessionId && <p className="mt-4 text-sm text-amber-700">Missing checkout details. Contact hello@aitracker.run for help.</p>}
-        <p className="mt-7 text-sm text-slate-500">Already have an account? <Link href="/auth" className="font-semibold text-[#c63b00] hover:underline">Sign in with the same email</Link>.</p>
+        <p className="mt-7 text-sm text-slate-500">Already have an account? <Link href="/auth?redirect=%2Fdashboard" className="font-semibold text-[#c63b00] hover:underline">Sign in with the same email</Link>.</p>
       </div>
     </main>
     <Footer />

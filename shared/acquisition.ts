@@ -9,6 +9,8 @@ export const access = {
 export const tasks = {
   "/dashboard": "See your own run analysis",
   "/settings": "Manage your connected accounts",
+  "/settings#garmin": "Connect your Garmin account",
+  "/recovery": "Open your private Garmin recovery dashboard",
   "/settings#strava": "Connect Strava to import your runs",
   "/dashboard#score": "See your Runner Score",
   "/coach-insights": "Review your coaching insights",
@@ -16,6 +18,9 @@ export const tasks = {
   "/running-pace-calculator": "Continue your pace calculation",
   "/tools/heatmap": "See your saved Strava routes",
   "/tools/cadence-analyzer": "Review cadence on an imported Strava run",
+  "/tools/marathon-fueling": "Continue your fueling schedule",
+  "/tools/aerobic-decoupling-calculator": "Review aerobic drift",
+  "/tools/training-split-analyzer": "Review your training distribution",
   "/tools/race-predictor": "Use a recent Strava effort",
   "/tools/race-split-calculator": "Continue your split plan",
   "/tools/training-pace-calculator": "Continue your training paces",

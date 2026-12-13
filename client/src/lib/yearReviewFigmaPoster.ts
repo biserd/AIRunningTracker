@@ -12,14 +12,14 @@ function trackImage() {
 }
 
 import type { recapLines } from "@shared/yearInReview";
-export function renderPeriodPoster(period:"week"|"month",lines:ReturnType<typeof recapLines>,sample:boolean){
-  return renderPoster({period,lines,sample});
+export function renderPeriodPoster(period:"week"|"month",lines:ReturnType<typeof recapLines>,sample:boolean,attribution?:string){
+  return renderPoster({period,lines,sample,attribution});
 }
 /** Renders only the approved share model, client-side; the private recap is never serialized into the PNG. */
 export async function renderFigmaYearPoster(data: ReturnType<typeof figmaReviewShareData>): Promise<Blob> {
   return renderPoster(data);
 }
-async function renderPoster(data:ReturnType<typeof figmaReviewShareData>|{period:"week"|"month";lines:ReturnType<typeof recapLines>;sample:boolean}):Promise<Blob>{
+async function renderPoster(data:ReturnType<typeof figmaReviewShareData>|{period:"week"|"month";lines:ReturnType<typeof recapLines>;sample:boolean;attribution?:string}):Promise<Blob>{
   const [art]=await Promise.all([trackImage(),document.fonts.load('700 36px "Space Grotesk"'),document.fonts.load('700 10px "Review Inter"')]);
   const canvas=document.createElement("canvas");
   const width=360,height=450,margin=24;
@@ -60,6 +60,7 @@ async function renderPoster(data:ReturnType<typeof figmaReviewShareData>|{period
     label("RunAnalytics",margin,34,16,ink,true);
     label(data.sample?"SAMPLE DATA":"RUNNING RECAP",width-margin,34,10,rust,false,138,"right");
     label(data.period==="week"?"This week on the run":"This month on the run",margin,275,24,ink,true);
+    if(data.attribution)label(data.attribution,margin,292,11,ink,true,contentWidth,"left");
     data.lines.forEach(({label:title,value},i)=>{
       label(title,margin,314+37*i,15,muted);
       label(value,width-margin,314+37*i,23,rust,true,180,"right");

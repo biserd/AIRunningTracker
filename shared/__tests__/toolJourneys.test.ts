@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { raceActivityCandidates } from "../raceActivityCandidates";
 import { isClientFunnelEvent, isServerFunnelEvent, validToolOfferSource } from "../funnelEvents";
-import { saveToolResult } from "../../client/src/lib/toolJourney";
+import { saveToolResult, keepForLogin, readLoginResult, HANDOFF_KEY } from "../../client/src/lib/toolJourney";
 import { calculateFeedingEvents, calculateFuelingPlan, fuelingInputErrors, optimizeFuelingPlan, type FuelingInputs } from "../../client/src/lib/fuelingCalculator";
 const inputs: FuelingInputs = { finishTimeMinutes: 240, feedingIntervalMinutes: 30, firstGelMinutes: 30, lastGelCutoffMinutes: 15, preStartGel: true, carbTargetPerHour: 60, sodiumTargetPerHour: 500, drinkVolumePerHour: 500, drinkSodiumPerLiter: 1000, drinkCarbsPerLiter: 15 };
 test("new-account attribution is server-authoritative and bounded to known result offers", () => {
@@ -15,7 +15,7 @@ test("saved result content stays in browser storage and out of analytics, includ
   const descriptors = new Map(["window", "localStorage", "sessionStorage", "fetch"].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   const data = new Map<string, string>();
   let sent = "";
-  const storage = { getItem: (key: string) => data.get(key) || null, setItem: (key: string, value: string) => data.set(key, value) };
+  const storage = { removeItem: (key:string) => data.delete(key), getItem: (key: string) => data.get(key) || null, setItem: (key: string, value: string) => data.set(key, value) };
   try {
     Object.defineProperty(globalThis, "window", { value: {}, configurable: true });
     Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true });
@@ -25,6 +25,15 @@ test("saved result content stays in browser storage and out of analytics, includ
     assert.ok(data.get("ra_saved_tool_result_v1")?.includes("PRIVATE-RACE-TIME"));
     assert.doesNotMatch(sent, /PRIVATE-RACE|04:17:23|Private local copy/);
     assert.match(sent, /tool_result_saved/);
+    const answer = {source:"race_split_result",title:"My chart",path:"/tools/race-split-calculator",summary:"PRIVATE-SPLIT"};
+    assert.equal(keepForLogin(answer),true);
+    assert.equal(readLoginResult()?.summary,answer.summary);
+    assert.doesNotMatch(sent,/PRIVATE-SPLIT/);
+    assert.equal(keepForLogin({...answer,path:"//example.org"}),false);
+    assert.equal(keepForLogin({...answer,path:"/tools/predictor?token=x"}),false);
+    assert.equal(readLoginResult(Date.now()+1800001),null);
+    assert.equal(data.has(HANDOFF_KEY),false);
+    assert.ok(data.has("ra_saved_tool_result_v1"));
   } finally {
     for (const [key, descriptor] of descriptors) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else Reflect.deleteProperty(globalThis, key); }
   }

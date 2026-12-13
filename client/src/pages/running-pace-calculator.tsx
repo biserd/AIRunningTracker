@@ -1,3 +1,4 @@
+import {useResultReturn} from "@/components/ToolResultActions";
 import { paceGuides } from "@shared/acquisition";
 import { useEffect,useState,useRef } from "react";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ const input="mt-1 block w-full min-h-11 rounded-lg border border-slate-400 bg-wh
 const link="inline-flex items-center min-h-11 text-teal-800 font-semibold underline";
 const modes={pace:"Pace",time:"Finish time",distance:"Distance"};
 export default function PaceCalculator(){
+  const [ready,setReady]=useState(false);
   const [mode,setMode]=useState<Solve>("pace");
   const [unit,setUnit]=useState<DistanceUnit>("km");
   const [rate,setRate]=useState<Rate>("min/km");
@@ -38,6 +40,7 @@ export default function PaceCalculator(){
     setDistance(String(Number((u==="km"?km:km/mile).toFixed(8))));
   }
   useEffect(()=>{
+    setReady(true);
     const saved=readPace();
     if(!saved)return;
     setGoal(saved);showDistance(saved.km,"km");setTime(formatDuration(saved.seconds));
@@ -58,6 +61,7 @@ export default function PaceCalculator(){
   const values=goal?paceSummary(goal):[];
   const distanceLabel=goal?Number((unit==="km"?goal.km:goal.km/mile).toFixed(4))+(unit==="km"?" km":" mi"):"";
   const summary=goal?[distanceLabel,formatDuration(goal.seconds),...values].join(" · "):"";
+  useResultReturn("pace_result","My pace calculation",summary);
   const rows=goal?splits(goal,unit).rows:[];
   const stride=Math.max(1,Math.ceil(rows.length/6));
   return <><SEO title="Running Pace Calculator | Mile, Kilometer & Finish Time" description="Find your pace per mile and kilometer, treadmill speed, finish time or distance. Includes even splits and printable marathon pace examples. No login." url={"https://aitracker.run"+path}/>
@@ -67,7 +71,7 @@ export default function PaceCalculator(){
     <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Running Pace Calculator</h1>
     <p className="mt-2 text-slate-600">Free, no account needed. Choose what to calculate.</p>
     <div className="mt-5 grid items-start gap-5 lg:grid-cols-2">
-      <form onChange={start} onSubmit={e=>{e.preventDefault();calculate();}} className="space-y-4 rounded-2xl border bg-white p-4 sm:p-6 print:hidden">
+      <form aria-busy={!ready} onChange={start} onSubmit={e=>{e.preventDefault();calculate();}} className="space-y-4 rounded-2xl border bg-white p-4 sm:p-6 print:hidden">
         <fieldset><legend className="mb-2 font-semibold">Find my</legend><div className="flex flex-wrap gap-1">{(Object.keys(modes) as Solve[]).map(m=>
           <button type="button" key={m} aria-pressed={mode===m} onClick={()=>{start();clear();setMode(m);}} className={"min-h-11 flex-1 rounded-lg px-2 text-sm font-semibold "+(mode===m?"bg-slate-900 text-white":"bg-slate-100")}>{modes[m]}</button>)}</div></fieldset>
         {mode!=="distance"&&<label className="block font-medium">Race
@@ -93,7 +97,7 @@ export default function PaceCalculator(){
             catch{setError("Correct the pace or speed first.");}
           }}>{["min/km","min/mi","km/h","mph"].map(k=><option key={k}>{k}</option>)}</select></label></div>}
         {error&&<p role="alert" className="text-red-800">{error}</p>}
-        <div className="flex gap-3"><Button className="min-h-12 flex-1 bg-orange-700 hover:bg-orange-800">Calculate {modes[mode].toLowerCase()}</Button>
+        <div className="flex gap-3"><Button disabled={!ready} className="min-h-12 flex-1 bg-orange-700 hover:bg-orange-800">Calculate {modes[mode].toLowerCase()}</Button>
           <Button type="button" variant="outline" className="min-h-12" onClick={()=>{clear();setPreset("Marathon");setUnit("km");showDistance(42.195,"km");setRate("min/km");setTime("4:00:00");setSpeed("5:30");exactRate.current=null;setMode("pace");}}>Reset</Button></div>
       </form>
       <div ref={result} tabIndex={-1} aria-live="polite" className="scroll-mt-24 rounded-2xl bg-teal-50 p-5 text-slate-900">

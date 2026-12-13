@@ -65,7 +65,7 @@ export const homepageContent: HomepageContent = {
     title: "Your running, connected with Garmin and Strava",
     subtitle: "Your familiar recording routine. A clearer view of what comes next.",
     description: "Connect Strava for training analytics and eligible AI coaching, or connect Garmin directly for new running summaries and optional health and sleep trends with separate consent. Each source has a clear role.",
-    cta: { text: "Start Free Trial", href: "/auth" },
+    cta: { text: "See trial options", href: "/auth?redirect=%2Fpricing" },
     trustIndicators: [
       "7-day free trial",
       "Garmin and Strava connections"
@@ -81,7 +81,7 @@ export const homepageContent: HomepageContent = {
       { title: "Instant Race-Readiness Checks", description: "Ask \"Am I ready?\" and get an honest prediction based on your recent long runs." },
       { title: "Spot Injury Risks Early", description: "Identify volume spikes and fatigue trends before they sideline you." }
     ],
-    cta: { text: "Ask My Coach a Question", href: "/auth" }
+    cta: { text: "Ask My Coach a Question", href: "/auth?redirect=%2Fdashboard%3FopenChat%3Dnew" }
   },
   runnerScore: {
     title: "Get Your Personal \"Runner Grade\"",
@@ -92,7 +92,7 @@ export const homepageContent: HomepageContent = {
       { title: "Instant Strengths & Weaknesses", description: "See instantly if you need more speed or more volume." },
       { title: "The Ultimate \"Humble Brag\"", description: "Export beautiful, pro-level visuals to share your score on Instagram or Strava." }
     ],
-    cta: { text: "Calculate My Score Now", href: "/auth" }
+    cta: { text: "Calculate My Score Now", href: "/auth?redirect=%2Fdashboard%23score" }
   },
   coreFeatures: [
     {
@@ -142,7 +142,7 @@ export const homepageContent: HomepageContent = {
           "Runner Score & performance metrics",
           "Proactive coaching alerts"
         ],
-        cta: { text: "Start Free Trial", href: "/auth" },
+        cta: { text: "See trial options", href: "/auth?redirect=%2Fpricing" },
         highlighted: true
       }
     ]
@@ -167,7 +167,7 @@ export const homepageContent: HomepageContent = {
   finalCta: {
     title: "Ready to Run Smarter?",
     description: "Join thousands of runners who've discovered the insights hiding in their Strava data.",
-    buttonText: "Start Free Trial",
-    href: "/auth"
+    buttonText: "See trial options",
+    href: "/auth?redirect=%2Fpricing"
   }
 };

@@ -66,7 +66,7 @@ export default function BillingPage() {
   }
 
   if (!isAuthenticated || !user) {
-    return <Redirect to="/auth" />;
+    return <Redirect to="/auth?redirect=%2Fbilling" />;
   }
 
   const getPlanIcon = () => {

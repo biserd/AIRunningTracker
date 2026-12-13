@@ -576,7 +576,7 @@ export default function AerobicDecouplingCalculator() {
                       </CardContent>
                     </Card>
                   </div>
-                  <ToolResultActions source="aerobic_decoupling_result" />
+                  <ToolResultActions source="aerobic_decoupling_result" {...(!isAuthenticated ? { title:"My aerobic drift", summary:result.decouplingPercent.toFixed(2)+"% · "+result.badge } : {})} />
                 </div>
               )}
             </CardContent>

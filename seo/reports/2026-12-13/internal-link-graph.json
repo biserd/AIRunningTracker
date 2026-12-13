@@ -1,0 +1,2927 @@
+{
+ "scope": "Local SSR, public model snapshot, unique incoming model and hub anchors only",
+ "pages": [
+  {
+   "route": "/tools/shoes/361-feisu-4-pro",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-adios-pro-2",
+    "/tools/shoes/adidas-takumi-sen-10",
+    "/tools/shoes/new-balance-fuelcell-supercomp-elite-v4",
+    "/tools/shoes/new-balance-sc-elite-v4",
+    "/tools/shoes/saucony-endorphin-pro-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/361-flame-ql",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-novablast-6",
+    "/tools/shoes/adidas-adizero-evo-sl",
+    "/tools/shoes/saucony-endorphin-azura"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-bloomstride",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/altra-torin-7",
+    "/tools/shoes/brooks-caldera-8",
+    "/tools/shoes/salomon-s-lab-pulsar-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-gel-nimbus-27",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-nimbus-28",
+    "/tools/shoes/asics-gel-nimbus-29",
+    "/tools/shoes/asics-gel-nimbus-25",
+    "/tools/shoes/asics-gel-nimbus-26",
+    "/tools/shoes/brooks-glycerin-21",
+    "/tools/shoes/brooks-glycerin-max-2",
+    "/tools/shoes/hoka-bondi-9",
+    "/tools/shoes/mizuno-sky-prime",
+    "/tools/shoes/mizuno-wave-sky-7",
+    "/tools/shoes/saucony-triumph-22"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-gel-cumulus-28",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/361-flame-ql",
+    "/tools/shoes/asics-gel-cumulus-29",
+    "/tools/shoes/brooks-hyperion-3",
+    "/tools/shoes/saucony-ride-17",
+    "/tools/shoes/saucony-ride-18"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-gel-cumulus-29",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-cumulus-28",
+    "/tools/shoes/hoka-mach-7"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-gel-kayano-33",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-kayano-31",
+    "/tools/shoes/adidas-adistar-cs-2",
+    "/tools/shoes/brooks-glycerin-gts-23",
+    "/tools/shoes/hoka-arahi-9",
+    "/tools/shoes/saucony-echelon-11"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-gel-nimbus-28",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-nimbus-27",
+    "/tools/shoes/asics-gel-nimbus-29",
+    "/tools/shoes/asics-gel-nimbus-25",
+    "/tools/shoes/asics-gel-nimbus-26",
+    "/tools/shoes/asics-sonicblast",
+    "/tools/shoes/new-balance-1080v15",
+    "/tools/shoes/vj-ultra-3",
+    "/tools/shoes/adidas-hyperboost-run"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-gel-nimbus-29",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-nimbus-27",
+    "/tools/shoes/asics-gel-nimbus-28",
+    "/tools/shoes/asics-gel-nimbus-25",
+    "/tools/shoes/asics-gel-nimbus-26",
+    "/tools/shoes/mizuno-wave-sky-7",
+    "/tools/shoes/saucony-triumph-23"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-gel-slowcush",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/altra-paradigm-7",
+    "/tools/shoes/nike-invincible-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-gel-kayano-31",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-kayano-33",
+    "/tools/shoes/brooks-glycerin-gts-23",
+    "/tools/shoes/saucony-excursion-tr17"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-gel-nimbus-25",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-nimbus-27",
+    "/tools/shoes/asics-gel-nimbus-28",
+    "/tools/shoes/asics-gel-nimbus-29",
+    "/tools/shoes/asics-gel-nimbus-26",
+    "/tools/shoes/hoka-skyward-x",
+    "/tools/shoes/saucony-triumph-21",
+    "/tools/shoes/saucony-triumph-22"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-gel-nimbus-26",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-nimbus-27",
+    "/tools/shoes/asics-gel-nimbus-28",
+    "/tools/shoes/asics-gel-nimbus-29",
+    "/tools/shoes/asics-gel-nimbus-25",
+    "/tools/shoes/brooks-glycerin-21",
+    "/tools/shoes/saucony-triumph-21"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-megablast",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/kiprun-kd900x-ld",
+    "/tools/shoes/nike-vomero-premium",
+    "/tools/shoes/nnormal-kjerag",
+    "/tools/shoes/salomon-s-lab-pulsar-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-metaspeed-tokyo",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-metaspeed-ray",
+    "/tools/shoes/adidas-adizero-adios-pro-5",
+    "/tools/shoes/hoka-cielo-x1",
+    "/tools/shoes/nike-vaporfly-3",
+    "/tools/shoes/nike-vaporfly-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-metaspeed-ray",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-adios-pro-evo-2",
+    "/tools/shoes/nike-alphafly-3",
+    "/tools/shoes/puma-fast-r-nitro-elite-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-novablast-6",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/361-flame-ql",
+    "/tools/shoes/asics-novablast-5",
+    "/tools/shoes/asics-novablast-4",
+    "/tools/shoes/hoka-clifton-11",
+    "/tools/shoes/on-cloudsurfer-next",
+    "/tools/shoes/saucony-endorphin-azura"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-novablast-5",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-novablast-6",
+    "/tools/shoes/asics-novablast-4",
+    "/tools/shoes/hoka-rocket-x-3",
+    "/tools/shoes/reebok-floatzig-x1"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-superblast-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-superblast-2",
+    "/tools/shoes/brooks-glycerin-max-3",
+    "/tools/shoes/hoka-skyward-x"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-sonicblast",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-nimbus-28",
+    "/tools/shoes/asics-sonicblast-2",
+    "/tools/shoes/brooks-catamount-4",
+    "/tools/shoes/brooks-glycerin-23",
+    "/tools/shoes/nike-pegasus-plus-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-sonicblast-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-sonicblast",
+    "/tools/shoes/altra-vanish-tempo-2",
+    "/tools/shoes/asics-superblast-2",
+    "/tools/shoes/brooks-hyperion-max-2",
+    "/tools/shoes/saucony-endorphin-speed-4",
+    "/tools/shoes/saucony-endorphin-speed-6"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-trabuco-14",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-trabuco-15",
+    "/tools/shoes/asics-trabuco-max-4",
+    "/tools/shoes/asics-trabuco-max-5",
+    "/tools/shoes/asics-trabuco-max-6",
+    "/tools/shoes/nnormal-cadi-gtx",
+    "/tools/shoes/puma-velocity-nitro-trail",
+    "/tools/shoes/salomon-speedcross-6",
+    "/tools/shoes/saucony-peregrine-14"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-trabuco-15",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-trabuco-14",
+    "/tools/shoes/saucony-peregrine-15",
+    "/tools/shoes/saucony-peregrine-16"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-trabuco-max-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-trabuco-max-5",
+    "/tools/shoes/asics-trabuco-max-6",
+    "/tools/shoes/asics-fujilite-4",
+    "/tools/shoes/asics-trabuco-max-3",
+    "/tools/shoes/la-sportiva-prodigio"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-trabuco-max-5",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-trabuco-14",
+    "/tools/shoes/asics-trabuco-max-4",
+    "/tools/shoes/asics-trabuco-max-6",
+    "/tools/shoes/asics-trabuco-max-3",
+    "/tools/shoes/la-sportiva-prodigio",
+    "/tools/shoes/nnormal-cadi-gtx",
+    "/tools/shoes/puma-velocity-nitro-trail",
+    "/tools/shoes/salomon-ultra-glide-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-trabuco-max-6",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-trabuco-max-4",
+    "/tools/shoes/asics-trabuco-max-5",
+    "/tools/shoes/altra-olympus-6",
+    "/tools/shoes/asics-trabuco-max-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/adidas-adistar-cs-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-kayano-33",
+    "/tools/shoes/brooks-adrenaline-gts-26",
+    "/tools/shoes/nike-structure-26",
+    "/tools/shoes/saucony-echelon-11"
+   ]
+  },
+  {
+   "route": "/tools/shoes/adidas-adizero-adios-pro-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/361-feisu-4-pro",
+    "/tools/shoes/adidas-adizero-adios-pro-3",
+    "/tools/shoes/adidas-adizero-adios-pro-4",
+    "/tools/shoes/adidas-adizero-adios-pro-5",
+    "/tools/shoes/reebok-speedshifter"
+   ]
+  },
+  {
+   "route": "/tools/shoes/adidas-adizero-adios-pro-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-adios-pro-2",
+    "/tools/shoes/adidas-adizero-adios-pro-4",
+    "/tools/shoes/adidas-adizero-adios-pro-5",
+    "/tools/shoes/asics-metaspeed-edge",
+    "/tools/shoes/nike-alphafly-2",
+    "/tools/shoes/saucony-endorphin-pro-5"
+   ]
+  },
+  {
+   "route": "/tools/shoes/adidas-adizero-adios-pro-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-adios-pro-2",
+    "/tools/shoes/adidas-adizero-adios-pro-3",
+    "/tools/shoes/adidas-adizero-adios-pro-5",
+    "/tools/shoes/adidas-takumi-sen-10",
+    "/tools/shoes/la-sportiva-prodigio-max",
+    "/tools/shoes/nike-streakfly",
+    "/tools/shoes/nike-swooshfly",
+    "/tools/shoes/saucony-endorphin-pro-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/adidas-adizero-adios-pro-5",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-adios-pro-2",
+    "/tools/shoes/adidas-adizero-adios-pro-3",
+    "/tools/shoes/adidas-adizero-adios-pro-4",
+    "/tools/shoes/nike-streakfly",
+    "/tools/shoes/nike-swooshfly"
+   ]
+  },
+  {
+   "route": "/tools/shoes/adidas-adizero-adios-pro-evo-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/nike-apex",
+    "/tools/shoes/nike-streakfly"
+   ]
+  },
+  {
+   "route": "/tools/shoes/adidas-adizero-boston-12",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-boston-13",
+    "/tools/shoes/adidas-terrex-agravic-speed-ultra",
+    "/tools/shoes/craft-nordlite-tempo"
+   ]
+  },
+  {
+   "route": "/tools/shoes/adidas-adizero-evo-sl",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/361-flame-ql",
+    "/tools/shoes/adidas-adizero-evo-sl-2",
+    "/tools/shoes/altra-torin-7",
+    "/tools/shoes/brooks-hyperion-2",
+    "/tools/shoes/topo-ultraventure-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/adidas-adizero-evo-sl-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-evo-sl",
+    "/tools/shoes/hoka-mach-6",
+    "/tools/shoes/new-balance-fuelcell-rebel-v4",
+    "/tools/shoes/new-balance-rebel-v5",
+    "/tools/shoes/on-cloudflow-4",
+    "/tools/shoes/puma-deviate-pure-nitro"
+   ]
+  },
+  {
+   "route": "/tools/shoes/adidas-adizero-sl-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/mizuno-wave-rebellion-flash-2",
+    "/tools/shoes/puma-deviate-pure-nitro",
+    "/tools/shoes/puma-liberate-nitro-3",
+    "/tools/shoes/saucony-endorphin-speed-5",
+    "/tools/shoes/saucony-kinvara-15"
+   ]
+  },
+  {
+   "route": "/tools/shoes/adidas-boston-13",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-boston-12",
+    "/tools/shoes/adidas-terrex-agravic-speed-ultra",
+    "/tools/shoes/craft-nordlite-tempo",
+    "/tools/shoes/puma-deviate-nitro-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/adidas-supernova-rise",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-supernova-rise-2",
+    "/tools/shoes/adidas-ultraboost-5",
+    "/tools/shoes/lems-zenspeed-plus"
+   ]
+  },
+  {
+   "route": "/tools/shoes/adidas-supernova-rise-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-supernova-rise",
+    "/tools/shoes/altra-experience-wild-2",
+    "/tools/shoes/hoka-clifton-8",
+    "/tools/shoes/nike-vomero-18",
+    "/tools/shoes/nike-winflo-11"
+   ]
+  },
+  {
+   "route": "/tools/shoes/adidas-takumi-sen-10",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-adios-pro-4",
+    "/tools/shoes/la-sportiva-prodigio-max",
+    "/tools/shoes/nike-swooshfly",
+    "/tools/shoes/reebok-floatride-energy-x",
+    "/tools/shoes/saucony-endorphin-pro-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/adidas-terrex-agravic-speed-ultra",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-boston-12",
+    "/tools/shoes/asics-superblast-2",
+    "/tools/shoes/craft-nordlite-tempo"
+   ]
+  },
+  {
+   "route": "/tools/shoes/adidas-ultraboost-5",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-supernova-rise",
+    "/tools/shoes/adidas-ultraboost-light",
+    "/tools/shoes/altra-experience-flow",
+    "/tools/shoes/nike-vomero-plus"
+   ]
+  },
+  {
+   "route": "/tools/shoes/adidas-ultraboost-light",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-supernova-rise",
+    "/tools/shoes/adidas-ultraboost-5",
+    "/tools/shoes/hoka-mach-x3",
+    "/tools/shoes/kiprun-kd-900x-2",
+    "/tools/shoes/nike-pegasus-premium",
+    "/tools/shoes/nike-vomero-plus",
+    "/tools/shoes/nike-vomero-premium"
+   ]
+  },
+  {
+   "route": "/tools/shoes/altra-escalante-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-mach-6",
+    "/tools/shoes/lems-zenspeed-lite",
+    "/tools/shoes/saucony-kinvara-15"
+   ]
+  },
+  {
+   "route": "/tools/shoes/altra-experience-flow",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-ultraboost-5",
+    "/tools/shoes/altra-fwd-via",
+    "/tools/shoes/brooks-catamount-agil",
+    "/tools/shoes/hoka-cielo-road",
+    "/tools/shoes/mount-to-coast-t1"
+   ]
+  },
+  {
+   "route": "/tools/shoes/altra-experience-wild-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-supernova-rise-2",
+    "/tools/shoes/altra-torin-7",
+    "/tools/shoes/asics-novablast-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/altra-fwd-via",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/altra-experience-flow",
+    "/tools/shoes/brooks-glycerin-max",
+    "/tools/shoes/kiprun-kd900x-ld",
+    "/tools/shoes/mount-to-coast-t1",
+    "/tools/shoes/nnormal-kjerag",
+    "/tools/shoes/the-north-face-flight-vectiv-sky-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/altra-lone-peak-8",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/altra-olympus-6",
+    "/tools/shoes/inov8-trailfly",
+    "/tools/shoes/saucony-peregrine-16"
+   ]
+  },
+  {
+   "route": "/tools/shoes/altra-olympus-6",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-trabuco-max-6",
+    "/tools/shoes/altra-lone-peak-8",
+    "/tools/shoes/asics-trabuco-max-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/altra-paradigm-7",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-slowcush",
+    "/tools/shoes/brooks-ghost-max-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/altra-rivera-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/altra-torin-7",
+    "/tools/shoes/brooks-ghost-15",
+    "/tools/shoes/hoka-rincon-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/altra-torin-7",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-bloomstride",
+    "/tools/shoes/adidas-adizero-evo-sl",
+    "/tools/shoes/altra-rivera-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/altra-vanish-carbon-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/nike-apex",
+    "/tools/shoes/nike-vaporfly-3",
+    "/tools/shoes/under-armour-velociti-elite"
+   ]
+  },
+  {
+   "route": "/tools/shoes/altra-vanish-tempo-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-sonicblast-2",
+    "/tools/shoes/asics-superblast-2",
+    "/tools/shoes/lems-zenspeed-lite"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-fujilite-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-trabuco-max-4",
+    "/tools/shoes/hoka-torrent-4",
+    "/tools/shoes/nike-wildhorse-8"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-magic-speed-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/new-balance-fuelcell-sc-trainer-v3",
+    "/tools/shoes/puma-deviate-nitro-4",
+    "/tools/shoes/puma-deviate-nitro-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-metaspeed-edge-paris",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-metaspeed-tokyo",
+    "/tools/shoes/altra-vanish-carbon-2",
+    "/tools/shoes/asics-metaspeed-edge",
+    "/tools/shoes/asics-metaspeed-sky-paris",
+    "/tools/shoes/asics-metaspeed-sky",
+    "/tools/shoes/hoka-cielo-x1",
+    "/tools/shoes/nike-vaporfly-4",
+    "/tools/shoes/skechers-aero-elite"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-metaspeed-edge",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-adios-pro-3",
+    "/tools/shoes/asics-metaspeed-edge-paris",
+    "/tools/shoes/saucony-endorphin-pro-5"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-metaspeed-sky-paris",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/altra-vanish-carbon-2",
+    "/tools/shoes/asics-metaspeed-edge-paris",
+    "/tools/shoes/asics-metaspeed-sky",
+    "/tools/shoes/brooks-hyperion-elite-3",
+    "/tools/shoes/hoka-rocket-x-2",
+    "/tools/shoes/nike-alphafly-next",
+    "/tools/shoes/skechers-aero-elite"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-metaspeed-sky",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-metaspeed-edge-paris",
+    "/tools/shoes/asics-metaspeed-sky-paris",
+    "/tools/shoes/hoka-rocket-x-2",
+    "/tools/shoes/nike-alphafly-next"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-novablast-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-cumulus-28",
+    "/tools/shoes/asics-gel-cumulus-29",
+    "/tools/shoes/asics-novablast-6",
+    "/tools/shoes/asics-novablast-5",
+    "/tools/shoes/altra-experience-wild-2",
+    "/tools/shoes/brooks-ghost-14",
+    "/tools/shoes/merrell-antora-4",
+    "/tools/shoes/saucony-ride-16",
+    "/tools/shoes/saucony-ride-17",
+    "/tools/shoes/saucony-ride-18"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-superblast-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-superblast-3",
+    "/tools/shoes/adidas-terrex-agravic-speed-ultra",
+    "/tools/shoes/altra-vanish-tempo-2",
+    "/tools/shoes/asics-magic-speed-4",
+    "/tools/shoes/craft-nordlite-tempo"
+   ]
+  },
+  {
+   "route": "/tools/shoes/asics-trabuco-max-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-trabuco-max-4",
+    "/tools/shoes/asics-trabuco-max-5",
+    "/tools/shoes/asics-trabuco-max-6",
+    "/tools/shoes/altra-olympus-6",
+    "/tools/shoes/brooks-caldera-7",
+    "/tools/shoes/saucony-xodus-ultra-2",
+    "/tools/shoes/topo-athletic-traverse-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-adrenaline-gts-24",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-adrenaline-gts-25",
+    "/tools/shoes/brooks-adrenaline-gts-26",
+    "/tools/shoes/mizuno-wave-inspire-20",
+    "/tools/shoes/nike-structure-25",
+    "/tools/shoes/x-bionic-terraskin-x00-c"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-adrenaline-gts-25",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-adrenaline-gts-24",
+    "/tools/shoes/brooks-adrenaline-gts-26",
+    "/tools/shoes/brooks-glycerin-gts-22",
+    "/tools/shoes/hoka-challenger-8",
+    "/tools/shoes/hoka-clifton-11",
+    "/tools/shoes/nike-vomero-18"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-adrenaline-gts-26",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adistar-cs-2",
+    "/tools/shoes/brooks-adrenaline-gts-24",
+    "/tools/shoes/brooks-adrenaline-gts-25",
+    "/tools/shoes/brooks-glycerin-gts-23",
+    "/tools/shoes/hoka-arahi-9",
+    "/tools/shoes/nike-structure-25",
+    "/tools/shoes/nike-structure-26",
+    "/tools/shoes/on-cloudrunner-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-caldera-7",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-trabuco-max-3",
+    "/tools/shoes/brooks-caldera-8",
+    "/tools/shoes/la-sportiva-jackal-ii"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-caldera-8",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-bloomstride",
+    "/tools/shoes/brooks-caldera-7",
+    "/tools/shoes/brooks-ghost-17",
+    "/tools/shoes/on-cloudvista-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-cascadia-18",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-torrent-3",
+    "/tools/shoes/new-balance-fresh-foam-x-hierro-v8",
+    "/tools/shoes/nike-zegama-2",
+    "/tools/shoes/puma-velocity-nitro-trail",
+    "/tools/shoes/salomon-sense-ride-5",
+    "/tools/shoes/salomon-speedcross-6"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-catamount-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-sonicblast",
+    "/tools/shoes/lems-zenspeed-plus",
+    "/tools/shoes/new-balance-1080v15",
+    "/tools/shoes/new-balance-fresh-foam-x-1080v13",
+    "/tools/shoes/nike-terra-kiger-10",
+    "/tools/shoes/on-cloudflow-5"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-catamount-agil",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/altra-experience-flow",
+    "/tools/shoes/mount-to-coast-t1"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-divide-5",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-launch-10",
+    "/tools/shoes/nike-winflo-11"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-ghost-14",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-novablast-4",
+    "/tools/shoes/brooks-ghost-15",
+    "/tools/shoes/brooks-ghost-16",
+    "/tools/shoes/brooks-ghost-17",
+    "/tools/shoes/brooks-ghost-18",
+    "/tools/shoes/brooks-glycerin-gts-22",
+    "/tools/shoes/mizuno-wave-rider-27",
+    "/tools/shoes/mizuno-wave-rider-28"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-ghost-15",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/altra-rivera-4",
+    "/tools/shoes/brooks-ghost-14",
+    "/tools/shoes/brooks-ghost-16",
+    "/tools/shoes/brooks-ghost-17",
+    "/tools/shoes/brooks-ghost-18",
+    "/tools/shoes/hoka-clifton-7"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-ghost-16",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-ghost-14",
+    "/tools/shoes/brooks-ghost-15",
+    "/tools/shoes/brooks-ghost-17",
+    "/tools/shoes/brooks-ghost-18",
+    "/tools/shoes/brooks-hyperion-2",
+    "/tools/shoes/mizuno-wave-rider-27",
+    "/tools/shoes/mizuno-wave-rider-28"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-ghost-17",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-adrenaline-gts-25",
+    "/tools/shoes/brooks-caldera-8",
+    "/tools/shoes/brooks-ghost-14",
+    "/tools/shoes/brooks-ghost-15",
+    "/tools/shoes/brooks-ghost-16",
+    "/tools/shoes/brooks-ghost-18",
+    "/tools/shoes/hoka-arahi-8",
+    "/tools/shoes/nike-pegasus-42"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-ghost-18",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-ghost-14",
+    "/tools/shoes/brooks-ghost-15",
+    "/tools/shoes/brooks-ghost-16",
+    "/tools/shoes/brooks-ghost-17",
+    "/tools/shoes/mizuno-wave-rider-29",
+    "/tools/shoes/nike-pegasus-41",
+    "/tools/shoes/saucony-endorphin-azura",
+    "/tools/shoes/saucony-ride-18"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-ghost-max-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-slowcush",
+    "/tools/shoes/altra-paradigm-7",
+    "/tools/shoes/hoka-bondi-8",
+    "/tools/shoes/new-balance-fresh-foam-x-more-v5",
+    "/tools/shoes/nike-invincible-3",
+    "/tools/shoes/puma-magnify-nitro-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-glycerin-21",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-nimbus-26",
+    "/tools/shoes/brooks-glycerin-22",
+    "/tools/shoes/brooks-glycerin-23",
+    "/tools/shoes/mizuno-wave-sky-7",
+    "/tools/shoes/saucony-triumph-21",
+    "/tools/shoes/saucony-triumph-22"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-glycerin-22",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-glycerin-21",
+    "/tools/shoes/brooks-glycerin-23",
+    "/tools/shoes/nike-pegasus-premium",
+    "/tools/shoes/on-cloudsurfer-2",
+    "/tools/shoes/puma-foreverrun-nitro-2",
+    "/tools/shoes/the-north-face-flight-vectiv-sky-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-glycerin-23",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-glycerin-21",
+    "/tools/shoes/brooks-glycerin-22",
+    "/tools/shoes/lems-zenspeed-plus",
+    "/tools/shoes/topo-athletic-vista",
+    "/tools/shoes/lululemon-wildfeel"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-glycerin-gts-22",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-kayano-31",
+    "/tools/shoes/brooks-glycerin-gts-23",
+    "/tools/shoes/new-balance-fresh-foam-1080-v14",
+    "/tools/shoes/under-armour-infinite-elite"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-glycerin-gts-23",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-kayano-33",
+    "/tools/shoes/asics-gel-kayano-31",
+    "/tools/shoes/brooks-glycerin-gts-22"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-glycerin-max",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/altra-fwd-via",
+    "/tools/shoes/brooks-glycerin-max-2",
+    "/tools/shoes/brooks-glycerin-max-3",
+    "/tools/shoes/brooks-hyperion-max-3",
+    "/tools/shoes/la-sportiva-akasha-ii"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-glycerin-max-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-nimbus-29",
+    "/tools/shoes/brooks-glycerin-max",
+    "/tools/shoes/brooks-glycerin-max-3",
+    "/tools/shoes/hoka-bondi-9",
+    "/tools/shoes/mizuno-sky-prime"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-glycerin-max-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-superblast-3",
+    "/tools/shoes/brooks-glycerin-max",
+    "/tools/shoes/brooks-glycerin-max-2",
+    "/tools/shoes/mizuno-sky-prime"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-hyperion-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-ghost-16",
+    "/tools/shoes/brooks-hyperion-3",
+    "/tools/shoes/kiprun-kd-900x-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-hyperion-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-hyperion-2",
+    "/tools/shoes/merrell-antora-4",
+    "/tools/shoes/puma-velocity-nitro-4",
+    "/tools/shoes/saucony-endorphin-azura"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-hyperion-elite-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-adios-pro-3",
+    "/tools/shoes/asics-metaspeed-edge",
+    "/tools/shoes/asics-metaspeed-sky-paris",
+    "/tools/shoes/hoka-rocket-x-2",
+    "/tools/shoes/nike-vaporfly-next-2",
+    "/tools/shoes/puma-fast-r-2-nitro-elite"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-hyperion-max-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-sonicblast-2",
+    "/tools/shoes/brooks-hyperion-max-3",
+    "/tools/shoes/saucony-endorphin-speed-4",
+    "/tools/shoes/saucony-endorphin-speed-6"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-hyperion-max-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-glycerin-max",
+    "/tools/shoes/brooks-hyperion-max-2",
+    "/tools/shoes/on-cloudsurfer-2",
+    "/tools/shoes/reebok-floatzig-x1"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-launch-10",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-divide-5",
+    "/tools/shoes/new-balance-fuelcell-propel-v5"
+   ]
+  },
+  {
+   "route": "/tools/shoes/brooks-revel-8",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-novablast-5",
+    "/tools/shoes/brooks-launch-10",
+    "/tools/shoes/reebok-floatride-energy-5",
+    "/tools/shoes/saucony-excursion-tr17",
+    "/tools/shoes/under-armour-sonic-7"
+   ]
+  },
+  {
+   "route": "/tools/shoes/craft-nordlite-tempo",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-boston-12",
+    "/tools/shoes/adidas-boston-13",
+    "/tools/shoes/adidas-terrex-agravic-speed-ultra",
+    "/tools/shoes/altra-vanish-tempo-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-arahi-8",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-ghost-17",
+    "/tools/shoes/hoka-arahi-9",
+    "/tools/shoes/hoka-clifton-10",
+    "/tools/shoes/hoka-arahi-7",
+    "/tools/shoes/karhu-ikoni-3-0",
+    "/tools/shoes/mizuno-wave-rider-29"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-arahi-9",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-kayano-33",
+    "/tools/shoes/brooks-adrenaline-gts-26",
+    "/tools/shoes/brooks-glycerin-gts-23",
+    "/tools/shoes/hoka-arahi-8",
+    "/tools/shoes/hoka-arahi-7",
+    "/tools/shoes/saucony-echelon-11",
+    "/tools/shoes/saucony-guide-17",
+    "/tools/shoes/saucony-guide-19"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-bondi-9",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-glycerin-max-2",
+    "/tools/shoes/brooks-glycerin-max-3",
+    "/tools/shoes/hoka-bondi-8",
+    "/tools/shoes/hoka-skyward-x",
+    "/tools/shoes/mizuno-sky-prime",
+    "/tools/shoes/saucony-triumph-23"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-challenger-8",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-adrenaline-gts-25",
+    "/tools/shoes/hoka-arahi-8",
+    "/tools/shoes/hoka-clifton-10",
+    "/tools/shoes/hoka-clifton-11",
+    "/tools/shoes/karhu-ikoni-3-0"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-cielo-road",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-skyflow",
+    "/tools/shoes/nike-streakfly-2",
+    "/tools/shoes/topo-ultraventure-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-clifton-10",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-challenger-8",
+    "/tools/shoes/hoka-clifton-11",
+    "/tools/shoes/hoka-clifton-7",
+    "/tools/shoes/hoka-clifton-8",
+    "/tools/shoes/hoka-clifton-9",
+    "/tools/shoes/karhu-ikoni-3-0"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-clifton-11",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-novablast-6",
+    "/tools/shoes/brooks-adrenaline-gts-25",
+    "/tools/shoes/hoka-challenger-8",
+    "/tools/shoes/hoka-clifton-10",
+    "/tools/shoes/hoka-clifton-7",
+    "/tools/shoes/hoka-clifton-8",
+    "/tools/shoes/hoka-clifton-9"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-mach-x3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-ultraboost-light",
+    "/tools/shoes/brooks-hyperion-max-3",
+    "/tools/shoes/mizuno-neo-zen",
+    "/tools/shoes/nike-terra-kiger-10"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-rincon-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/altra-rivera-4",
+    "/tools/shoes/under-armour-sonic-7"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-rocket-x-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-novablast-5",
+    "/tools/shoes/hoka-rocket-x-2",
+    "/tools/shoes/nike-ultrafly",
+    "/tools/shoes/on-cloudboom-strike",
+    "/tools/shoes/salomon-s-lab-ultra-glide-1-5"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-skyflow",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-cielo-road",
+    "/tools/shoes/mount-to-coast-h1"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-tecton-x-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-rocket-x-3",
+    "/tools/shoes/hoka-tecton-x-2",
+    "/tools/shoes/nike-ultrafly",
+    "/tools/shoes/on-cloudboom-strike",
+    "/tools/shoes/salomon-s-lab-ultra-glide-1-5",
+    "/tools/shoes/satisfy-therocker",
+    "/tools/shoes/x-bionic-terraskin-x00-c"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-torrent-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-fujilite-4",
+    "/tools/shoes/hoka-torrent-3",
+    "/tools/shoes/nike-wildhorse-8"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-arahi-7",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-arahi-8",
+    "/tools/shoes/hoka-arahi-9",
+    "/tools/shoes/on-cloudrunner-2",
+    "/tools/shoes/saucony-guide-19"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-bondi-8",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-slowcush",
+    "/tools/shoes/altra-paradigm-7",
+    "/tools/shoes/brooks-ghost-max-2",
+    "/tools/shoes/hoka-bondi-9",
+    "/tools/shoes/new-balance-fresh-foam-x-more-v5",
+    "/tools/shoes/puma-magnify-nitro-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-cielo-x1",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-metaspeed-tokyo",
+    "/tools/shoes/asics-metaspeed-ray",
+    "/tools/shoes/adidas-adizero-adios-pro-5",
+    "/tools/shoes/mizuno-wave-rebellion-pro-2",
+    "/tools/shoes/nike-apex",
+    "/tools/shoes/nike-vaporfly-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-clifton-7",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/altra-rivera-4",
+    "/tools/shoes/brooks-ghost-15",
+    "/tools/shoes/hoka-clifton-10",
+    "/tools/shoes/hoka-clifton-11",
+    "/tools/shoes/hoka-rincon-4",
+    "/tools/shoes/hoka-clifton-8",
+    "/tools/shoes/hoka-clifton-9",
+    "/tools/shoes/hoka-mach-7",
+    "/tools/shoes/nike-pegasus-39"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-clifton-8",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-supernova-rise-2",
+    "/tools/shoes/altra-experience-wild-2",
+    "/tools/shoes/hoka-clifton-10",
+    "/tools/shoes/hoka-clifton-11",
+    "/tools/shoes/hoka-clifton-7",
+    "/tools/shoes/hoka-clifton-9",
+    "/tools/shoes/saucony-ride-16"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-clifton-9",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-clifton-10",
+    "/tools/shoes/hoka-clifton-11",
+    "/tools/shoes/hoka-clifton-7",
+    "/tools/shoes/hoka-clifton-8",
+    "/tools/shoes/hoka-mach-7",
+    "/tools/shoes/nike-pegasus-42",
+    "/tools/shoes/saucony-ride-18"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-mach-6",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/altra-escalante-4",
+    "/tools/shoes/hoka-mach-7",
+    "/tools/shoes/new-balance-fuelcell-rebel-v4",
+    "/tools/shoes/new-balance-rebel-v5",
+    "/tools/shoes/saucony-kinvara-15"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-mach-7",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-cumulus-29",
+    "/tools/shoes/hoka-rincon-4",
+    "/tools/shoes/hoka-clifton-9",
+    "/tools/shoes/hoka-mach-6",
+    "/tools/shoes/nike-pegasus-42"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-rocket-x-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-metaspeed-edge-paris",
+    "/tools/shoes/asics-metaspeed-sky-paris",
+    "/tools/shoes/asics-metaspeed-sky",
+    "/tools/shoes/brooks-hyperion-elite-3",
+    "/tools/shoes/hoka-rocket-x-3",
+    "/tools/shoes/nike-alphafly-next"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-skyward-x",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-nimbus-25",
+    "/tools/shoes/asics-superblast-3",
+    "/tools/shoes/brooks-glycerin-max-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-speedgoat-6",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/inov8-trailtalon",
+    "/tools/shoes/inov8-trailfly",
+    "/tools/shoes/la-sportiva-jackal-ii",
+    "/tools/shoes/nike-pegasus-trail-5",
+    "/tools/shoes/topo-athletic-traverse-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-tecton-x-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-tecton-x-3",
+    "/tools/shoes/la-sportiva-prodigio",
+    "/tools/shoes/salomon-s-lab-ultra-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/hoka-torrent-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-cascadia-18",
+    "/tools/shoes/hoka-torrent-4",
+    "/tools/shoes/hoka-tecton-x-2",
+    "/tools/shoes/salomon-sense-ride-5"
+   ]
+  },
+  {
+   "route": "/tools/shoes/inov8-trailtalon",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/inov8-trailfly",
+    "/tools/shoes/la-sportiva-bushido-iii",
+    "/tools/shoes/new-balance-fresh-foam-x-hierro-v8"
+   ]
+  },
+  {
+   "route": "/tools/shoes/inov8-trailfly",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/altra-lone-peak-8",
+    "/tools/shoes/inov8-trailtalon",
+    "/tools/shoes/la-sportiva-bushido-iii",
+    "/tools/shoes/la-sportiva-jackal-ii"
+   ]
+  },
+  {
+   "route": "/tools/shoes/karhu-ikoni-3-0",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-arahi-8",
+    "/tools/shoes/hoka-challenger-8",
+    "/tools/shoes/hoka-clifton-10",
+    "/tools/shoes/hoka-clifton-11",
+    "/tools/shoes/new-balance-fresh-foam-x-1080v13",
+    "/tools/shoes/on-cloudeclipse",
+    "/tools/shoes/on-cloudmonster",
+    "/tools/shoes/under-armour-infinite-elite"
+   ]
+  },
+  {
+   "route": "/tools/shoes/kiprun-kd-900x-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-ultraboost-light",
+    "/tools/shoes/nike-streakfly-2",
+    "/tools/shoes/on-cloudsurfer-max"
+   ]
+  },
+  {
+   "route": "/tools/shoes/kiprun-kd900x-ld",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/on-cloudboom-max",
+    "/tools/shoes/reebok-floatzig-x1"
+   ]
+  },
+  {
+   "route": "/tools/shoes/la-sportiva-akasha-ii",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-glycerin-max",
+    "/tools/shoes/nnormal-kjerag",
+    "/tools/shoes/vj-ultra-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/la-sportiva-bushido-iii",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/nike-pegasus-trail-5",
+    "/tools/shoes/nike-zegama-2",
+    "/tools/shoes/salomon-s-lab-ultra-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/la-sportiva-jackal-ii",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-caldera-7",
+    "/tools/shoes/la-sportiva-prodigio",
+    "/tools/shoes/saucony-xodus-ultra-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/la-sportiva-prodigio",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-trabuco-max-4",
+    "/tools/shoes/hoka-tecton-x-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/la-sportiva-prodigio-max",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-adios-pro-4",
+    "/tools/shoes/reebok-floatride-energy-x"
+   ]
+  },
+  {
+   "route": "/tools/shoes/la-sportiva-prodigio-pro",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/puma-deviate-elite-trail",
+    "/tools/shoes/saucony-endorphin-pro-3",
+    "/tools/shoes/skechers-aero-elite",
+    "/tools/shoes/the-north-face-flight-vectiv-pro-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/lems-zenspeed-lite",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/altra-escalante-4",
+    "/tools/shoes/altra-vanish-tempo-2",
+    "/tools/shoes/lems-zenspeed-plus",
+    "/tools/shoes/on-cloudflow-4",
+    "/tools/shoes/saucony-endorphin-speed-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/lems-zenspeed-plus",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-supernova-rise",
+    "/tools/shoes/brooks-glycerin-23",
+    "/tools/shoes/hoka-mach-x3",
+    "/tools/shoes/lems-zenspeed-lite",
+    "/tools/shoes/nike-terra-kiger-10"
+   ]
+  },
+  {
+   "route": "/tools/shoes/merrell-antora-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-novablast-4",
+    "/tools/shoes/brooks-hyperion-3",
+    "/tools/shoes/mizuno-wave-rider-27",
+    "/tools/shoes/saucony-ride-16",
+    "/tools/shoes/saucony-ride-17"
+   ]
+  },
+  {
+   "route": "/tools/shoes/mizuno-neo-zen",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-catamount-agil",
+    "/tools/shoes/hoka-mach-x3",
+    "/tools/shoes/nike-pegasus-plus",
+    "/tools/shoes/the-north-face-flight-vectiv-sky-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/mizuno-sky-prime",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-superblast-3",
+    "/tools/shoes/brooks-glycerin-max-2",
+    "/tools/shoes/brooks-glycerin-max-3",
+    "/tools/shoes/hoka-bondi-9",
+    "/tools/shoes/hoka-skyward-x"
+   ]
+  },
+  {
+   "route": "/tools/shoes/mizuno-wave-inspire-20",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-adrenaline-gts-24",
+    "/tools/shoes/nike-structure-26",
+    "/tools/shoes/saucony-guide-17"
+   ]
+  },
+  {
+   "route": "/tools/shoes/mizuno-wave-rebellion-flash-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-sl-2",
+    "/tools/shoes/brooks-hyperion-max-2",
+    "/tools/shoes/new-balance-rebel-v5",
+    "/tools/shoes/puma-deviate-pure-nitro",
+    "/tools/shoes/puma-liberate-nitro-3",
+    "/tools/shoes/saucony-endorphin-speed-5",
+    "/tools/shoes/saucony-endorphin-speed-6"
+   ]
+  },
+  {
+   "route": "/tools/shoes/mizuno-wave-rebellion-pro-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-cielo-x1",
+    "/tools/shoes/nike-alphafly-2",
+    "/tools/shoes/nike-alphafly-4",
+    "/tools/shoes/saucony-endorphin-elite-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/mizuno-wave-rider-27",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-ghost-14",
+    "/tools/shoes/brooks-ghost-15",
+    "/tools/shoes/brooks-ghost-16",
+    "/tools/shoes/merrell-antora-4",
+    "/tools/shoes/mizuno-wave-rider-28",
+    "/tools/shoes/mizuno-wave-rider-29"
+   ]
+  },
+  {
+   "route": "/tools/shoes/mizuno-wave-rider-28",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-ghost-14",
+    "/tools/shoes/brooks-ghost-16",
+    "/tools/shoes/mizuno-wave-rider-27",
+    "/tools/shoes/mizuno-wave-rider-29",
+    "/tools/shoes/nike-pegasus-41"
+   ]
+  },
+  {
+   "route": "/tools/shoes/mizuno-wave-rider-29",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-arahi-8",
+    "/tools/shoes/mizuno-wave-rider-27",
+    "/tools/shoes/mizuno-wave-rider-28",
+    "/tools/shoes/on-cloudsurfer-next",
+    "/tools/shoes/puma-velocity-nitro-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/mizuno-wave-sky-7",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-nimbus-27",
+    "/tools/shoes/asics-gel-nimbus-29"
+   ]
+  },
+  {
+   "route": "/tools/shoes/mount-to-coast-h1",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-skyflow",
+    "/tools/shoes/nike-vomero-18",
+    "/tools/shoes/topo-ultraventure-4",
+    "/tools/shoes/adidas-hyperboost-run"
+   ]
+  },
+  {
+   "route": "/tools/shoes/mount-to-coast-t1",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/altra-experience-flow",
+    "/tools/shoes/altra-fwd-via",
+    "/tools/shoes/brooks-catamount-agil",
+    "/tools/shoes/nike-vomero-plus"
+   ]
+  },
+  {
+   "route": "/tools/shoes/new-balance-1080v15",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-nimbus-28",
+    "/tools/shoes/brooks-catamount-4",
+    "/tools/shoes/mount-to-coast-h1",
+    "/tools/shoes/new-balance-fresh-foam-1080-v14",
+    "/tools/shoes/new-balance-fresh-foam-x-1080v13",
+    "/tools/shoes/new-balance-fresh-foam-x-1080v14",
+    "/tools/shoes/nike-pegasus-plus-2",
+    "/tools/shoes/adidas-hyperboost-run"
+   ]
+  },
+  {
+   "route": "/tools/shoes/new-balance-fresh-foam-1080-v14",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-caldera-8",
+    "/tools/shoes/brooks-glycerin-gts-22",
+    "/tools/shoes/hoka-skyflow",
+    "/tools/shoes/new-balance-fresh-foam-x-1080v14",
+    "/tools/shoes/on-cloudmonster-2",
+    "/tools/shoes/on-cloudsurfer-max",
+    "/tools/shoes/on-cloudvista-2",
+    "/tools/shoes/topo-athletic-vista"
+   ]
+  },
+  {
+   "route": "/tools/shoes/new-balance-fresh-foam-x-1080v13",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-bloomstride",
+    "/tools/shoes/brooks-catamount-4",
+    "/tools/shoes/karhu-ikoni-3-0",
+    "/tools/shoes/new-balance-1080v15",
+    "/tools/shoes/new-balance-fresh-foam-1080-v14",
+    "/tools/shoes/new-balance-fresh-foam-x-1080v14",
+    "/tools/shoes/on-cloudsurfer-7",
+    "/tools/shoes/on-cloudsurfer-next",
+    "/tools/shoes/saucony-guide-18",
+    "/tools/shoes/topo-athletic-mtn-racer-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/new-balance-fresh-foam-x-1080v14",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/new-balance-1080v15",
+    "/tools/shoes/new-balance-fresh-foam-1080-v14",
+    "/tools/shoes/new-balance-fresh-foam-x-1080v13",
+    "/tools/shoes/on-cloudmonster-2",
+    "/tools/shoes/lululemon-wildfeel"
+   ]
+  },
+  {
+   "route": "/tools/shoes/new-balance-fresh-foam-x-hierro-v8",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-caldera-7",
+    "/tools/shoes/brooks-cascadia-18",
+    "/tools/shoes/inov8-trailtalon",
+    "/tools/shoes/topo-athletic-traverse-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/new-balance-fresh-foam-x-more-v5",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/altra-paradigm-7",
+    "/tools/shoes/brooks-ghost-max-2",
+    "/tools/shoes/hoka-bondi-8",
+    "/tools/shoes/nike-invincible-3",
+    "/tools/shoes/puma-magnify-nitro-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/new-balance-fuelcell-propel-v5",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-launch-10",
+    "/tools/shoes/under-armour-sonic-7"
+   ]
+  },
+  {
+   "route": "/tools/shoes/new-balance-fuelcell-rebel-v4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-evo-sl-2",
+    "/tools/shoes/hoka-mach-6",
+    "/tools/shoes/new-balance-rebel-v5",
+    "/tools/shoes/on-cloudflow-4",
+    "/tools/shoes/saucony-kinvara-15"
+   ]
+  },
+  {
+   "route": "/tools/shoes/new-balance-fuelcell-sc-trainer-v3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-magic-speed-4",
+    "/tools/shoes/puma-deviate-nitro-4",
+    "/tools/shoes/puma-deviate-nitro-3",
+    "/tools/shoes/puma-fast-rb-nitro-elite-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/new-balance-fuelcell-supercomp-elite-v4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/361-feisu-4-pro",
+    "/tools/shoes/new-balance-sc-elite-v4",
+    "/tools/shoes/saucony-endorphin-pro-3",
+    "/tools/shoes/saucony-endorphin-pro-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/new-balance-rebel-v5",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-evo-sl-2",
+    "/tools/shoes/altra-escalante-4",
+    "/tools/shoes/hoka-mach-6",
+    "/tools/shoes/mizuno-wave-rebellion-flash-2",
+    "/tools/shoes/new-balance-fuelcell-rebel-v4",
+    "/tools/shoes/on-cloudflow-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/new-balance-sc-elite-v4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/361-feisu-4-pro",
+    "/tools/shoes/new-balance-fuelcell-supercomp-elite-v4",
+    "/tools/shoes/puma-deviate-elite-trail"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-pegasus-41",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-ghost-18",
+    "/tools/shoes/mizuno-wave-rider-28",
+    "/tools/shoes/nike-pegasus-39",
+    "/tools/shoes/nike-pegasus-40",
+    "/tools/shoes/nike-pegasus-42",
+    "/tools/shoes/puma-velocity-nitro-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-alphafly-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/mizuno-wave-rebellion-pro-2",
+    "/tools/shoes/nike-alphafly-3",
+    "/tools/shoes/nike-alphafly-4",
+    "/tools/shoes/nike-alphafly-next",
+    "/tools/shoes/on-cloudboom-echo-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-alphafly-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-metaspeed-ray",
+    "/tools/shoes/nike-alphafly-2",
+    "/tools/shoes/nike-alphafly-4",
+    "/tools/shoes/nike-alphafly-next",
+    "/tools/shoes/on-cloudboom-echo-3",
+    "/tools/shoes/puma-fast-r-nitro-elite-3",
+    "/tools/shoes/saucony-endorphin-elite-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-alphafly-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/mizuno-wave-rebellion-pro-2",
+    "/tools/shoes/nike-alphafly-2",
+    "/tools/shoes/nike-alphafly-3",
+    "/tools/shoes/nike-alphafly-next",
+    "/tools/shoes/saucony-endorphin-elite-2",
+    "/tools/shoes/saucony-endorphin-elite-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-alphafly-next",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-metaspeed-sky",
+    "/tools/shoes/hoka-rocket-x-2",
+    "/tools/shoes/nike-alphafly-2",
+    "/tools/shoes/nike-alphafly-3",
+    "/tools/shoes/nike-alphafly-4",
+    "/tools/shoes/nike-vaporfly-next-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-apex",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-adios-pro-evo-2",
+    "/tools/shoes/puma-fast-r-nitro-elite-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-invincible-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-slowcush",
+    "/tools/shoes/hoka-bondi-8",
+    "/tools/shoes/new-balance-fresh-foam-x-more-v5",
+    "/tools/shoes/puma-magnify-nitro-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-pegasus-39",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-clifton-7",
+    "/tools/shoes/nike-pegasus-41",
+    "/tools/shoes/nike-pegasus-40",
+    "/tools/shoes/nike-pegasus-42",
+    "/tools/shoes/puma-velocity-nitro-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-pegasus-40",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/nike-pegasus-41",
+    "/tools/shoes/nike-pegasus-39",
+    "/tools/shoes/nike-pegasus-42",
+    "/tools/shoes/nike-winflo-11",
+    "/tools/shoes/puma-velocity-nitro-3",
+    "/tools/shoes/saucony-ride-16"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-pegasus-42",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-supernova-rise-2",
+    "/tools/shoes/brooks-ghost-17",
+    "/tools/shoes/hoka-clifton-9",
+    "/tools/shoes/hoka-mach-7",
+    "/tools/shoes/nike-pegasus-41",
+    "/tools/shoes/nike-pegasus-39",
+    "/tools/shoes/nike-pegasus-40"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-pegasus-plus",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/mizuno-neo-zen",
+    "/tools/shoes/nike-pegasus-plus-2",
+    "/tools/shoes/nike-streakfly-2",
+    "/tools/shoes/nike-vomero",
+    "/tools/shoes/puma-foreverrun-nitro-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-pegasus-plus-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-sonicblast",
+    "/tools/shoes/new-balance-1080v15",
+    "/tools/shoes/nike-pegasus-plus"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-pegasus-premium",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-glycerin-22",
+    "/tools/shoes/nike-vomero-premium",
+    "/tools/shoes/on-cloudboom-max",
+    "/tools/shoes/salomon-s-lab-pulsar-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-pegasus-trail-5",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-speedgoat-6",
+    "/tools/shoes/la-sportiva-bushido-iii",
+    "/tools/shoes/on-cloudsurfer-trail",
+    "/tools/shoes/salomon-speedcross-6",
+    "/tools/shoes/salomon-ultra-glide-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-streakfly",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-adios-pro-5",
+    "/tools/shoes/adidas-adizero-adios-pro-evo-2",
+    "/tools/shoes/nike-streakfly-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-streakfly-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-cielo-road",
+    "/tools/shoes/nike-pegasus-plus",
+    "/tools/shoes/nike-streakfly",
+    "/tools/shoes/nike-vomero"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-structure-25",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-adrenaline-gts-24",
+    "/tools/shoes/mizuno-wave-inspire-20",
+    "/tools/shoes/nike-structure-26",
+    "/tools/shoes/on-cloudrunner-2",
+    "/tools/shoes/saucony-guide-17"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-structure-26",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adistar-cs-2",
+    "/tools/shoes/brooks-adrenaline-gts-26",
+    "/tools/shoes/mizuno-wave-inspire-20",
+    "/tools/shoes/nike-structure-25",
+    "/tools/shoes/saucony-guide-19"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-swooshfly",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-adios-pro-5",
+    "/tools/shoes/reebok-floatride-energy-x"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-terra-kiger-10",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-catamount-4",
+    "/tools/shoes/hoka-mach-x3",
+    "/tools/shoes/hoka-skyflow",
+    "/tools/shoes/lems-zenspeed-plus",
+    "/tools/shoes/topo-athletic-vista"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-ultrafly",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-tecton-x-3",
+    "/tools/shoes/salomon-s-lab-ultra-glide-1-5",
+    "/tools/shoes/satisfy-therocker",
+    "/tools/shoes/x-bionic-terraskin-x00-c"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-vaporfly-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-metaspeed-tokyo",
+    "/tools/shoes/altra-vanish-carbon-2",
+    "/tools/shoes/nike-vaporfly-4",
+    "/tools/shoes/nike-vaporfly-next-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-vaporfly-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-metaspeed-tokyo",
+    "/tools/shoes/hoka-cielo-x1",
+    "/tools/shoes/nike-vaporfly-3",
+    "/tools/shoes/nike-vaporfly-next-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-vaporfly-next-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-adios-pro-3",
+    "/tools/shoes/asics-metaspeed-edge",
+    "/tools/shoes/brooks-hyperion-elite-3",
+    "/tools/shoes/nike-alphafly-next",
+    "/tools/shoes/nike-vaporfly-3",
+    "/tools/shoes/nike-vaporfly-4",
+    "/tools/shoes/puma-fast-r-2-nitro-elite",
+    "/tools/shoes/under-armour-velociti-elite"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-vomero",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/nike-pegasus-plus",
+    "/tools/shoes/nike-pegasus-plus-2",
+    "/tools/shoes/nike-streakfly-2",
+    "/tools/shoes/nike-vomero-18",
+    "/tools/shoes/on-cloudultra-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-vomero-18",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-kayano-31",
+    "/tools/shoes/adidas-supernova-rise-2",
+    "/tools/shoes/brooks-adrenaline-gts-25",
+    "/tools/shoes/mount-to-coast-h1",
+    "/tools/shoes/nike-vomero",
+    "/tools/shoes/on-cloudeclipse"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-vomero-plus",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-supernova-rise",
+    "/tools/shoes/adidas-ultraboost-5",
+    "/tools/shoes/adidas-ultraboost-light",
+    "/tools/shoes/mount-to-coast-t1",
+    "/tools/shoes/nnormal-tomir-2-0"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-vomero-premium",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-megablast",
+    "/tools/shoes/nike-pegasus-premium",
+    "/tools/shoes/on-cloudboom-max"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-wildhorse-8",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-fujilite-4",
+    "/tools/shoes/hoka-torrent-4",
+    "/tools/shoes/puma-velocity-nitro-trail",
+    "/tools/shoes/salomon-sense-ride-5"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-winflo-11",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-divide-5",
+    "/tools/shoes/reebok-floatride-energy-5"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nike-zegama-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-caldera-7",
+    "/tools/shoes/la-sportiva-bushido-iii",
+    "/tools/shoes/new-balance-fresh-foam-x-hierro-v8",
+    "/tools/shoes/on-cloudsurfer-trail",
+    "/tools/shoes/salomon-ultra-glide-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nnormal-cadi-gtx",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-trabuco-max-6",
+    "/tools/shoes/hoka-tecton-x-2",
+    "/tools/shoes/salomon-s-lab-ultra-3",
+    "/tools/shoes/saucony-xodus-ultra-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nnormal-kjerag",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-megablast",
+    "/tools/shoes/altra-fwd-via",
+    "/tools/shoes/kiprun-kd-900x-2",
+    "/tools/shoes/la-sportiva-akasha-ii"
+   ]
+  },
+  {
+   "route": "/tools/shoes/nnormal-tomir-2-0",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-divide-5",
+    "/tools/shoes/nike-vomero-plus",
+    "/tools/shoes/on-cloudflow-5"
+   ]
+  },
+  {
+   "route": "/tools/shoes/on-cloudboom-echo-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/saucony-endorphin-elite-2",
+    "/tools/shoes/saucony-endorphin-elite-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/on-cloudboom-max",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/kiprun-kd900x-ld",
+    "/tools/shoes/nike-vomero-premium",
+    "/tools/shoes/reebok-floatzig-x1"
+   ]
+  },
+  {
+   "route": "/tools/shoes/on-cloudboom-strike",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-rocket-x-3",
+    "/tools/shoes/hoka-tecton-x-3",
+    "/tools/shoes/satisfy-therocker"
+   ]
+  },
+  {
+   "route": "/tools/shoes/on-cloudeclipse",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/nike-vomero-18",
+    "/tools/shoes/on-cloudmonster"
+   ]
+  },
+  {
+   "route": "/tools/shoes/on-cloudflow-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-boston-12",
+    "/tools/shoes/adidas-adizero-evo-sl-2",
+    "/tools/shoes/asics-superblast-2",
+    "/tools/shoes/lems-zenspeed-lite",
+    "/tools/shoes/new-balance-fuelcell-rebel-v4",
+    "/tools/shoes/on-cloudflow-5"
+   ]
+  },
+  {
+   "route": "/tools/shoes/on-cloudflow-5",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-hyperion-max-3",
+    "/tools/shoes/nnormal-tomir-2-0",
+    "/tools/shoes/on-cloudflow-4",
+    "/tools/shoes/on-cloudmonster-2",
+    "/tools/shoes/on-cloudsurfer-max"
+   ]
+  },
+  {
+   "route": "/tools/shoes/on-cloudmonster",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-nimbus-28",
+    "/tools/shoes/asics-sonicblast",
+    "/tools/shoes/hoka-clifton-10",
+    "/tools/shoes/on-cloudeclipse",
+    "/tools/shoes/on-cloudmonster-2",
+    "/tools/shoes/on-cloudsurfer-7",
+    "/tools/shoes/under-armour-infinite-elite"
+   ]
+  },
+  {
+   "route": "/tools/shoes/on-cloudmonster-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-glycerin-max",
+    "/tools/shoes/la-sportiva-akasha-ii",
+    "/tools/shoes/new-balance-fresh-foam-1080-v14",
+    "/tools/shoes/new-balance-fresh-foam-x-1080v14",
+    "/tools/shoes/on-cloudflow-5",
+    "/tools/shoes/on-cloudmonster",
+    "/tools/shoes/on-cloudsurfer-max"
+   ]
+  },
+  {
+   "route": "/tools/shoes/on-cloudrunner-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-adrenaline-gts-24",
+    "/tools/shoes/brooks-adrenaline-gts-26",
+    "/tools/shoes/hoka-arahi-7",
+    "/tools/shoes/nike-structure-25",
+    "/tools/shoes/saucony-guide-17"
+   ]
+  },
+  {
+   "route": "/tools/shoes/on-cloudsurfer-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-glycerin-22",
+    "/tools/shoes/brooks-hyperion-max-3",
+    "/tools/shoes/on-cloudsurfer-7",
+    "/tools/shoes/puma-foreverrun-nitro-2",
+    "/tools/shoes/r-a-d-ufo"
+   ]
+  },
+  {
+   "route": "/tools/shoes/on-cloudsurfer-7",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/on-cloudmonster",
+    "/tools/shoes/on-cloudsurfer-2",
+    "/tools/shoes/on-cloudvista-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/on-cloudsurfer-max",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/kiprun-kd-900x-2",
+    "/tools/shoes/on-cloudflow-5",
+    "/tools/shoes/on-cloudmonster-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/on-cloudsurfer-next",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-bloomstride",
+    "/tools/shoes/asics-novablast-6",
+    "/tools/shoes/mizuno-wave-rider-29",
+    "/tools/shoes/new-balance-fresh-foam-x-1080v13",
+    "/tools/shoes/new-balance-fuelcell-propel-v5",
+    "/tools/shoes/saucony-guide-18"
+   ]
+  },
+  {
+   "route": "/tools/shoes/on-cloudsurfer-trail",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/nike-zegama-2",
+    "/tools/shoes/salomon-ultra-glide-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/on-cloudultra-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/nike-vomero",
+    "/tools/shoes/nnormal-tomir-2-0",
+    "/tools/shoes/salomon-s-lab-pulsar-4",
+    "/tools/shoes/the-north-face-vectiv-enduris-4",
+    "/tools/shoes/topo-athletic-mtn-racer-4",
+    "/tools/shoes/vj-ultra-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/on-cloudvista-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-caldera-8",
+    "/tools/shoes/new-balance-fresh-foam-1080-v14",
+    "/tools/shoes/new-balance-fresh-foam-x-1080v14",
+    "/tools/shoes/on-cloudsurfer-7",
+    "/tools/shoes/the-north-face-vectiv-enduris-4",
+    "/tools/shoes/topo-athletic-vista",
+    "/tools/shoes/lululemon-wildfeel"
+   ]
+  },
+  {
+   "route": "/tools/shoes/puma-deviate-elite-trail",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/la-sportiva-prodigio-pro",
+    "/tools/shoes/new-balance-sc-elite-v4",
+    "/tools/shoes/saucony-endorphin-pro-5",
+    "/tools/shoes/the-north-face-flight-vectiv-pro-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/puma-deviate-nitro-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-boston-13",
+    "/tools/shoes/asics-magic-speed-4",
+    "/tools/shoes/new-balance-fuelcell-sc-trainer-v3",
+    "/tools/shoes/puma-deviate-nitro-3",
+    "/tools/shoes/puma-fast-rb-nitro-elite-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/puma-deviate-nitro-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-magic-speed-4",
+    "/tools/shoes/new-balance-fuelcell-sc-trainer-v3",
+    "/tools/shoes/puma-deviate-nitro-4",
+    "/tools/shoes/puma-fast-rb-nitro-elite-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/puma-deviate-pure-nitro",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-evo-sl-2",
+    "/tools/shoes/adidas-adizero-sl-2",
+    "/tools/shoes/mizuno-wave-rebellion-flash-2",
+    "/tools/shoes/puma-liberate-nitro-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/puma-fast-r-2-nitro-elite",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-hyperion-elite-3",
+    "/tools/shoes/nike-vaporfly-next-2",
+    "/tools/shoes/puma-fast-r-nitro-elite-3",
+    "/tools/shoes/puma-fast-rb-nitro-elite-2",
+    "/tools/shoes/the-north-face-flight-vectiv-pro-3",
+    "/tools/shoes/under-armour-velociti-elite"
+   ]
+  },
+  {
+   "route": "/tools/shoes/puma-fast-r-nitro-elite-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-metaspeed-ray",
+    "/tools/shoes/nike-alphafly-3",
+    "/tools/shoes/nike-apex",
+    "/tools/shoes/puma-fast-r-2-nitro-elite"
+   ]
+  },
+  {
+   "route": "/tools/shoes/puma-fast-rb-nitro-elite-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/new-balance-fuelcell-sc-trainer-v3",
+    "/tools/shoes/puma-deviate-nitro-3",
+    "/tools/shoes/puma-fast-r-2-nitro-elite",
+    "/tools/shoes/saucony-endorphin-speed-5"
+   ]
+  },
+  {
+   "route": "/tools/shoes/puma-foreverrun-nitro-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-glycerin-22",
+    "/tools/shoes/nike-pegasus-plus",
+    "/tools/shoes/nike-vomero",
+    "/tools/shoes/on-cloudsurfer-2",
+    "/tools/shoes/r-a-d-ufo"
+   ]
+  },
+  {
+   "route": "/tools/shoes/puma-liberate-nitro-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-sl-2",
+    "/tools/shoes/saucony-endorphin-speed-5"
+   ]
+  },
+  {
+   "route": "/tools/shoes/puma-magnify-nitro-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-ghost-max-2",
+    "/tools/shoes/hoka-bondi-8",
+    "/tools/shoes/new-balance-fresh-foam-x-more-v5",
+    "/tools/shoes/nike-invincible-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/puma-velocity-nitro-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/mizuno-wave-rider-29",
+    "/tools/shoes/nike-pegasus-41",
+    "/tools/shoes/nike-pegasus-39",
+    "/tools/shoes/nike-pegasus-40",
+    "/tools/shoes/puma-velocity-nitro-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/puma-velocity-nitro-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-launch-10",
+    "/tools/shoes/puma-velocity-nitro-3",
+    "/tools/shoes/saucony-guide-18"
+   ]
+  },
+  {
+   "route": "/tools/shoes/puma-velocity-nitro-trail",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-trabuco-14",
+    "/tools/shoes/asics-trabuco-15",
+    "/tools/shoes/brooks-cascadia-18",
+    "/tools/shoes/nike-wildhorse-8"
+   ]
+  },
+  {
+   "route": "/tools/shoes/r-a-d-ufo",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-megablast",
+    "/tools/shoes/nnormal-kjerag",
+    "/tools/shoes/on-cloudsurfer-2",
+    "/tools/shoes/puma-foreverrun-nitro-2",
+    "/tools/shoes/the-north-face-flight-vectiv-sky-2",
+    "/tools/shoes/vj-ultra-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/reebok-floatride-energy-5",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-revel-8",
+    "/tools/shoes/nike-winflo-11",
+    "/tools/shoes/saucony-excursion-tr17",
+    "/tools/shoes/under-armour-sonic-7"
+   ]
+  },
+  {
+   "route": "/tools/shoes/reebok-floatride-energy-x",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-adios-pro-4",
+    "/tools/shoes/adidas-takumi-sen-10",
+    "/tools/shoes/la-sportiva-prodigio-max",
+    "/tools/shoes/nike-streakfly",
+    "/tools/shoes/nike-swooshfly",
+    "/tools/shoes/saucony-endorphin-pro-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/reebok-floatzig-x1",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-novablast-5",
+    "/tools/shoes/kiprun-kd900x-ld",
+    "/tools/shoes/on-cloudboom-max"
+   ]
+  },
+  {
+   "route": "/tools/shoes/reebok-speedshifter",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-adios-pro-2",
+    "/tools/shoes/saucony-endorphin-pro-3",
+    "/tools/shoes/saucony-endorphin-pro-4",
+    "/tools/shoes/skechers-aero-elite"
+   ]
+  },
+  {
+   "route": "/tools/shoes/salomon-s-lab-pulsar-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-megablast",
+    "/tools/shoes/nike-pegasus-premium"
+   ]
+  },
+  {
+   "route": "/tools/shoes/salomon-s-lab-ultra-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-tecton-x-2",
+    "/tools/shoes/nnormal-cadi-gtx"
+   ]
+  },
+  {
+   "route": "/tools/shoes/salomon-s-lab-ultra-glide-1-5",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-rocket-x-3",
+    "/tools/shoes/nike-ultrafly"
+   ]
+  },
+  {
+   "route": "/tools/shoes/salomon-sense-ride-5",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-fujilite-4",
+    "/tools/shoes/brooks-cascadia-18",
+    "/tools/shoes/hoka-torrent-3",
+    "/tools/shoes/nike-wildhorse-8",
+    "/tools/shoes/saucony-peregrine-14"
+   ]
+  },
+  {
+   "route": "/tools/shoes/salomon-speedcross-6",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-trabuco-14",
+    "/tools/shoes/nike-pegasus-trail-5",
+    "/tools/shoes/on-cloudsurfer-trail",
+    "/tools/shoes/saucony-peregrine-15"
+   ]
+  },
+  {
+   "route": "/tools/shoes/salomon-ultra-glide-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-trabuco-max-5",
+    "/tools/shoes/nike-pegasus-trail-5",
+    "/tools/shoes/nike-zegama-2",
+    "/tools/shoes/on-cloudsurfer-trail",
+    "/tools/shoes/salomon-s-lab-ultra-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/satisfy-therocker",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-tecton-x-3",
+    "/tools/shoes/nike-ultrafly",
+    "/tools/shoes/on-cloudboom-strike",
+    "/tools/shoes/salomon-s-lab-ultra-glide-1-5",
+    "/tools/shoes/x-bionic-terraskin-x00-c"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-echelon-11",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adistar-cs-2",
+    "/tools/shoes/hoka-arahi-9"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-endorphin-azura",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/361-flame-ql",
+    "/tools/shoes/asics-novablast-6",
+    "/tools/shoes/asics-novablast-5",
+    "/tools/shoes/adidas-adizero-evo-sl",
+    "/tools/shoes/brooks-ghost-18",
+    "/tools/shoes/brooks-hyperion-2",
+    "/tools/shoes/brooks-hyperion-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-endorphin-elite-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/nike-alphafly-3",
+    "/tools/shoes/nike-alphafly-4",
+    "/tools/shoes/on-cloudboom-echo-3",
+    "/tools/shoes/puma-fast-r-nitro-elite-3",
+    "/tools/shoes/saucony-endorphin-elite-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-endorphin-elite-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/mizuno-wave-rebellion-pro-2",
+    "/tools/shoes/nike-alphafly-2",
+    "/tools/shoes/nike-alphafly-3",
+    "/tools/shoes/nike-alphafly-4",
+    "/tools/shoes/on-cloudboom-echo-3",
+    "/tools/shoes/saucony-endorphin-elite-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-endorphin-pro-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/361-feisu-4-pro",
+    "/tools/shoes/adidas-adizero-adios-pro-4",
+    "/tools/shoes/adidas-takumi-sen-10",
+    "/tools/shoes/la-sportiva-prodigio-max",
+    "/tools/shoes/reebok-floatride-energy-x",
+    "/tools/shoes/saucony-endorphin-pro-3",
+    "/tools/shoes/saucony-endorphin-pro-4",
+    "/tools/shoes/saucony-endorphin-pro-5"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-endorphin-pro-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-adios-pro-2",
+    "/tools/shoes/la-sportiva-prodigio-pro",
+    "/tools/shoes/new-balance-fuelcell-supercomp-elite-v4",
+    "/tools/shoes/new-balance-sc-elite-v4",
+    "/tools/shoes/reebok-speedshifter",
+    "/tools/shoes/saucony-endorphin-pro-2",
+    "/tools/shoes/saucony-endorphin-pro-4",
+    "/tools/shoes/saucony-endorphin-pro-5"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-endorphin-pro-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-adios-pro-2",
+    "/tools/shoes/new-balance-fuelcell-supercomp-elite-v4",
+    "/tools/shoes/reebok-speedshifter",
+    "/tools/shoes/saucony-endorphin-pro-2",
+    "/tools/shoes/saucony-endorphin-pro-3",
+    "/tools/shoes/saucony-endorphin-pro-5"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-endorphin-pro-5",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-adios-pro-3",
+    "/tools/shoes/puma-deviate-elite-trail",
+    "/tools/shoes/saucony-endorphin-pro-2",
+    "/tools/shoes/saucony-endorphin-pro-3",
+    "/tools/shoes/saucony-endorphin-pro-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-endorphin-speed-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-sonicblast-2",
+    "/tools/shoes/brooks-hyperion-max-2",
+    "/tools/shoes/lems-zenspeed-lite",
+    "/tools/shoes/mizuno-wave-rebellion-flash-2",
+    "/tools/shoes/puma-deviate-pure-nitro",
+    "/tools/shoes/saucony-endorphin-speed-5",
+    "/tools/shoes/saucony-endorphin-speed-6"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-endorphin-speed-5",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-boston-13",
+    "/tools/shoes/puma-fast-rb-nitro-elite-2",
+    "/tools/shoes/puma-liberate-nitro-3",
+    "/tools/shoes/saucony-endorphin-speed-4",
+    "/tools/shoes/saucony-endorphin-speed-6"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-endorphin-speed-6",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-sonicblast-2",
+    "/tools/shoes/brooks-hyperion-max-2",
+    "/tools/shoes/saucony-endorphin-speed-4",
+    "/tools/shoes/saucony-endorphin-speed-5"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-excursion-tr17",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-kayano-31",
+    "/tools/shoes/brooks-revel-8"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-guide-17",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-kayano-33",
+    "/tools/shoes/hoka-arahi-9",
+    "/tools/shoes/hoka-arahi-7",
+    "/tools/shoes/mizuno-wave-inspire-20",
+    "/tools/shoes/nike-structure-25",
+    "/tools/shoes/on-cloudrunner-2",
+    "/tools/shoes/saucony-echelon-11",
+    "/tools/shoes/saucony-guide-18",
+    "/tools/shoes/saucony-guide-19"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-guide-18",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/altra-experience-wild-2",
+    "/tools/shoes/new-balance-fuelcell-propel-v5",
+    "/tools/shoes/on-cloudsurfer-next",
+    "/tools/shoes/puma-velocity-nitro-4",
+    "/tools/shoes/saucony-guide-17",
+    "/tools/shoes/saucony-guide-19",
+    "/tools/shoes/saucony-ride-17"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-guide-19",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/hoka-arahi-7",
+    "/tools/shoes/nike-structure-26",
+    "/tools/shoes/saucony-guide-17",
+    "/tools/shoes/saucony-guide-18"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-kinvara-15",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-sl-2",
+    "/tools/shoes/altra-escalante-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-peregrine-14",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-trabuco-14",
+    "/tools/shoes/hoka-torrent-4",
+    "/tools/shoes/hoka-torrent-3",
+    "/tools/shoes/salomon-sense-ride-5",
+    "/tools/shoes/saucony-peregrine-15",
+    "/tools/shoes/saucony-peregrine-16"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-peregrine-15",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-trabuco-15",
+    "/tools/shoes/altra-lone-peak-8",
+    "/tools/shoes/hoka-speedgoat-6",
+    "/tools/shoes/salomon-speedcross-6",
+    "/tools/shoes/saucony-peregrine-14",
+    "/tools/shoes/saucony-peregrine-16"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-peregrine-16",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-trabuco-15",
+    "/tools/shoes/altra-lone-peak-8",
+    "/tools/shoes/hoka-speedgoat-6",
+    "/tools/shoes/inov8-trailtalon",
+    "/tools/shoes/inov8-trailfly",
+    "/tools/shoes/saucony-peregrine-14",
+    "/tools/shoes/saucony-peregrine-15",
+    "/tools/shoes/topo-athletic-traverse-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-ride-16",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-revel-8",
+    "/tools/shoes/hoka-clifton-8",
+    "/tools/shoes/nike-pegasus-40",
+    "/tools/shoes/reebok-floatride-energy-5",
+    "/tools/shoes/saucony-ride-17",
+    "/tools/shoes/saucony-ride-18"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-ride-17",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-cumulus-28",
+    "/tools/shoes/merrell-antora-4",
+    "/tools/shoes/saucony-guide-18",
+    "/tools/shoes/saucony-ride-16",
+    "/tools/shoes/saucony-ride-18"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-ride-18",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-cumulus-28",
+    "/tools/shoes/asics-gel-cumulus-29",
+    "/tools/shoes/asics-novablast-4",
+    "/tools/shoes/brooks-ghost-18",
+    "/tools/shoes/hoka-clifton-9",
+    "/tools/shoes/saucony-ride-16",
+    "/tools/shoes/saucony-ride-17"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-triumph-21",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-nimbus-25",
+    "/tools/shoes/asics-gel-nimbus-26",
+    "/tools/shoes/brooks-glycerin-21",
+    "/tools/shoes/saucony-triumph-22",
+    "/tools/shoes/saucony-triumph-23"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-triumph-22",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-nimbus-27",
+    "/tools/shoes/brooks-glycerin-21",
+    "/tools/shoes/mizuno-wave-sky-7",
+    "/tools/shoes/saucony-triumph-21",
+    "/tools/shoes/saucony-triumph-23"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-triumph-23",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-nimbus-29",
+    "/tools/shoes/asics-superblast-3",
+    "/tools/shoes/hoka-bondi-9",
+    "/tools/shoes/saucony-triumph-21",
+    "/tools/shoes/saucony-triumph-22"
+   ]
+  },
+  {
+   "route": "/tools/shoes/saucony-xodus-ultra-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/altra-olympus-6",
+    "/tools/shoes/asics-trabuco-max-3",
+    "/tools/shoes/la-sportiva-jackal-ii",
+    "/tools/shoes/nnormal-cadi-gtx"
+   ]
+  },
+  {
+   "route": "/tools/shoes/skechers-aero-elite",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-adios-pro-evo-2",
+    "/tools/shoes/la-sportiva-prodigio-pro",
+    "/tools/shoes/reebok-speedshifter"
+   ]
+  },
+  {
+   "route": "/tools/shoes/the-north-face-flight-vectiv-pro-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/la-sportiva-prodigio-pro",
+    "/tools/shoes/puma-deviate-elite-trail",
+    "/tools/shoes/puma-fast-r-2-nitro-elite",
+    "/tools/shoes/under-armour-velociti-elite"
+   ]
+  },
+  {
+   "route": "/tools/shoes/the-north-face-flight-vectiv-sky-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-glycerin-22",
+    "/tools/shoes/mizuno-neo-zen",
+    "/tools/shoes/r-a-d-ufo"
+   ]
+  },
+  {
+   "route": "/tools/shoes/the-north-face-vectiv-enduris-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/nnormal-tomir-2-0",
+    "/tools/shoes/on-cloudultra-3",
+    "/tools/shoes/on-cloudvista-2",
+    "/tools/shoes/topo-athletic-mtn-racer-4",
+    "/tools/shoes/under-armour-infinite-elite"
+   ]
+  },
+  {
+   "route": "/tools/shoes/topo-athletic-mtn-racer-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-divide-5",
+    "/tools/shoes/new-balance-fresh-foam-x-1080v13",
+    "/tools/shoes/on-cloudultra-3",
+    "/tools/shoes/the-north-face-vectiv-enduris-4",
+    "/tools/shoes/topo-ultraventure-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/topo-athletic-vista",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-glycerin-23",
+    "/tools/shoes/nike-terra-kiger-10"
+   ]
+  },
+  {
+   "route": "/tools/shoes/topo-ultraventure-4",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/adidas-adizero-evo-sl",
+    "/tools/shoes/hoka-cielo-road",
+    "/tools/shoes/topo-athletic-mtn-racer-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/topo-athletic-traverse-2",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-trabuco-max-3",
+    "/tools/shoes/hoka-speedgoat-6",
+    "/tools/shoes/new-balance-fresh-foam-x-hierro-v8",
+    "/tools/shoes/saucony-xodus-ultra-2"
+   ]
+  },
+  {
+   "route": "/tools/shoes/under-armour-infinite-elite",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-glycerin-gts-22",
+    "/tools/shoes/on-cloudeclipse",
+    "/tools/shoes/on-cloudmonster",
+    "/tools/shoes/on-cloudsurfer-7",
+    "/tools/shoes/the-north-face-vectiv-enduris-4"
+   ]
+  },
+  {
+   "route": "/tools/shoes/under-armour-sonic-7",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-revel-8",
+    "/tools/shoes/hoka-rincon-4",
+    "/tools/shoes/new-balance-fuelcell-propel-v5",
+    "/tools/shoes/reebok-floatride-energy-5",
+    "/tools/shoes/saucony-excursion-tr17"
+   ]
+  },
+  {
+   "route": "/tools/shoes/under-armour-velociti-elite",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/altra-vanish-carbon-2",
+    "/tools/shoes/nike-vaporfly-3",
+    "/tools/shoes/nike-vaporfly-next-2",
+    "/tools/shoes/puma-fast-r-2-nitro-elite",
+    "/tools/shoes/the-north-face-flight-vectiv-pro-3"
+   ]
+  },
+  {
+   "route": "/tools/shoes/vj-ultra-3",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/la-sportiva-akasha-ii",
+    "/tools/shoes/on-cloudultra-3",
+    "/tools/shoes/r-a-d-ufo"
+   ]
+  },
+  {
+   "route": "/tools/shoes/x-bionic-terraskin-x00-c",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-adrenaline-gts-24",
+    "/tools/shoes/hoka-tecton-x-3",
+    "/tools/shoes/on-cloudboom-strike",
+    "/tools/shoes/satisfy-therocker"
+   ]
+  },
+  {
+   "route": "/tools/shoes/adidas-hyperboost-run",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/asics-gel-nimbus-28",
+    "/tools/shoes/brooks-catamount-agil",
+    "/tools/shoes/mizuno-neo-zen",
+    "/tools/shoes/mount-to-coast-h1",
+    "/tools/shoes/new-balance-1080v15",
+    "/tools/shoes/lululemon-wildfeel"
+   ]
+  },
+  {
+   "route": "/tools/shoes/lululemon-wildfeel",
+   "linkedFrom": [
+    "/tools/shoes",
+    "/tools/shoes/brooks-glycerin-23",
+    "/tools/shoes/new-balance-fresh-foam-x-1080v14",
+    "/tools/shoes/adidas-hyperboost-run"
+   ]
+  }
+ ]
+}

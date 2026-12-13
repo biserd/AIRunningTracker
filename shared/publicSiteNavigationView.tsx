@@ -1,3 +1,4 @@
+import { authFor, tasks } from "./acquisition";
 import React, { useEffect, useRef } from "react";
 import { Activity, ChevronDown, Menu, X } from "lucide-react";
 import { currentSection, publicSiteNavigation, type Destination } from "./publicSiteNavigation";
@@ -69,9 +70,11 @@ const navigationCSS = `
 
 // Native disclosure and real links work before hydration, including the standalone
 // iOS and annual recap documents that have no JavaScript runtime.
-export function PublicNavigation({ path, origin = "", signedIn = false, signIn = "/auth" }: {
+export function PublicNavigation({ path, origin = "", signedIn = false, signIn }: {
   path: string; origin?: string; signedIn?: boolean; signIn?: string;
 }) {
+  const current = path.split(/[?#]/)[0];
+  const signInDestination = signIn ?? authFor(Object.hasOwn(tasks,current) ? current as keyof typeof tasks : "/dashboard");
   const root = useRef<HTMLElement>(null);
   const section = currentSection(path);
   useEffect(() => {
@@ -111,7 +114,7 @@ export function PublicNavigation({ path, origin = "", signedIn = false, signIn =
       <div className="ra-bar">
         <a className="ra-brand" href={origin+"/"} aria-label="RunAnalytics home"><span><Activity size={21} aria-hidden="true"/></span>RunAnalytics</a>
         <nav className="ra-desktop" aria-label="Main navigation">{items("ra-primary")}</nav>
-        <a className="ra-sign" href={signedIn ? origin+"/dashboard" : signIn}>
+        <a className="ra-sign" href={signedIn ? origin+"/dashboard" : signInDestination}>
           {signedIn ? "Dashboard" : "Sign in"}
         </a>
         <details className="ra-mobile">

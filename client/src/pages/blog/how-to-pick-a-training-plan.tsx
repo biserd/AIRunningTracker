@@ -685,9 +685,9 @@ export default function HowToPickTrainingPlan() {
                   Stop guessing with generic plans. Get a personalized training program built from your actual running data: try it free for 7 days.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                  <Link href="/auth">
+                  <Link href="/auth?redirect=%2Fpricing">
                     <Button size="lg" className="bg-white text-orange-600 hover:bg-gray-100 font-bold px-8" data-testid="button-cta-signup">
-                      Start Free Trial
+                      See trial options
                       <ArrowRight className="ml-2 h-5 w-5" />
                     </Button>
                   </Link>
@@ -829,9 +829,9 @@ export default function HowToPickTrainingPlan() {
               <CardDescription className="text-white/90 text-lg mb-6 max-w-2xl mx-auto">
                 Get your personalized AI training plan built from your Strava data. Start your 7-day free trial today.
               </CardDescription>
-              <Link href="/auth">
+              <Link href="/auth?redirect=%2Fpricing">
                 <Button size="lg" className="bg-white text-purple-600 hover:bg-gray-100 font-bold" data-testid="button-final-cta">
-                  Start Free Trial
+                  See trial options
                 </Button>
               </Link>
             </CardHeader>

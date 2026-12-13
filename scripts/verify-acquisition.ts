@@ -4,13 +4,13 @@ import express from "express";
 import puppeteer from "puppeteer";
 import assert from "node:assert/strict";
 import { readFileSync,mkdtempSync,existsSync } from "node:fs";
-import { join } from "node:path";
+import { join,resolve } from "node:path";
 import { renderPublicDocument } from "../server/ssr/reactToolRenderer";
 import { yearInReviewAnnouncement } from "../server/ssr/yearInReviewAnnouncement";
 import { publicAcquisitionPaths } from "../shared/acquisition";
 
 Object.assign(globalThis,{React});
-const out=process.argv[2], web=join(out,"web"), html=readFileSync(join(web,"index.html"),"utf8");
+const out=resolve(process.argv[2]), web=join(out,"web"), html=readFileSync(join(web,"index.html"),"utf8");
 const app=express();
 app.disable("etag");
 app.use(express.static(web,{index:false}));
@@ -31,7 +31,7 @@ try {
  page.setDefaultTimeout(45000);page.setDefaultNavigationTimeout(60000);
  await page.setBypassServiceWorker(true);
  await page.setRequestInterception(true);
- let privateRequests=0;
+ let privateRequests=0,garminCount=0;
  const tracked:string[]=[];
  let state="guest",proof="ok";
  const go=async(path:string)=>{
@@ -55,11 +55,18 @@ try {
    if(!p.startsWith("/api/")&&r.method()==="GET")return void r.continue();
    const billingPeriod=u.searchParams.get("billingPeriod")||"monthly", annual=billingPeriod==="annual";
    const amount=annual?7999:799, eligible=state!=="used";
-   if(p==="/api/runs/training-recap")privateRequests++;
+   if(p==="/api/runs/training-recap"){
+     privateRequests++;
+     if(r.method()==="POST"){
+       assert.deepEqual(JSON.parse(r.postData()!),{source:"garmin",shareConsent:true});
+       const totals={runs:4,meters:9865,days:2,attribution:"Garmin Forerunner 265"};
+       return void r.respond({status:++garminCount===1?200:403,contentType:"application/json",body:JSON.stringify({week:totals,month:totals,miles:false})});
+     }
+   }
    if(p==="/api/analytics/funnel")tracked.push(r.postData()||"");
    const expired=p==="/api/auth/magic-link/verify"&&r.postData()?.includes("expired");
    const body=p==="/api/auth/magic-link/verify"?(expired?{code:"EXPIRED_TOKEN"}:{token:"local-only",user:{id:99999}}):
-     p==="/api/runs/training-recap"?{week:{runs:3,meters:12000,days:2},month:{runs:6,meters:24000,days:5},miles:false}:
+     p==="/api/runs/training-recap"?{week:{runs:3,meters:12000,days:2},month:{runs:6,meters:24000,days:5},miles:false,garminAvailable:true}:
      p==="/api/auth/user"?{id:99999,firstName:"Fixture",subscriptionPlan:"free",isAdmin:false}:
      p==="/api/stripe/subscription"?{subscriptionPlan:state==="paid"?"premium":"free",subscriptionStatus:state==="paid"?"active":"free"}:
      p==="/api/platform-stats"?{totalActivities:proof==="ok"?123456:proof==="empty"?null:0,asOf:"2026-12-01"}:
@@ -103,17 +110,29 @@ try {
  await see("See your own run analysis");
  await page.goBack();await see("6:24");
  await go("/running-pace-calculator");
- await click("main form button:not([type])");
+ await page.waitForSelector("main form[aria-busy=false] button:not([disabled])");await click("main form button:not([type])");
  await see("Even pacing");
  await see("9:09");
  await nav('main a[href$="#plan"]');
  await see("Loaded your goal");
  await page.waitForSelector('[data-testid="race-split-result"]');
+ assert.ok(await page.$('[data-testid="race-split-result"] a[href^="/auth?"]'));
  await page.goBack();await see("Even pacing");
  await page.reload();await see("Even pacing");
  await page.emulateMediaType("print");
  await page.pdf({path:join(out,"pace-print.pdf"),format:"A4"});
  await page.emulateMediaType("screen");
+ await nav('main a[href="/auth?redirect=%2Fdashboard"]');
+ assert.ok(!page.url().includes("14400"));
+ // Drop only the tab-local calculation; keep telemetry deduplication in this browser session.
+ await page.evaluate(()=>sessionStorage.removeItem("ra_pace_v1"));
+ await go("/auth/magic-link#token=fixture&redirect=%2Frunning-pace-calculator");
+ await see("My pace calculation");
+ await see("9:09");
+ await page.click('aside[aria-label="Your calculator result"] button');
+ await page.evaluate(()=>localStorage.removeItem("auth_token"));
+ await go("/running-pace-calculator");
+ await page.waitForSelector("main form[aria-busy=false] button:not([disabled])");await click("main form button:not([type])");await see("Even pacing");
  await go("/auth?error=strava_denied&redirect=%2Frunning-pace-calculator");
  await see("Continue your pace calculation");await nav('aside a[href="/running-pace-calculator"]');await see("Even pacing");
  await go("/auth/magic-link#token=expired&redirect=%2Frunning-pace-calculator");
@@ -145,6 +164,23 @@ try {
  assert.ok(existsSync(file),"Missing export: "+file);
  const png=readFileSync(file);assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1080,1350]);
  console.log("Downloaded",file);
+ await page.click("main > div.border-l-4 button");
+ await see("Garmin Forerunner 265");
+ await page.waitForSelector('main section button.bg-orange-700');
+ await page.click('main section button.bg-orange-700');
+ await see("sharing permissions changed");
+ assert.equal(garminCount,2);
+ assert.equal(await page.$('main section button.bg-orange-700'),null);
+ await page.click("main > button:nth-of-type(2)");
+ await page.type('input[name="distance"]',"12.3");
+ await page.type('input[name="runs"]',"2");
+ await page.type('input[name="days"]',"1");
+ await click("main form button");
+ await see("Self-reported totals");
+ await see("12.3 km");
+ await page.waitForSelector('main a[download]');
+ assert.equal(garminCount,2);
+ console.log("Garmin recheck and manual recap verified");
  await page.evaluate(()=>localStorage.removeItem("auth_token"));
  for(proof of ["empty","zero","failed"]){
    await Promise.all([page.waitForResponse(r=>r.url()===origin+"/api/platform-stats"),go("/")]);

@@ -25,7 +25,10 @@ test('connection pages deliver real, canonical, accessible content without an ac
     assert.match(html, /<main>/);
     assert.match(html, /Garmin/);
     assert.match(html, /Strava/);
-    assert.match(html, /href="\/auth"/);
+    assert.doesNotMatch(html, /href="\/auth"/);
+    const target=path==="/garmin"?"/settings#garmin":"/dashboard";
+    assert.ok(html.includes('href="/auth?redirect='+encodeURIComponent(target)+'"'),path);
+    if(path==="/garmin")assert.ok(html.includes('href="/auth?redirect=%2Frecovery"'));
     assert.doesNotMatch(html, /<svg[^>]*role="img"(?![^>]*aria-hidden="true")[^>]*>/);
     assert.doesNotMatch(html.match(/<title[^>]*>(.*?)<\/title>/)![1], /…|\.\.\./);
     if (path !== '/integrations') {

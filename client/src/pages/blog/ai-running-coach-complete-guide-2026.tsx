@@ -440,7 +440,7 @@ export default function AIRunningCoachGuide() {
                 <p className="mb-4">
                   Create a free account to sync a limited activity history and preview the analysis. Full AI coaching is available during the 7-day Premium trial and on Premium afterward.
                 </p>
-                <Link href="/auth">
+                <Link href="/auth?redirect=%2Fdashboard%3FopenChat%3Dnew">
                   <Button className="bg-white text-strava-orange hover:bg-gray-100" data-testid="cta-get-started-ai-coach">
                     Get Started Free <ArrowRight className="ml-2" size={16} />
                   </Button>
@@ -608,7 +608,7 @@ export default function AIRunningCoachGuide() {
                 Connect Strava for a limited free preview, or start the 7-day Premium trial for the complete AI coaching workflow.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Link href="/auth">
+                <Link href="/auth?redirect=%2Fdashboard%3FopenChat%3Dnew">
                   <Button size="lg" className="bg-white text-purple-600 hover:bg-gray-100" data-testid="cta-signup-bottom">
                     Start Free Now <ArrowRight className="ml-2" size={18} />
                   </Button>

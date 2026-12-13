@@ -106,29 +106,26 @@ export async function shoePayload(store: ShoeStore, slug: string) {
     store.getShoes({}),
     store.getShoeComparisonsByShoeId(shoe.id),
   ]);
-  const canonicalSlug =
-    canonicalizeShoeCatalog(
-      allShoes.filter(
-        (s) => normalizedShoeModelKey(s) === normalizedShoeModelKey(shoe),
-      ),
-    ).canonicalShoes[0]?.slug || shoe.slug;
+  const { canonicalShoes } = canonicalizeShoeCatalog(allShoes);
+  const canonicalSlug = canonicalShoes.find(s => normalizedShoeModelKey(s) === normalizedShoeModelKey(shoe))?.slug || shoe.slug;
   const seriesShoes = shoeSeriesHistory(shoe, allShoes).map(publicShoe);
-  const similarShoes = allShoes
-    .filter(
-      (s) =>
-        s.id !== shoe.id &&
-        s.slug &&
-        s.category === shoe.category &&
-        s.availability !== "upcoming",
-    )
-    .sort(
-      (a, b) =>
-        Number(b.dataSource === "running_warehouse") -
-          Number(a.dataSource === "running_warehouse") ||
-        a.brand.localeCompare(b.brand),
-    )
-    .slice(0, 4)
-    .map(publicShoe);
+  // A stable neighbourhood within each use case gives every model two
+  // incoming links, even when price or stack data is not available yet.
+  const peers = canonicalShoes.filter(s => s.slug && s.category === shoe.category)
+    .sort((a,b) => (a.stability ?? "").localeCompare(b.stability ?? "") ||
+      Number(!!a.hasCarbonPlate) - Number(!!b.hasCarbonPlate) ||
+      (a.price ?? Infinity) - (b.price ?? Infinity) || a.slug!.localeCompare(b.slug!));
+  const index = peers.findIndex(s => s.slug === canonicalSlug);
+  const neighbours = index < 0 ? [] : [-1, 1].map(offset => peers[(index + offset + peers.length) % peers.length]);
+  const gap = (a: number | null, b: number | null, scale: number) =>
+    a == null || b == null ? 1 : Math.min(2, Math.abs(a - b) / scale);
+  const difference = (s: RunningShoe) => Number(s.stability !== shoe.stability) * 3 +
+    Number(s.hasCarbonPlate !== shoe.hasCarbonPlate) * 2 + gap(s.price, shoe.price, 50) +
+    gap(s.weight, shoe.weight, 2) + gap(s.heelToToeDrop, shoe.heelToToeDrop, 4);
+  const alternatives = peers.filter(s => s.availability !== "upcoming")
+    .sort((a,b) => difference(a) - difference(b));
+  const similarShoes = Array.from(new Set([...neighbours, ...alternatives]))
+    .filter(s => s.slug !== canonicalSlug).slice(0, 4).map(publicShoe);
   return {
     shoe: publicShoe(shoe),
     collection: collections(allShoes).filter(c=>c.models.some(m=>m.slug===canonicalSlug)).map(({path,label})=>({path,label}))[0],
