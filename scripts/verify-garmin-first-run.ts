@@ -1,5 +1,6 @@
-// Run with node --import tsx scripts/verify-garmin-first-run.ts <local Vite build>
-// The browser uses synthetic records and cannot reach external services.
+// node --import tsx scripts/verify-garmin-first-run.ts <local Vite build | production | stage0 | stage1>
+// The fixture proxy may read published assets only. Browser API calls are always intercepted.
+import {usePublishedDashboard} from './dashboard-browser-assets';
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
 import express from 'express';
@@ -9,6 +10,7 @@ import type {GarminRun} from '../shared/garmin';
 
 const root=resolve(process.argv[2]||'dist/public');
 const app=express();
+usePublishedDashboard(app,process.argv[2]);
 app.use(express.static(root));
 app.use((_req,res)=>res.sendFile('index.html',{root}));
 const server=app.listen(0,'127.0.0.1');

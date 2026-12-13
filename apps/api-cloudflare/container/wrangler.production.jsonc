@@ -20,13 +20,13 @@
   "ratelimits": [{ "name": "UPLOAD_LIMITER", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }],
   "vars": {
     "GARMIN_RECAP_EXPORT_APPROVED": "false",
+    "GARMIN_FIRST_REPORT_ALERTS_APPROVED": "false",
     "APPLE_SUBSCRIPTIONS_ALLOW_SANDBOX": "true",
     "CLOUDFLARE_EMAIL_ACCOUNT_ID": "73d71a2bef58f7469ecb48e2b8e84c0e",
     "EMAIL_FROM": "RunAnalytics <hello@aitracker.run>",
     "APP_ROLE": "jobs",
     "GARMIN_SYNC_ENABLED": "true",
     "ENABLE_SIGNUP_PAYMENT_REMINDERS": "true",
-    "GARMIN_SYNC_ENABLED": "true",
     "HERMES_MCP_CLIENT_ID": "ra_mcp_client_L0o4CkpSbZeZ8xlI4MyQeNXh",
     "TELEGRAM_BOT_USERNAME": "hermes_3njyz3nxuousjmh2_bot",
     "ALLOWED_PRICE_IDS": "price_1SbtcfRwvWaTf8xfSEO4iKnc,price_1SbtcfRwvWaTf8xfwcVnrRf8",
@@ -73,7 +73,8 @@
   // Public coaching example, pace tools, training guides and opt-in recaps (888e8f1); no migrations.
   // SEO calculators, shoe expansion and paid attribution (80dfda1); D1 0048 applied.
   // Search optimization, calculator returns, permission-gated recaps (5af6546); no migrations.
-  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:16a5d37272473ed43716b436fba8b722a10072e4427a3a4c2cc827d80eb5c088",
+  // Garmin first run and dashboard conversion (8564e11). Alert emails and exports off.
+  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:b400afaa7916eba2a5f3ba2040debec39936aa63b0585793eb08d5d2e3fc0680",
     "instance_type":"standard-1","max_instances":2 }],
   "durable_objects": { "bindings": [{ "name":"WEB","class_name":"RunAnalyticsProduction" }] },
   "migrations": [{ "tag":"v1","new_sqlite_classes":["RunAnalyticsProduction"] }],

@@ -11,7 +11,7 @@ export function usePublishedDashboard(app: Express, source?: string) {
   app.use(async (req,res) => {
     if (req.method !== "GET") return void res.sendStatus(405);
     const path = /^\/assets\/[\w.-]+\.(js|css|woff2?|png|svg|webp)$/.test(req.path) ? req.path :
-      req.path === "/admin" ? "/admin" :
+      req.path === "/admin" || req.path === "/auth" ? req.path :
       ["/dashboard","/activity/101","/activity/102"].includes(req.path) ? "/dashboard" : null;
     if (!path) return void res.sendStatus(404);
     try {
