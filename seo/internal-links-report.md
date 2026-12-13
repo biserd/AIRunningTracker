@@ -14,11 +14,16 @@ Baseline 822e548. Unique literal internal source files, excluding chrome, dynami
 | /tools/race-predictor | 5 | 7 |
 
 Two static counts remain below three: split strategy receives additional dynamic goal links (#plan) from all five pace surfaces and training ranges are linked by the shared pace chart family. Neither is orphaned. Use article context rather than footer links. Compare search clicks and downstream activation after release; link counts do not establish performance.
+
 ## 2026-12-13 • Model pages
 
 Pre-change crawl: 558 sitemap pages. All 91 candidate models had zero inbound anchors, including navigation. [Before snapshot](reports/2026-12-13/internal-link-graph.before.json). Recorded separately to preserve the acquisition audit.
 
-Local SSR after: all 273 canonical models linked directly from the brand index and from at least two other models. No extra card/image hydration. Related models are grouped by use, support, plate and price, with additional alternatives ranked by specification gaps. Upcoming shoes are marked. [Incoming links by URL](reports/2026-12-13/internal-link-graph.json). Comparison links and global navigation do not count towards this minimum. This is not an indexing claim; recrawl production after release.
+Local SSR after: all 273 canonical models linked directly from the brand index and from at least two other models. No extra card/image hydration. Related models are grouped by use, support, plate and price, with additional alternatives ranked by specification gaps. Upcoming shoes are marked. [Incoming links by URL](reports/2026-12-13/internal-link-graph.json). Comparison links and global navigation do not count towards this minimum. This is not an indexing claim.
+
+**Production verified 2026-12-13.** [Live counts and referring models for every affected URL](reports/2026-12-13/production-links.json). All 558 sitemap URLs responded 200. All 273 models are linked from the catalogue. The 91 formerly orphaned models have 345 inbound model-to-model links plus 91 catalogue links. Every one has at least two other referring models, even excluding global chrome, navigation, self-links, nofollow links and comparisons.
+
+Twelve other routes had no non-navigation inbound link in this stricter check. Rechecked with navigation included: the five by-use categories are linked from /tools/shoes/compare, four pace routes from the pace tool menus, and About, Terms and the coaching guide from site navigation. None is a zero-link URL.
 
 | Previously orphaned model | Live before | Local after (minimum) | Example referring model |
 |---|---:|---:|---|

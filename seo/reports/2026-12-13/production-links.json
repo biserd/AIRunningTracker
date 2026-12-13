@@ -1,0 +1,1087 @@
+{
+  "origin": "https://aitracker.run",
+  "date": "2026-12-13",
+  "workerVersion": "aea9b3c8-f83c-4553-bb37-b893bb43246a",
+  "commit": "5af65469fc5fd152c8d16d9bc724b07bbfe97683",
+  "sitemapPages": 558,
+  "validSitemapPages": 558,
+  "models": 273,
+  "formerlyUnlinked": 91,
+  "confirmedLinked": 91,
+  "criteria": "HTTP 200, matching canonical, one H1, nonempty unique title and description, no noindex, plus a link from the catalogue and at least two distinct shoe models. Counts are unique referring paths in server HTML excluding navigation, header, footer, self and nofollow links. No claim re Google indexing.",
+  "pages": [
+    {
+      "url": "/tools/shoes/361-feisu-4-pro",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/adidas-adizero-adios-pro-2",
+        "/tools/shoes/adidas-takumi-sen-10",
+        "/tools/shoes/new-balance-fuelcell-supercomp-elite-v4",
+        "/tools/shoes/new-balance-sc-elite-v4",
+        "/tools/shoes/saucony-endorphin-pro-2"
+      ],
+      "inboundPageCount": 6
+    },
+    {
+      "url": "/tools/shoes/361-flame-ql",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-novablast-6",
+        "/tools/shoes/adidas-adizero-evo-sl",
+        "/tools/shoes/saucony-endorphin-azura"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/adidas-adistar-cs-2",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-gel-kayano-33",
+        "/tools/shoes/brooks-adrenaline-gts-26",
+        "/tools/shoes/saucony-echelon-11"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/altra-escalante-4",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/hoka-mach-6",
+        "/tools/shoes/lems-zenspeed-lite",
+        "/tools/shoes/saucony-kinvara-15"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/altra-experience-flow",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-novablast-5",
+        "/tools/shoes/adidas-ultraboost-5",
+        "/tools/shoes/altra-fwd-via",
+        "/tools/shoes/hoka-cielo-road",
+        "/tools/shoes/mount-to-coast-t1"
+      ],
+      "inboundPageCount": 6
+    },
+    {
+      "url": "/tools/shoes/altra-experience-wild-2",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/adidas-supernova-rise-2",
+        "/tools/shoes/altra-torin-7",
+        "/tools/shoes/asics-novablast-4"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/altra-fwd-via",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/altra-experience-flow",
+        "/tools/shoes/brooks-glycerin-max",
+        "/tools/shoes/kiprun-kd900x-ld",
+        "/tools/shoes/mount-to-coast-t1",
+        "/tools/shoes/nnormal-kjerag",
+        "/tools/shoes/the-north-face-flight-vectiv-sky-2"
+      ],
+      "inboundPageCount": 7
+    },
+    {
+      "url": "/tools/shoes/altra-olympus-6",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-trabuco-max-6",
+        "/tools/shoes/altra-lone-peak-8",
+        "/tools/shoes/asics-trabuco-max-3"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/altra-rivera-4",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/altra-torin-7",
+        "/tools/shoes/brooks-ghost-15",
+        "/tools/shoes/hoka-rincon-4"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/altra-torin-7",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-bloomstride",
+        "/tools/shoes/adidas-adizero-evo-sl",
+        "/tools/shoes/altra-rivera-4"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/asics-fujilite-4",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-trabuco-max-4",
+        "/tools/shoes/hoka-torrent-4",
+        "/tools/shoes/nike-wildhorse-8"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/asics-magic-speed-4",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/new-balance-fuelcell-sc-trainer-v3",
+        "/tools/shoes/puma-deviate-nitro-4",
+        "/tools/shoes/puma-deviate-nitro-3"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/brooks-catamount-4",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-sonicblast",
+        "/tools/shoes/lems-zenspeed-plus",
+        "/tools/shoes/new-balance-1080v15",
+        "/tools/shoes/new-balance-fresh-foam-x-1080v13",
+        "/tools/shoes/nike-terra-kiger-10",
+        "/tools/shoes/on-cloudflow-5"
+      ],
+      "inboundPageCount": 7
+    },
+    {
+      "url": "/tools/shoes/brooks-catamount-agil",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-novablast-5",
+        "/tools/shoes/mount-to-coast-t1"
+      ],
+      "inboundPageCount": 3
+    },
+    {
+      "url": "/tools/shoes/brooks-divide-5",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-launch-10",
+        "/tools/shoes/nike-winflo-11"
+      ],
+      "inboundPageCount": 3
+    },
+    {
+      "url": "/tools/shoes/brooks-launch-10",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-divide-5",
+        "/tools/shoes/new-balance-fuelcell-propel-v5"
+      ],
+      "inboundPageCount": 3
+    },
+    {
+      "url": "/tools/shoes/brooks-revel-8",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-launch-10",
+        "/tools/shoes/reebok-floatride-energy-5",
+        "/tools/shoes/saucony-excursion-tr17",
+        "/tools/shoes/under-armour-sonic-7"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/craft-nordlite-tempo",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/adidas-terrex-agravic-speed-ultra",
+        "/tools/shoes/altra-vanish-tempo-2",
+        "/tools/shoes/puma-deviate-nitro-4"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/hoka-challenger-8",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-adrenaline-gts-25",
+        "/tools/shoes/hoka-arahi-8",
+        "/tools/shoes/hoka-clifton-10",
+        "/tools/shoes/hoka-clifton-11",
+        "/tools/shoes/karhu-ikoni-3-0"
+      ],
+      "inboundPageCount": 6
+    },
+    {
+      "url": "/tools/shoes/hoka-cielo-road",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/hoka-skyflow",
+        "/tools/shoes/nike-streakfly-2",
+        "/tools/shoes/topo-ultraventure-4"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/hoka-mach-x3",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/adidas-ultraboost-light",
+        "/tools/shoes/brooks-hyperion-max-3",
+        "/tools/shoes/mizuno-neo-zen",
+        "/tools/shoes/nike-terra-kiger-10"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/hoka-rincon-4",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/altra-rivera-4",
+        "/tools/shoes/under-armour-sonic-7"
+      ],
+      "inboundPageCount": 3
+    },
+    {
+      "url": "/tools/shoes/hoka-skyflow",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/hoka-cielo-road",
+        "/tools/shoes/mount-to-coast-h1"
+      ],
+      "inboundPageCount": 3
+    },
+    {
+      "url": "/tools/shoes/inov8-trailtalon",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/inov8-trailfly",
+        "/tools/shoes/la-sportiva-bushido-iii",
+        "/tools/shoes/new-balance-fresh-foam-x-hierro-v8"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/inov8-trailfly",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/altra-lone-peak-8",
+        "/tools/shoes/inov8-trailtalon",
+        "/tools/shoes/la-sportiva-bushido-iii",
+        "/tools/shoes/la-sportiva-jackal-ii"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/karhu-ikoni-3-0",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/hoka-arahi-8",
+        "/tools/shoes/hoka-challenger-8",
+        "/tools/shoes/hoka-clifton-10",
+        "/tools/shoes/hoka-clifton-11",
+        "/tools/shoes/new-balance-fresh-foam-x-1080v13",
+        "/tools/shoes/on-cloudeclipse",
+        "/tools/shoes/on-cloudmonster",
+        "/tools/shoes/under-armour-infinite-elite"
+      ],
+      "inboundPageCount": 9
+    },
+    {
+      "url": "/tools/shoes/kiprun-kd-900x-2",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/adidas-ultraboost-light",
+        "/tools/shoes/nike-streakfly-2",
+        "/tools/shoes/on-cloudsurfer-max"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/kiprun-kd900x-ld",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/on-cloudboom-max",
+        "/tools/shoes/reebok-floatzig-x1"
+      ],
+      "inboundPageCount": 3
+    },
+    {
+      "url": "/tools/shoes/la-sportiva-akasha-ii",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-glycerin-max",
+        "/tools/shoes/nnormal-kjerag",
+        "/tools/shoes/vj-ultra-3"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/la-sportiva-bushido-iii",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/nike-pegasus-trail-5",
+        "/tools/shoes/nike-zegama-2",
+        "/tools/shoes/salomon-s-lab-ultra-3"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/la-sportiva-jackal-ii",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-caldera-7",
+        "/tools/shoes/la-sportiva-prodigio",
+        "/tools/shoes/saucony-xodus-ultra-2"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/la-sportiva-prodigio",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-trabuco-max-4",
+        "/tools/shoes/hoka-tecton-x-2"
+      ],
+      "inboundPageCount": 3
+    },
+    {
+      "url": "/tools/shoes/la-sportiva-prodigio-max",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/adidas-adizero-adios-pro-4",
+        "/tools/shoes/reebok-floatride-energy-x"
+      ],
+      "inboundPageCount": 3
+    },
+    {
+      "url": "/tools/shoes/la-sportiva-prodigio-pro",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/puma-deviate-elite-trail",
+        "/tools/shoes/saucony-endorphin-pro-3",
+        "/tools/shoes/skechers-aero-elite",
+        "/tools/shoes/the-north-face-flight-vectiv-pro-3"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/merrell-antora-4",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-novablast-4",
+        "/tools/shoes/brooks-hyperion-3",
+        "/tools/shoes/mizuno-wave-rider-27",
+        "/tools/shoes/saucony-ride-16",
+        "/tools/shoes/saucony-ride-17"
+      ],
+      "inboundPageCount": 6
+    },
+    {
+      "url": "/tools/shoes/mizuno-neo-zen",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-catamount-agil",
+        "/tools/shoes/hoka-mach-x3",
+        "/tools/shoes/nike-pegasus-plus",
+        "/tools/shoes/the-north-face-flight-vectiv-sky-2"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/mizuno-wave-inspire-20",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-adrenaline-gts-24",
+        "/tools/shoes/saucony-guide-17",
+        "/tools/shoes/saucony-guide-19"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/mizuno-wave-rebellion-flash-2",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/adidas-adizero-sl-2",
+        "/tools/shoes/brooks-hyperion-max-2",
+        "/tools/shoes/new-balance-rebel-v5",
+        "/tools/shoes/puma-deviate-pure-nitro",
+        "/tools/shoes/puma-liberate-nitro-3",
+        "/tools/shoes/saucony-endorphin-speed-5"
+      ],
+      "inboundPageCount": 7
+    },
+    {
+      "url": "/tools/shoes/mizuno-wave-rebellion-pro-2",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/hoka-cielo-x1",
+        "/tools/shoes/nike-alphafly-2",
+        "/tools/shoes/nike-alphafly-4",
+        "/tools/shoes/saucony-endorphin-elite-3"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/mount-to-coast-h1",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/hoka-skyflow",
+        "/tools/shoes/nike-vomero-18",
+        "/tools/shoes/topo-ultraventure-4",
+        "/tools/shoes/adidas-hyperboost-run"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/mount-to-coast-t1",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/altra-experience-flow",
+        "/tools/shoes/altra-fwd-via",
+        "/tools/shoes/brooks-catamount-agil",
+        "/tools/shoes/nike-vomero-plus"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/new-balance-fresh-foam-x-hierro-v8",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-caldera-7",
+        "/tools/shoes/brooks-cascadia-18",
+        "/tools/shoes/inov8-trailtalon",
+        "/tools/shoes/topo-athletic-traverse-2"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/new-balance-fuelcell-propel-v5",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-launch-10",
+        "/tools/shoes/under-armour-sonic-7"
+      ],
+      "inboundPageCount": 3
+    },
+    {
+      "url": "/tools/shoes/new-balance-fuelcell-sc-trainer-v3",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-magic-speed-4",
+        "/tools/shoes/puma-deviate-nitro-4",
+        "/tools/shoes/puma-deviate-nitro-3",
+        "/tools/shoes/puma-fast-rb-nitro-elite-2"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/new-balance-sc-elite-v4",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/361-feisu-4-pro",
+        "/tools/shoes/new-balance-fuelcell-supercomp-elite-v4",
+        "/tools/shoes/puma-deviate-elite-trail"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/nike-invincible-3",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-gel-slowcush",
+        "/tools/shoes/hoka-bondi-8",
+        "/tools/shoes/new-balance-fresh-foam-x-more-v5",
+        "/tools/shoes/puma-magnify-nitro-2"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/nike-pegasus-premium",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-glycerin-22",
+        "/tools/shoes/nike-vomero-premium",
+        "/tools/shoes/on-cloudboom-max",
+        "/tools/shoes/salomon-s-lab-pulsar-4"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/nike-terra-kiger-10",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-catamount-4",
+        "/tools/shoes/hoka-mach-x3",
+        "/tools/shoes/hoka-skyflow",
+        "/tools/shoes/lems-zenspeed-plus",
+        "/tools/shoes/topo-athletic-vista"
+      ],
+      "inboundPageCount": 6
+    },
+    {
+      "url": "/tools/shoes/nike-ultrafly",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/hoka-tecton-x-3",
+        "/tools/shoes/salomon-s-lab-ultra-glide-1-5",
+        "/tools/shoes/satisfy-therocker",
+        "/tools/shoes/x-bionic-terraskin-x00-c"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/nike-vomero-plus",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/adidas-supernova-rise",
+        "/tools/shoes/adidas-ultraboost-5",
+        "/tools/shoes/adidas-ultraboost-light",
+        "/tools/shoes/mount-to-coast-t1",
+        "/tools/shoes/nnormal-tomir-2-0"
+      ],
+      "inboundPageCount": 6
+    },
+    {
+      "url": "/tools/shoes/nike-vomero-premium",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-megablast",
+        "/tools/shoes/nike-pegasus-premium",
+        "/tools/shoes/on-cloudboom-max"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/nike-wildhorse-8",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-fujilite-4",
+        "/tools/shoes/hoka-torrent-4",
+        "/tools/shoes/puma-velocity-nitro-trail",
+        "/tools/shoes/salomon-sense-ride-5"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/nike-winflo-11",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-divide-5",
+        "/tools/shoes/reebok-floatride-energy-5"
+      ],
+      "inboundPageCount": 3
+    },
+    {
+      "url": "/tools/shoes/nike-zegama-2",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-caldera-7",
+        "/tools/shoes/la-sportiva-bushido-iii",
+        "/tools/shoes/new-balance-fresh-foam-x-hierro-v8",
+        "/tools/shoes/on-cloudsurfer-trail",
+        "/tools/shoes/salomon-ultra-glide-2"
+      ],
+      "inboundPageCount": 6
+    },
+    {
+      "url": "/tools/shoes/nnormal-kjerag",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-megablast",
+        "/tools/shoes/altra-fwd-via",
+        "/tools/shoes/kiprun-kd-900x-2",
+        "/tools/shoes/la-sportiva-akasha-ii"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/on-cloudboom-strike",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/hoka-rocket-x-3",
+        "/tools/shoes/hoka-tecton-x-3",
+        "/tools/shoes/satisfy-therocker"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/on-cloudeclipse",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/nike-vomero-18",
+        "/tools/shoes/on-cloudmonster"
+      ],
+      "inboundPageCount": 3
+    },
+    {
+      "url": "/tools/shoes/on-cloudrunner-2",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/adidas-adistar-cs-2",
+        "/tools/shoes/brooks-adrenaline-gts-24",
+        "/tools/shoes/brooks-adrenaline-gts-26",
+        "/tools/shoes/hoka-arahi-7",
+        "/tools/shoes/nike-structure-25",
+        "/tools/shoes/saucony-guide-17"
+      ],
+      "inboundPageCount": 7
+    },
+    {
+      "url": "/tools/shoes/on-cloudsurfer-max",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/kiprun-kd-900x-2",
+        "/tools/shoes/on-cloudflow-5",
+        "/tools/shoes/on-cloudmonster-2"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/on-cloudsurfer-next",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-bloomstride",
+        "/tools/shoes/asics-novablast-6",
+        "/tools/shoes/mizuno-wave-rider-29",
+        "/tools/shoes/new-balance-fresh-foam-x-1080v13",
+        "/tools/shoes/new-balance-fuelcell-propel-v5",
+        "/tools/shoes/saucony-guide-18"
+      ],
+      "inboundPageCount": 7
+    },
+    {
+      "url": "/tools/shoes/on-cloudultra-3",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/nike-vomero",
+        "/tools/shoes/nnormal-tomir-2-0",
+        "/tools/shoes/salomon-s-lab-pulsar-4",
+        "/tools/shoes/the-north-face-vectiv-enduris-4",
+        "/tools/shoes/topo-athletic-mtn-racer-4",
+        "/tools/shoes/vj-ultra-3"
+      ],
+      "inboundPageCount": 7
+    },
+    {
+      "url": "/tools/shoes/on-cloudvista-2",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-caldera-8",
+        "/tools/shoes/new-balance-fresh-foam-1080-v14",
+        "/tools/shoes/new-balance-fresh-foam-x-1080v14",
+        "/tools/shoes/on-cloudsurfer-7",
+        "/tools/shoes/the-north-face-vectiv-enduris-4",
+        "/tools/shoes/topo-athletic-vista",
+        "/tools/shoes/lululemon-wildfeel"
+      ],
+      "inboundPageCount": 8
+    },
+    {
+      "url": "/tools/shoes/puma-deviate-elite-trail",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/la-sportiva-prodigio-pro",
+        "/tools/shoes/new-balance-sc-elite-v4",
+        "/tools/shoes/saucony-endorphin-pro-5",
+        "/tools/shoes/the-north-face-flight-vectiv-pro-3"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/puma-foreverrun-nitro-2",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-glycerin-22",
+        "/tools/shoes/nike-pegasus-plus",
+        "/tools/shoes/nike-vomero",
+        "/tools/shoes/on-cloudsurfer-2",
+        "/tools/shoes/r-a-d-ufo"
+      ],
+      "inboundPageCount": 6
+    },
+    {
+      "url": "/tools/shoes/puma-liberate-nitro-3",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/adidas-adizero-sl-2",
+        "/tools/shoes/saucony-endorphin-speed-5"
+      ],
+      "inboundPageCount": 3
+    },
+    {
+      "url": "/tools/shoes/puma-magnify-nitro-2",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-ghost-max-2",
+        "/tools/shoes/hoka-bondi-8",
+        "/tools/shoes/new-balance-fresh-foam-x-more-v5",
+        "/tools/shoes/nike-invincible-3"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/r-a-d-ufo",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-megablast",
+        "/tools/shoes/asics-novablast-5",
+        "/tools/shoes/nnormal-kjerag",
+        "/tools/shoes/on-cloudsurfer-2",
+        "/tools/shoes/puma-foreverrun-nitro-2",
+        "/tools/shoes/the-north-face-flight-vectiv-sky-2",
+        "/tools/shoes/vj-ultra-3"
+      ],
+      "inboundPageCount": 8
+    },
+    {
+      "url": "/tools/shoes/reebok-floatride-energy-5",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-revel-8",
+        "/tools/shoes/nike-winflo-11",
+        "/tools/shoes/saucony-excursion-tr17",
+        "/tools/shoes/under-armour-sonic-7"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/reebok-floatride-energy-x",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/adidas-adizero-adios-pro-4",
+        "/tools/shoes/adidas-takumi-sen-10",
+        "/tools/shoes/la-sportiva-prodigio-max",
+        "/tools/shoes/nike-streakfly",
+        "/tools/shoes/nike-swooshfly",
+        "/tools/shoes/saucony-endorphin-pro-2"
+      ],
+      "inboundPageCount": 7
+    },
+    {
+      "url": "/tools/shoes/reebok-floatzig-x1",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/hoka-rocket-x-3",
+        "/tools/shoes/kiprun-kd900x-ld",
+        "/tools/shoes/on-cloudboom-max"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/salomon-s-lab-pulsar-4",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-megablast",
+        "/tools/shoes/nike-pegasus-premium"
+      ],
+      "inboundPageCount": 3
+    },
+    {
+      "url": "/tools/shoes/salomon-s-lab-ultra-3",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/hoka-tecton-x-2",
+        "/tools/shoes/nnormal-cadi-gtx"
+      ],
+      "inboundPageCount": 3
+    },
+    {
+      "url": "/tools/shoes/salomon-s-lab-ultra-glide-1-5",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/hoka-rocket-x-3",
+        "/tools/shoes/nike-ultrafly"
+      ],
+      "inboundPageCount": 3
+    },
+    {
+      "url": "/tools/shoes/salomon-sense-ride-5",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-fujilite-4",
+        "/tools/shoes/brooks-cascadia-18",
+        "/tools/shoes/hoka-torrent-3",
+        "/tools/shoes/nike-wildhorse-8",
+        "/tools/shoes/saucony-peregrine-14"
+      ],
+      "inboundPageCount": 6
+    },
+    {
+      "url": "/tools/shoes/salomon-speedcross-6",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-trabuco-14",
+        "/tools/shoes/nike-pegasus-trail-5",
+        "/tools/shoes/on-cloudsurfer-trail",
+        "/tools/shoes/saucony-peregrine-15"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/salomon-ultra-glide-2",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-trabuco-max-5",
+        "/tools/shoes/nike-pegasus-trail-5",
+        "/tools/shoes/nike-zegama-2",
+        "/tools/shoes/on-cloudsurfer-trail",
+        "/tools/shoes/salomon-s-lab-ultra-3"
+      ],
+      "inboundPageCount": 6
+    },
+    {
+      "url": "/tools/shoes/satisfy-therocker",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/hoka-tecton-x-3",
+        "/tools/shoes/nike-ultrafly",
+        "/tools/shoes/on-cloudboom-strike",
+        "/tools/shoes/salomon-s-lab-ultra-glide-1-5",
+        "/tools/shoes/x-bionic-terraskin-x00-c"
+      ],
+      "inboundPageCount": 6
+    },
+    {
+      "url": "/tools/shoes/saucony-kinvara-15",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/adidas-adizero-sl-2",
+        "/tools/shoes/altra-escalante-4"
+      ],
+      "inboundPageCount": 3
+    },
+    {
+      "url": "/tools/shoes/saucony-xodus-ultra-2",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/altra-olympus-6",
+        "/tools/shoes/asics-trabuco-max-3",
+        "/tools/shoes/la-sportiva-jackal-ii",
+        "/tools/shoes/nnormal-cadi-gtx"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/the-north-face-flight-vectiv-pro-3",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/la-sportiva-prodigio-pro",
+        "/tools/shoes/puma-deviate-elite-trail",
+        "/tools/shoes/puma-fast-r-2-nitro-elite",
+        "/tools/shoes/under-armour-velociti-elite"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/the-north-face-flight-vectiv-sky-2",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-glycerin-22",
+        "/tools/shoes/mizuno-neo-zen",
+        "/tools/shoes/r-a-d-ufo"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/the-north-face-vectiv-enduris-4",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/nnormal-tomir-2-0",
+        "/tools/shoes/on-cloudultra-3",
+        "/tools/shoes/on-cloudvista-2",
+        "/tools/shoes/topo-athletic-mtn-racer-4",
+        "/tools/shoes/under-armour-infinite-elite"
+      ],
+      "inboundPageCount": 6
+    },
+    {
+      "url": "/tools/shoes/topo-athletic-mtn-racer-4",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-divide-5",
+        "/tools/shoes/new-balance-fresh-foam-x-1080v13",
+        "/tools/shoes/on-cloudultra-3",
+        "/tools/shoes/the-north-face-vectiv-enduris-4",
+        "/tools/shoes/topo-ultraventure-4"
+      ],
+      "inboundPageCount": 6
+    },
+    {
+      "url": "/tools/shoes/topo-athletic-vista",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-glycerin-23",
+        "/tools/shoes/nike-terra-kiger-10"
+      ],
+      "inboundPageCount": 3
+    },
+    {
+      "url": "/tools/shoes/topo-ultraventure-4",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/adidas-adizero-evo-sl",
+        "/tools/shoes/hoka-cielo-road",
+        "/tools/shoes/topo-athletic-mtn-racer-4"
+      ],
+      "inboundPageCount": 4
+    },
+    {
+      "url": "/tools/shoes/under-armour-infinite-elite",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-glycerin-gts-22",
+        "/tools/shoes/on-cloudeclipse",
+        "/tools/shoes/on-cloudmonster",
+        "/tools/shoes/on-cloudsurfer-7",
+        "/tools/shoes/the-north-face-vectiv-enduris-4"
+      ],
+      "inboundPageCount": 6
+    },
+    {
+      "url": "/tools/shoes/under-armour-sonic-7",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-revel-8",
+        "/tools/shoes/hoka-rincon-4",
+        "/tools/shoes/new-balance-fuelcell-propel-v5",
+        "/tools/shoes/reebok-floatride-energy-5",
+        "/tools/shoes/saucony-excursion-tr17"
+      ],
+      "inboundPageCount": 6
+    },
+    {
+      "url": "/tools/shoes/under-armour-velociti-elite",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/altra-vanish-carbon-2",
+        "/tools/shoes/nike-vaporfly-3",
+        "/tools/shoes/nike-vaporfly-next-2",
+        "/tools/shoes/puma-fast-r-2-nitro-elite",
+        "/tools/shoes/the-north-face-flight-vectiv-pro-3"
+      ],
+      "inboundPageCount": 6
+    },
+    {
+      "url": "/tools/shoes/vj-ultra-3",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/asics-novablast-5",
+        "/tools/shoes/la-sportiva-akasha-ii",
+        "/tools/shoes/on-cloudultra-3",
+        "/tools/shoes/r-a-d-ufo"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/x-bionic-terraskin-x00-c",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-adrenaline-gts-24",
+        "/tools/shoes/hoka-tecton-x-3",
+        "/tools/shoes/on-cloudboom-strike",
+        "/tools/shoes/satisfy-therocker"
+      ],
+      "inboundPageCount": 5
+    },
+    {
+      "url": "/tools/shoes/lululemon-wildfeel",
+      "http": 200,
+      "inCatalogue": true,
+      "incomingModels": [
+        "/tools/shoes/brooks-glycerin-23",
+        "/tools/shoes/new-balance-fresh-foam-x-1080v14",
+        "/tools/shoes/adidas-hyperboost-run"
+      ],
+      "inboundPageCount": 4
+    }
+  ]
+}

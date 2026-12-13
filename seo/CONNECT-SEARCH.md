@@ -2,6 +2,13 @@
 
 The web server runs inside the Cloudflare Worker’s container. Codex connectors and browser sign-ins are not credentials the scheduled job can use. Run the one-time setup on your own computer. Never post the JSON, an authorization code, login, password or refresh token in chat, screenshots or an issue.
 
+**Production handoff (2026-12-13):** DataForSEO API authentication was verified via User Data, and its encrypted Worker binding was confirmed following deploy. The scheduled ranked-keyword request is separate and billable. Search Console is not connected yet. To add just Google, follow step 1, then use your own downloaded Desktop client file in the following commands. Skip step 2. Reauthorize in your browser for each invocation. The second command updates the production Worker after preflight; use it only if the first succeeds. It leaves DataForSEO intact.
+
+```powershell
+node scripts/connect-search.mjs --google "C:\Private\desktop-client.json"
+node scripts/connect-search.mjs --google "C:\Private\desktop-client.json" --apply
+```
+
 ## 1. Google (read-only)
 
 1. Confirm the account sees **aitracker.run** as a **Domain** property in [Search Console](https://search.google.com/search-console). An https-only URL prefix is not the same property.

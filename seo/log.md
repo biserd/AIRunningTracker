@@ -39,3 +39,10 @@ Local schedules active, device must be available. Daily at 06:00 ET; publish Tue
 - [Link review](internal-links-report.md): 558 live pages checked, 91 confirmed orphan models. Local SSR with 273 public models: all have at least three distinct internal entry points. Recheck the cloud audit after deployment.
 - [Search setup](CONNECT-SEARCH.md): Cloudflare version refresh, provider status, same-query CTR comparisons, controlled title revisions and rollback. No live Search Console or paid keyword access tested. No ranking claim.
 - Redirect and calculator return fixes, local manual recap and conditional Garmin-only recap. Strava stays excluded. No entitlement, sitemap date, or production changes.
+
+## 2026-12-13 — Growth release verified on aitracker.run
+
+- Application 5af6546, Worker aea9b3c8-f83c-4553-bb37-b893bb43246a, production container v114. Confirmed the same image and public bundle as staging. No D1 migration or billing change.
+- [Production link check](reports/2026-12-13/production-links.json): all 558 sitemap paths served HTTP 200 with self-canonicals, one H1, nonempty unique titles/descriptions and no detected noindex directive. 91/91 linked from the catalogue and at least two other models. No indexing or conversion claim.
+- Headless production browser: mobile 3:47:12 pace and desktop negative split plan reached the signup page and restored results on the dashboard using intercepted auth responses. No real email, signup or OAuth. Guest weekly 1080×1350 PNG downloaded, unchecked distance absent, no private data request. Weekly and monthly iPhone data previews and Web Share payload tested with local fixtures, not a physical device or third-party app. Private endpoint rejected anonymous access. Strava imports excluded; Garmin export flag explicitly false.
+- 150 local tests passed, web build and Worker checks passed. DataForSEO free authentication verified and encrypted binding confirmed. No paid data fetched manually. [Read-only Google setup](CONNECT-SEARCH.md) remains pending; do not infer search performance from missing data.

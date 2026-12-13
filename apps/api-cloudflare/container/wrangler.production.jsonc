@@ -19,6 +19,7 @@
   "r2_buckets": [{ "binding": "PUBLIC_ASSETS", "bucket_name": "aitracker-main-assets" }],
   "ratelimits": [{ "name": "UPLOAD_LIMITER", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }],
   "vars": {
+    "GARMIN_RECAP_EXPORT_APPROVED": "false",
     "APPLE_SUBSCRIPTIONS_ALLOW_SANDBOX": "true",
     "CLOUDFLARE_EMAIL_ACCOUNT_ID": "73d71a2bef58f7469ecb48e2b8e84c0e",
     "EMAIL_FROM": "RunAnalytics <hello@aitracker.run>",
@@ -71,7 +72,8 @@
   // Dashboard Conversion report and checkout tracking (33d6c2b); no migrations.
   // Public coaching example, pace tools, training guides and opt-in recaps (888e8f1); no migrations.
   // SEO calculators, shoe expansion and paid attribution (80dfda1); D1 0048 applied.
-  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:865ecb3a7d13bfbfd4241a4b4df054dd91532e6a65d98f366423b339b9207432",
+  // Search optimization, calculator returns, permission-gated recaps (5af6546); no migrations.
+  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:16a5d37272473ed43716b436fba8b722a10072e4427a3a4c2cc827d80eb5c088",
     "instance_type":"standard-1","max_instances":2 }],
   "durable_objects": { "bindings": [{ "name":"WEB","class_name":"RunAnalyticsProduction" }] },
   "migrations": [{ "tag":"v1","new_sqlite_classes":["RunAnalyticsProduction"] }],
