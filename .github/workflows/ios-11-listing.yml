@@ -1,0 +1,28 @@
+name: Run Analytics 1.1 listing
+on:
+  push:
+    tags: ['ra11-57-listing-*']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ra11-57-listing
+  cancel-in-progress: false
+jobs:
+  version:
+    if: github.repository == 'biserd/AIRunningTracker'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify Run Analytics and update only version 1.1
+        run: node scripts/ios-1.1/release.mjs
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
