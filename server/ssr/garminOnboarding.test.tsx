@@ -38,3 +38,16 @@ test('new Garmin data remains isolated from AI, marketing payloads and the Strav
  assert.match(readFileSync('server/garmin/routes.ts','utf8'),/dashboard\?welcome=garmin/);
  assert.match(readFileSync('client/src/pages/dashboard.tsx','utf8'),/!dashboardData\?\.user\?\.stravaConnected&&<GarminOnboarding/);
 });
+
+test('the sample and free tool precede any plan pitch; email is off unless explicitly eligible',()=>{
+ const wait={state:'waiting_for_run' as const,preview:null,activityCount:0,hasEmail:true};
+ const before=render(wait);
+ assert.match(before,/Explore a sample run/);
+ assert.match(before,/\/tools\/race-predictor/);
+ assert.doesNotMatch(before,/Explore Premium training plans|Email me once|href="\/pricing/);
+ assert.match(render({...wait,alert:'available'}),/Email me once/);
+ assert.match(render({...wait,alert:'requested'}),/Cancel my one-time email/);
+ assert.match(render(),/Explore Premium training plans/);
+ assert.match(render(),/garmin_dashboard/);
+ assert.doesNotMatch(render({hasPremium:true}),/Explore Premium training plans/);
+});

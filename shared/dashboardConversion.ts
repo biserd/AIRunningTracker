@@ -21,6 +21,8 @@ export type Counts = {
   actions: Record<string, number>;
   engagement: Pair; interest: Pair; intent: Pair; completion: Pair; conversion: Pair; newConversion: Pair; retention: Pair;
   legacyMatches: number;
+  garmin: { visitors:number; waiting:number; samples:number; predictor:number; reports:number;
+    opened:number; plans:number; checkout:number; trial:number; afterWaiting:number };
   channels: Record<Channel, { checkouts: number; trials: number; paid: number }>;
 };
 export type Period = { start: string; end: string; counts: Counts };

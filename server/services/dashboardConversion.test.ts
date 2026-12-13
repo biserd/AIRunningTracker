@@ -82,3 +82,28 @@ test("New York calendar boundaries respect daylight saving changes",()=>{
   assert.equal(new Date(startOfPeriod(Date.parse("2026-03-08T18:00Z"),1)).toISOString(),"2026-03-08T05:00:00.000Z");
   assert.equal(new Date(startOfPeriod(Date.parse("2026-11-01T21:00Z"),1)).toISOString(),"2026-11-01T04:00:00.000Z");
 });
+
+test("Garmin counts unique visible reports and only trials following the same report and checkout",async()=>{
+  const {db,user,event,action,report}=fixture();
+  try {
+    for(const id of [1,2,3,4,5]){
+      user(id,0);
+      action(id,0,"dashboard_started",{device:"mobile"});
+      action(id,0.01,"dashboard_context",{provider:id===4?"both":"garmin"});
+      action(id,0.1,"garmin_waiting");
+      action(id,0.11,"garmin_sample");
+      action(id,0.12,"garmin_predictor");
+      if(id!==3) {
+        action(id,1,"garmin_report");
+        action(id,1.1,"garmin_report");
+        action(id,1.2,"garmin_details");
+      }
+      action(id,1.3,"garmin_plans");
+      event(id,1.8,"checkout_session_created",{trialEligible:true,checkoutRef:"abandoned"+id},"garmin_dashboard");
+      event(id,2,"checkout_session_created",{trialEligible:true,checkoutRef:"ref"+id},"garmin_dashboard");
+      event(id,id===5?7:3,"trial_started",{subscriptionId:"sub"+id,checkoutRef:id===2?"other":"ref"+id},"garmin_dashboard");
+    }
+    const current=(await report(10,{provider:"garmin"})).current.counts;
+    assert.deepEqual(current.garmin,{visitors:4,waiting:4,samples:4,predictor:4,reports:3,opened:3,plans:3,checkout:3,trial:1,afterWaiting:3});
+  } finally { db.close(); }
+});

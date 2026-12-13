@@ -1,8 +1,10 @@
 import type { Express, RequestHandler } from 'express';
 import { GARMIN_CALLBACK_PATH, type GarminStatus } from '../../shared/garmin';
+import { GARMIN_APP_HANDOFF } from '../../shared/garminOnboarding';
 import { GarminClient, garminConfig } from './client';
 import { garminEqual } from './crypto';
 import { GarminStore } from './store';
+import {activeAlerts,registerFirstReportAlerts} from './firstReportAlerts';
 import {registerGarminHealthRoutes} from './healthRoutes';
 import {registerGarminDetailRoutes} from './detailsRoutes';
 import {GarminDetailsStore} from './detailsStore';
@@ -25,6 +27,7 @@ export interface GarminRouteDependencies {
 const unavailable: GarminStatus = { available: false, connected: false, status: 'not_connected', connectedAt: null, lastSyncAt: null, activityCount: 0 };
 export function registerGarminRoutes(app: Express, deps: GarminRouteDependencies) {
   registerGarminHealthRoutes(app,deps);
+  registerFirstReportAlerts(app,deps);
   registerGarminDetailRoutes(app,deps);
   registerGarminSendRoutes(app,deps);
   const config = deps.config ?? garminConfig;
@@ -78,21 +81,25 @@ export function registerGarminRoutes(app: Express, deps: GarminRouteDependencies
     const state = req.query.state;
     const signinState=readCookie(req,signinCookie);
     if(typeof state==='string'&&/^[A-Za-z0-9_-]{43}$/.test(state)&&signinState&&garminEqual(state,signinState)) {
+      let recoveryRedirect='';
       res.clearCookie(signinCookie,{httpOnly:true,secure:true,sameSite:'lax',path:GARMIN_CALLBACK_PATH});
       try {
         const settings=config(),signin=new GarminSignin(await deps.store(),settings.encryptionKey);
         const flow=await signin.consume(state);
-        if(req.query.error||typeof req.query.code!=='string'||!req.query.code||req.query.code.length>4096)return res.redirect('/auth?error=garmin_denied');
+        if (flow.returnTo===GARMIN_APP_HANDOFF) recoveryRedirect='&redirect='+encodeURIComponent(GARMIN_APP_HANDOFF);
+        if(req.query.error||typeof req.query.code!=='string'||!req.query.code||req.query.code.length>4096)return res.redirect('/auth?error=garmin_denied'+recoveryRedirect);
         const client=provider(),tokens=await client.exchange(req.query.code,flow.verifier),identity=await client.identity(tokens.access_token);
         if(!deps.session)throw new Error('GARMIN_SIGNIN_UNAVAILABLE');
-        const owner=await signin.resolve(identity,tokens,flow.consentStartedAt),token=await deps.session(owner.userId);
+        const owner=await signin.resolve(identity,tokens,flow.consentStartedAt,flow.returnTo===GARMIN_APP_HANDOFF),token=await deps.session(owner.userId);
         if(owner.status==='connected'&&deps.onConnected){
           try{await deps.onConnected(owner.userId);}catch{console.error(JSON.stringify({event:'garmin_admin_notification_failed'}));}
         }
         const nonce=randomBytes(16).toString('base64');
         res.set({'X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':`default-src 'none'; script-src 'nonce-${nonce}'; base-uri 'none'; frame-ancestors 'none'`});
         return res.type('html').send(garminSigninHtml(token,flow.returnTo||(owner.isNew?'/dashboard?welcome=garmin':'/dashboard'),nonce));
-      }catch{console.error(JSON.stringify({event:'garmin_signin_failed'}));return res.redirect('/auth?error=garmin_failed');}
+      }catch(error){
+        if(error instanceof Error && error.message==='GARMIN_NOT_LINKED')return res.redirect('/auth?error=garmin_not_linked&redirect='+encodeURIComponent(GARMIN_APP_HANDOFF));
+        console.error(JSON.stringify({event:'garmin_signin_failed'}));return res.redirect('/auth?error=garmin_failed'+recoveryRedirect);}
     }
     const browserState = req.headers.cookie?.split(';').map(part => part.trim()).find(part => part.startsWith(cookie + '='))?.slice(cookie.length + 1);
     if (typeof state !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(state) || !browserState || !garminEqual(state, browserState)) return res.redirect(signinState?'/auth?error=garmin_invalid_state':'/settings?garmin=invalid_state');
@@ -154,6 +161,8 @@ export function registerGarminRoutes(app: Express, deps: GarminRouteDependencies
         (status IN ('connected','permission_required') AND refresh_expires_at<?) LIMIT 5`)
         .bind(new Date(Date.now() + 7 * 86400_000).toISOString()).all<{ user_id: number }>();
       for (const row of rows.results) { try { await maintainGarminConnection(store, client, row.user_id); } catch { /* retry next minute */ } }
+      try { await (await activeAlerts(store))?.process(); }
+      catch { console.error(JSON.stringify({event:'garmin_alert_check_failed'})); }
       return res.json({ ok: true });
     } catch { return res.status(503).json({ message: 'Garmin maintenance unavailable.' }); }
   });

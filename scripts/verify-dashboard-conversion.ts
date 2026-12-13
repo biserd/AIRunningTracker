@@ -33,6 +33,10 @@ for(let id=1;id<=45;id++){
   for(const [k,action] of ["insight_visible","analysis_requested","analysis_visible","analysis_completed","coaching_requested","coaching_offer_visible","coaching_checkout_clicked"].entries()){
     if(id<=24-k*3)signal({action,offer:action==="coaching_checkout_clicked"?"trial":undefined});
   }
+  if(id%4===0){
+    signal({action:"garmin_waiting",session:"local"});
+    if(id<=12)signal({action:"garmin_report",session:"local"});
+  }
   if(id<=5)signal({trialEligible:true,checkoutRef:"local"},"checkout_session_created");
   if(id<=4)signal({subscriptionId:"test",checkoutRef:"local"},"trial_started");
 }
@@ -73,6 +77,12 @@ try {
   for(const [title,n] of [["Free visitors",45],["Viewed analysis",18],["Clicked trial",6],["Started a trial",4]] as const){
     assert.ok(await page.evaluate((title,n)=>[...document.querySelectorAll("div")].some(el=>el.textContent===title && el.nextElementSibling?.textContent===String(n)),title,n),title);
   }
+  const watch = await page.$eval('[data-testid="garmin-conversion"]', section=>
+    Object.fromEntries(Array.from(section.querySelectorAll('dt'),el=>[el.textContent,el.nextElementSibling?.textContent])));
+  assert.equal(watch['Visitors'],'6');
+  assert.equal(watch['Waiting for a run'],'6');
+  assert.equal(watch['Viewed report after waiting'],'3');
+  assert.equal(watch['Matched Stripe trial'],'0');
   await capture("desktop");
   await page.setViewport({width:390,height:844,isMobile:true});
   await wait("Where trials came from");

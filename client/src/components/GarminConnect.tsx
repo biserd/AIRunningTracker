@@ -7,6 +7,7 @@ import {Checkbox} from '@/components/ui/checkbox';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import {apiRequest} from '@/lib/queryClient';
 import {useToast} from '@/hooks/use-toast';
+import {GARMIN_APP_HANDOFF} from '@shared/garminOnboarding';
 import type {GarminStatus} from '@shared/garmin';
 
 export function GarminActivityConsent({checked,onChange}:{checked:boolean;onChange:(value:boolean)=>void}) {
@@ -21,8 +22,8 @@ export function GarminConnectButton({signIn=false,returnTo,className=''}:{signIn
   return <Dialog open={open} onOpenChange={value=>{setOpen(value);if(!value)setConsent(false);}}>
     <Button type="button" onClick={()=>setOpen(true)} className={`h-12 bg-teal-800 px-6 font-semibold text-white hover:bg-teal-900 ${className}`} data-testid={signIn?'button-garmin-login':'garmin-connect-button'}><Watch aria-hidden="true"/>Connect with Garmin</Button>
     <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-xl">
-      <DialogHeader><DialogTitle>Connect with Garmin</DialogTitle><DialogDescription>{signIn?'Sign in or create your RunAnalytics account using Garmin.':'Connect your Garmin account to RunAnalytics.'}</DialogDescription></DialogHeader>
-      {signIn&&<div className="space-y-3 text-sm leading-6 text-gray-600"><p>Already linked Garmin? You’ll return to your existing account. Otherwise, we’ll create a free account for you. Garmin doesn’t provide your email; you can add it later in Settings.</p><p className="rounded-lg bg-amber-50 p-3 text-amber-950">Already use Strava or email here? Sign in that way first, then connect Garmin in Settings to keep everything in one account.</p></div>}
+      <DialogHeader><DialogTitle>Connect with Garmin</DialogTitle><DialogDescription>{returnTo===GARMIN_APP_HANDOFF?'Use your existing account only. This will not create an account.':signIn?'Sign in or create your RunAnalytics account using Garmin.':'Connect your Garmin account to RunAnalytics.'}</DialogDescription></DialogHeader>
+      {signIn&&returnTo!==GARMIN_APP_HANDOFF&&<div className="space-y-3 text-sm leading-6 text-gray-600"><p>Already linked Garmin? You’ll return to your existing account. Otherwise, we’ll create a free account for you. Garmin doesn’t provide your email; you can add it later in Settings.</p><p className="rounded-lg bg-amber-50 p-3 text-amber-950">Already use Strava or email here? Sign in that way first, then connect Garmin in Settings to keep everything in one account.</p></div>}
       <p className="text-sm leading-6 text-gray-600">New run summaries will sync after you record and upload a run. You can enable health, sleep and HRV separately in Recovery after connecting.</p>
       <GarminActivityConsent checked={consent} onChange={setConsent}/>
       {signIn&&<p className="text-xs leading-5 text-gray-500">By continuing, you agree to the <a href="/terms" target="_blank" rel="noreferrer" className="underline">RunAnalytics Terms</a> and acknowledge our <a href="/privacy" target="_blank" rel="noreferrer" className="underline">Privacy Policy</a>.</p>}

@@ -47,7 +47,7 @@ function channel(row: Event): Channel {
   if (row.campaign || src?.startsWith("lifecycle:") || /^signup_day(1|7|14)$/.test(src ?? "")) return "email";
   if (!src || ["stripe_webhook","guest_checkout","unknown"].includes(src)) return "unknown";
   if (src==="pricing" || src.startsWith("pricing_")) return "pricing";
-  if (src.startsWith("dashboard_") || ["free_analysis_result","premium_preview_dashboard","dashboard"].includes(src)) return "dashboard";
+  if (src==="garmin_dashboard" || src.startsWith("dashboard_") || ["free_analysis_result","premium_preview_dashboard","dashboard"].includes(src)) return "dashboard";
   if (["locked_activity","activity_deep_dive"].includes(src)) return "activity";
   return "other";
 }
@@ -74,6 +74,25 @@ function observe(events: Event[], start: number, end: number, now: number) {
   const checkouts = window.filter(e=>e.event==="checkout_session_created" && e.eligible===1);
   const trials = window.filter(e=>e.event==="trial_started" && e.sub);
   const trial = trials[0];
+  // Distinct runners, in order, anchored to the first visit in this window.
+  // The old Garmin mount event did not prove visibility. Never treat it as a result.
+  const weekEvents = window.filter(e=>e.time < visit.time+week);
+  const watchAction = (action:string, after = visit.time) => weekEvents.find(e =>
+    e.event==="starter_journey" && e.action===action && e.time>=after);
+  const waiting = watchAction("garmin_waiting");
+  const report = watchAction("garmin_report");
+  const plans = report && watchAction("garmin_plans",report.time);
+  const planCheckouts = plans ? weekEvents.filter(e=>e.event==="checkout_session_created" &&
+    e.source==="garmin_dashboard" && e.time>=plans.time) : [];
+  const watch = {
+    waiting, report, plans, checkout:planCheckouts[0],
+    sample:watchAction("garmin_sample"), predictor:watchAction("garmin_predictor"),
+    opened:report && watchAction("garmin_details",report.time),
+    afterWaiting:waiting && watchAction("garmin_report",waiting.time),
+    // A runner may abandon one checkout and finish a new one. Only a matching trial counts.
+    trial:trials.find(e=>e.time < visit.time+week && planCheckouts.some(checkout=>
+      e.time>=checkout.time && (checkout.ref ? checkout.ref===e.ref : !e.ref && e.source==="garmin_dashboard"))),
+  };
   const matched = trial && checkouts.find(c=>c.time<=trial.time && (trial.ref || c.ref
     ? !!trial.ref && c.ref===trial.ref
     : !!c.source && c.source===trial.source && channel(c)!=="unknown"));
@@ -82,7 +101,7 @@ function observe(events: Event[], start: number, end: number, now: number) {
   const paid = !!trial && events.some(e=>e.event==="trial_converted" && e.sub===trial.sub &&
     e.time>=trial.time && e.time<trial.time+30*day);
   return {
-    audience, provider, device, mature: visit.time+week<=now,
+    audience, provider, device, watch, mature: visit.time+week<=now,
     currentDesign: visits.some(v=>v.time>=release), seen, followed, checkouts, trial, matched, trialChannel, paid,
     trialInWeek: !!trial && trial.time<visit.time+week,
     paidMature: !!trial && trial.time+30*day<=now,
@@ -97,8 +116,15 @@ function summarize(list:Runner[]): Counts {
   const count = (test:(r:Runner)=>unknown) => list.filter(test).length;
   const pair = (eligible:(r:Runner)=>unknown, success:(r:Runner)=>unknown) =>
     ({total:count(eligible),count:count(r=>eligible(r) && success(r))});
+  const garmin = list.filter(r=>r.provider==="garmin");
+  const watchCount = (step:keyof Runner["watch"])=>garmin.filter(r=>r.watch[step]).length;
   const ordered = (a:string,b:string) => pair(r=>r.seen(a),r=>r.followed(a,b));
   return {
+    garmin: {
+      visitors:garmin.length,waiting:watchCount("waiting"),samples:watchCount("sample"),predictor:watchCount("predictor"),
+      reports:watchCount("report"),opened:watchCount("opened"),plans:watchCount("plans"),
+      checkout:watchCount("checkout"),trial:watchCount("trial"),afterWaiting:watchCount("afterWaiting"),
+    },
     visitors:list.length, newVisitors:count(r=>r.audience==="new"),
     checkouts:count(r=>r.checkouts.length), trials:count(r=>r.trial), paid:count(r=>r.paid),
     trialClicks:count(r=>r.clicks.some(c=>c.offer==="trial")),

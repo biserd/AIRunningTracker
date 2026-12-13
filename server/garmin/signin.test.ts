@@ -6,6 +6,7 @@ import express from 'express';
 import type {AddressInfo} from 'node:net';
 import type {AtomicSqlDatabase} from '../d1/jobStore';
 import type {SqlStatement} from '../d1/activities';
+import {FirstReportAlerts,registerFirstReportAlerts,type ReportMailer} from './firstReportAlerts';
 import {GarminStore} from './store';
 import {GarminSignin,garminReturnTo,garminSigninHtml} from './signin';
 import {GarminClient,type GarminConfig,type GarminTokens} from './client';
@@ -95,5 +96,132 @@ test('public sign-in requires consent and same origin, binds cookies and PKCE, r
     const deniedStart=await start({activityConsent:true}),deniedCookie=deniedStart.headers.get('set-cookie')!.split(';')[0],deniedUrl=new URL((await deniedStart.json()).url);
     const denied=await fetch(origin+'/api/garmin/callback?state='+deniedUrl.searchParams.get('state')+'&error=access_denied',{headers:{Cookie:deniedCookie},redirect:'manual'});
     assert.equal(denied.headers.get('location'),'/auth?error=garmin_denied');assert.equal(exchanges,1);assert.equal(notifications,1);
+    const recovery='/dashboard?setup=garmin-email';
+    const openRecovery=async(query:string)=>{
+      const response=await start({activityConsent:true,returnTo:recovery});
+      const authUrl=new URL((await response.json()).url);
+      return fetch(origin+'/api/garmin/callback?state='+authUrl.searchParams.get('state')+query,
+        {headers:{Cookie:response.headers.get('set-cookie')!.split(';')[0]},redirect:'manual'});
+    };
+    const canceled=await openRecovery('&error=access_denied');
+    assert.equal(canceled.headers.get('location'),'/auth?error=garmin_denied&redirect='+encodeURIComponent(recovery));
+    const linked=await openRecovery('&code=valid-code');
+    const returned=await linked.text();
+    assert.ok(returned.includes('local-session-3') && returned.includes(recovery));
+    assert.equal(f.sqlite.prepare('SELECT count(*) AS n FROM users').get()?.n,3);
   }finally{await new Promise<void>(resolve=>server.close(()=>resolve()));f.sqlite.close();}
+});
+
+test('app recovery must resolve a linked Garmin identity and never sign up a new account',async()=>{
+  const f=fixture(), identity={userId:'one',permissions:['ACTIVITY_EXPORT']};
+  try {
+    assert.equal(garminReturnTo('/dashboard?setup=garmin-email'),'/dashboard?setup=garmin-email');
+    await assert.rejects(f.signin.resolve(identity,tokens,f.now(),true),/GARMIN_NOT_LINKED/);
+    assert.equal(f.sqlite.prepare('SELECT count(*) AS n FROM users').get()?.n,2);
+    await f.store.save(1,identity,tokens,f.now());
+    const result=await f.signin.resolve(identity,tokens,f.now(),true);
+    assert.equal(result.userId,1);
+    assert.equal(result.isNew,false);
+    await f.store.disconnect(1);
+    await assert.rejects(f.signin.resolve(identity,tokens,f.now(),true),/GARMIN_NOT_LINKED/);
+  } finally { f.sqlite.close(); }
+});
+
+async function alertFixture() {
+  const f=fixture(), sent:string[]=[];
+  f.sqlite.exec(`ALTER TABLE users ADD COLUMN marketing_consent_source TEXT;
+    ALTER TABLE users ADD COLUMN marketing_unsubscribed_at TEXT;
+    ALTER TABLE users ADD COLUMN marketing_suppression_reason TEXT;
+    UPDATE users SET marketing_consent_source='verified_account_email',marketing_consent_status='consented',marketing_opt_out=0;`);
+  f.sqlite.exec(readFileSync('apps/d1-migration/migrations/0049_garmin_first_report_alerts.sql','utf8'));
+  await f.store.save(1,{userId:'one',permissions:['ACTIVITY_EXPORT']},tokens,f.now());
+  const mail:ReportMailer={
+    isConfigured:()=>true,
+    checkCloudflareSuppression:async()=>({status:'clear'}),
+    sendEmail:async(message,n)=>{assert.equal(n,1);sent.push(JSON.stringify(message));return true;}
+  };
+  const run=(distance=5000)=>{
+    const at=new Date(f.now()).toISOString();
+    f.sqlite.prepare("INSERT INTO garmin_activity_summaries(user_id,activity_id,start_date,summary,received_at) VALUES (1,?,?,?,?)")
+      .run('run'+distance,at,JSON.stringify({distance,duration:1820,name:'Private route'}),at);
+  };
+  const alerts=new FirstReportAlerts(f.store.db,mail,f.now);
+  return {...f,alerts,mail,sent,run};
+}
+
+test('a single requested alert survives concurrent ticks and never includes activity data', async()=>{
+  const f=await alertFixture();
+  try {
+    assert.equal(await f.alerts.status(2),'off');
+    assert.equal(await f.alerts.status(1),'available');
+    await f.alerts.request(1);
+    await f.alerts.request(1);
+    f.run(500);
+    await f.alerts.process();
+    assert.equal(f.sent.length,0);
+    assert.equal(await f.alerts.status(1),'requested');
+    f.advance(1000);
+    f.run();
+    await Promise.all([f.alerts.process(),f.alerts.process()]);
+    await f.alerts.process();
+    assert.equal(f.sent.length,1);
+    assert.doesNotMatch(f.sent[0],/private route|1820|5000|garmin|token=/i);
+    assert.match(f.sent[0],/aitracker.run\/dashboard/);
+    await assert.rejects(f.alerts.request(1),/ALERT_UNAVAILABLE/);
+  } finally { f.sqlite.close(); }
+});
+
+test('withdrawal, consent loss during preflight, suppression, unverified email, disconnection and expiry prevent sending',async()=>{
+  for (const reason of ['cancel','optout','suppressed','unavailable','address','disconnect','expiry','unverified']) {
+    const f=await alertFixture();
+    try {
+      if(reason==='unverified'){
+        f.sqlite.exec("UPDATE users SET marketing_consent_source='unknown'");
+        await assert.rejects(f.alerts.request(1),/ALERT_UNAVAILABLE/);
+        continue;
+      }
+      await f.alerts.request(1);
+      if(reason==='cancel')await FirstReportAlerts.cancel(f.store.db,1);
+      if(reason==='expiry')f.advance(31*86400000);
+      if(reason==='address')f.sqlite.exec("UPDATE users SET email='changed@example.test' WHERE id=1");
+      if(reason==='optout')f.mail.checkCloudflareSuppression=async()=>{
+        f.sqlite.exec("UPDATE users SET marketing_opt_out=1 WHERE id=1");
+        return {status:'clear'};
+      };
+      if(reason==='suppressed'||reason==='unavailable') f.mail.checkCloudflareSuppression=async()=>({status:reason});
+      f.run();
+      if(reason==='disconnect')await f.store.disconnect(1);
+      await f.alerts.process();
+      assert.equal(f.sent.length,0,reason);
+    } finally { f.sqlite.close(); }
+  }
+});
+
+test('alert route defaults off and limits cancellations to the authenticated owner', async()=>{
+  const f=await alertFixture(),app=express();
+  const initial=process.env.GARMIN_FIRST_REPORT_ALERTS_APPROVED;
+  delete process.env.GARMIN_FIRST_REPORT_ALERTS_APPROVED;
+  app.use(express.json());
+  registerFirstReportAlerts(app,{store:async()=>f.store,authenticate:(req,res,next)=>{
+    if(!req.get('X-Test-User'))return void res.sendStatus(401);
+    (req as any).user={id:Number(req.get('X-Test-User'))};next();
+  }});
+  const server=app.listen(0,'127.0.0.1');
+  await new Promise<void>(resolve=>server.once('listening',resolve));
+  const url='http://127.0.0.1:'+(server.address() as AddressInfo).port+'/api/garmin/first-run-alert';
+  const request=(owner:string,enabled:unknown)=>fetch(url,{method:'POST',headers:{'X-Test-User':owner,'Content-Type':'application/json'},body:JSON.stringify({userId:1,enabled})});
+  try {
+    assert.equal((await request('',true)).status,401);
+    assert.equal((await request('1','false')).status,400);
+    assert.equal((await request('1',true)).status,404);
+    await f.alerts.request(1);
+    assert.equal((await request('2',false)).status,200);
+    assert.equal(await f.alerts.status(1),'requested');
+    assert.equal((await request('1',false)).status,200);
+    assert.equal(await f.alerts.status(1),'available');
+  } finally {
+    if(initial!==undefined)process.env.GARMIN_FIRST_REPORT_ALERTS_APPROVED=initial;
+    await new Promise<void>(resolve=>server.close(()=>resolve()));
+    f.sqlite.close();
+  }
 });

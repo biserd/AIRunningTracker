@@ -1,6 +1,7 @@
 export const optionalGrowthSettings = [
   "SEO_DATAFORSEO_AUTH","SEO_GOOGLE_CLIENT_ID","SEO_GOOGLE_CLIENT_SECRET","SEO_GOOGLE_REFRESH_TOKEN",
   "GARMIN_RECAP_EXPORT_APPROVED",
+  "GARMIN_FIRST_REPORT_ALERTS_APPROVED",
 ] as const;
 /** Explicit allowlist: no Replit connector identity or development keys enter production. */
 export function productionEnvironment(values: object): Record<string, string> {

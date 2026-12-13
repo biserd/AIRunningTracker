@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Activity, Eye, EyeOff, Mail, CheckCircle2 } from "lucide-react";
 import { SiStrava } from "react-icons/si";
+import {GARMIN_APP_HANDOFF} from '@shared/garminOnboarding';
 import {GarminConnectButton} from '@/components/GarminConnect';
 import {useAuth} from '@/hooks/useAuth';
 import { apiRequest } from "@/lib/queryClient";
@@ -46,7 +47,7 @@ export default function AuthPage() {
 
     if (stravaError) {
       const message = stravaError.startsWith('garmin_')
-        ? (stravaError==='garmin_denied'?'Garmin connection was cancelled.':stravaError==='garmin_invalid_state'?'Your Garmin sign-in expired. Please start again.':'Garmin sign-in failed. Please try again.')
+        ? (stravaError==='garmin_not_linked'?'That Garmin account is not linked. Choose your original Garmin account. No new account was created.':stravaError==='garmin_denied'?'Garmin connection was cancelled.':stravaError==='garmin_invalid_state'?'Your Garmin sign-in expired. Please start again.':'Garmin sign-in failed. Please try again.')
         : stravaError === "strava_denied"
           ? "Strava connection was cancelled."
           : "Strava sign-in failed. Please try again.";
@@ -118,6 +119,15 @@ export default function AuthPage() {
       setMagicLinkSubmitting(false);
     }
   };
+
+  if (requestedRedirect === GARMIN_APP_HANDOFF) return (
+    <main className="mx-auto max-w-md space-y-5 px-5 py-12">
+      <h1 className="text-2xl font-bold">Use your Garmin account in the app</h1>
+      <p>Sign in with the Garmin account you already linked. Verify your email on the dashboard, then use it to sign in on your iPhone or iPad.</p>
+      <GarminConnectButton signIn returnTo={GARMIN_APP_HANDOFF} className="w-full"/>
+      <Link className="inline-flex min-h-11 items-center underline" href="/auth">Other sign-in options</Link>
+    </main>
+  );
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">

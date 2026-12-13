@@ -74,6 +74,21 @@ function Results({data:d, filters}:{data:ConversionReport;filters:Filters}) {
         <div key={title} className={card}><div className={note}>{title}</div>
           <strong className="text-3xl tracking-tight text-slate-950">{n}</strong></div>)}
     </div>
+    {c.garmin && (filters.provider==="all"||filters.provider==="garmin") && <article className={card} data-testid="garmin-conversion">
+      <h3 className="font-semibold">Garmin only · first 7 days</h3>
+      <p className={note}>Unique free visitors without Strava at their first dashboard visit in the selected window. Recent weeks are still filling in. Examples never count as personal reports.</p>
+      <dl className="mt-3 grid gap-x-6 sm:grid-cols-2">
+        {([["Visitors",c.garmin.visitors],["Waiting for a run",c.garmin.waiting],
+          ["Explored a sample",c.garmin.samples],["Opened race predictor",c.garmin.predictor],
+          ["Viewed personal report",c.garmin.reports],["Viewed report after waiting",c.garmin.afterWaiting],
+          ["Opened run from report",c.garmin.opened],["Explored plans after report",c.garmin.plans],
+          ["Created plan checkout",c.garmin.checkout],["Matched Stripe trial",c.garmin.trial]] as const)
+          .map(([title,count])=><div key={title} className="flex justify-between gap-3 border-b py-2 text-sm">
+            <dt>{title}</dt><dd className="font-semibold tabular-nums">{count}</dd>
+          </div>)}
+      </dl>
+      <p className={note}>Report views require one second in view. The plan path requires report → plans → Garmin dashboard checkout → confirmed trial. Earlier page loads aren’t counted as views.</p>
+    </article>}
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-teal-950 p-5 text-white">
       <div><h3 className="font-semibold">{filters.audience==="returning"?"Returning":"New"} runner → trial in 7 days</h3>
         <p className="text-sm text-teal-100">{kpi.total ? kpi.count+" of "+kpi.total+" with full follow-up" : "No completed weeks"} · {pending} pending</p></div>

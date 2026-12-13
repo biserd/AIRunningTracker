@@ -492,6 +492,10 @@ export default function Dashboard() {
   const freeDashboard = isFree && !subscriptionLoading && !fromDayOne;
   const freeStrava = freeDashboard && dashboardData.user.stravaConnected;
   const member = isPremium && !fromDayOne;
+  const watchOnly = runningFeed.data?.garminConnected && !dashboardData.user.stravaConnected;
+  // On mixed accounts keep the normal Strava verification flow. When activity
+  // access is off, email setup can still proceed without requesting more data.
+  const appHandoff = typeof window!=='undefined' && new URLSearchParams(window.location.search).get('setup')==='garmin-email';
   const openMemberCoach = () => {
     setFromStarter(false);
     setSelectedConversationId(undefined);
@@ -570,6 +574,13 @@ export default function Dashboard() {
       <EmailCaptureModal open={showEmailCaptureModal && !subscriptionLoading && !freeStrava} />
 
       <main className={`max-w-7xl mx-auto px-4 sm:px-6 sm:py-8 ${member ? "py-3" : "py-6"}`}>
+        {appHandoff && !watchOnly && !showEmailCaptureModal && (
+          <section className="mb-5 rounded-xl border bg-white p-5" aria-label="Use your account in the app">
+            {dashboardData.user.email || user.email
+              ? <p role="status">This account already has an email. Return to the app and sign in with that same address.</p>
+              : <><h2 className="mb-3 text-xl font-bold">Verify your email to sign in on iPhone or iPad</h2><VerifiedEmailForm /></>}
+          </section>
+        )}
         {member ? <MemberDashboard
           userId={user.id} trial={status === "trialing"} trialEndsAt={trialEndsAt}
           runs={runningFeed.data?.recent ?? []} weekly={runningFeed.data?.stats}
@@ -625,6 +636,7 @@ export default function Dashboard() {
         {!(freeStrava && showEmailCaptureModal) && <>
         {freeDashboard && <StarterActions
           hasStrava={!!dashboardData?.user?.stravaConnected}
+          watchOnly={watchOnly}
           runs={runningFeed.data?.recent ?? []}
           units={runningFeed.data?.unitPreference}
           onOpenCoach={() => { setFromStarter(true); setSelectedConversationId(undefined); setIsChatOpen(true); }}
@@ -635,7 +647,11 @@ export default function Dashboard() {
             {today}
           </details>
         ) : !member && today && <div className="mb-6">{today}</div>}
-        {!member && !freeStrava && connections}
+        {!member && !freeStrava && (watchOnly ?
+          <details className="mb-5 rounded-xl border bg-white px-4">
+            <summary className="cursor-pointer py-3 text-sm font-semibold text-teal-800">Manage running connections</summary>
+            {connections}
+          </details> : connections)}
         {member && !!runningFeed.data?.recent.length && <details className="mb-5 rounded-xl border bg-white px-4">
           <summary className="cursor-pointer py-3 text-sm font-semibold text-teal-800">Sync &amp; manage running connections</summary>
           {connections}

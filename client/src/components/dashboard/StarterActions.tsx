@@ -8,7 +8,8 @@ import { STARTER_GOALS, STARTER_SOURCE, STARTER_WEEK_URL, starterWeekWorkouts, t
 
 const exploreRunHref = (href: string) => `${href}${href.includes("?") ? "&" : "?"}from=${STARTER_SOURCE}`;
 
-export function StarterActions({ runs, units, onOpenCoach, hasStrava }: {
+export function StarterActions({ runs, units, onOpenCoach, hasStrava, watchOnly }: {
+  watchOnly?: boolean;
   hasStrava: boolean;
   runs: FeedRun[];
   units?: string;
@@ -28,10 +29,10 @@ export function StarterActions({ runs, units, onOpenCoach, hasStrava }: {
   return (
     <section aria-label="Free running tools" className="mb-6">
       <div className="flex flex-wrap items-center gap-x-3 rounded-xl border bg-white px-2 py-1 sm:px-3">
-        <Link className={linkClass} href={hasStrava ? "/activities" : runUrl ? exploreRunHref(runUrl) : `/tools/race-predictor?source=${STARTER_SOURCE}`} data-testid="starter-explore">
+        {!watchOnly && <Link className={linkClass} href={hasStrava ? "/activities" : runUrl ? exploreRunHref(runUrl) : `/tools/race-predictor?source=${STARTER_SOURCE}`} data-testid="starter-explore">
           <Footprints className="h-4 w-4" aria-hidden="true" />
           {hasStrava ? "Browse runs" : runUrl ? "Explore my last run" : "Predict my race time"}
-        </Link>
+        </Link>}
         <Link className={linkClass} href={STARTER_WEEK_URL} data-testid="starter-plan">
           <CalendarDays className="h-4 w-4" aria-hidden="true" />
           {week ? "Open my saved week" : "Preview my first week"}
@@ -40,7 +41,7 @@ export function StarterActions({ runs, units, onOpenCoach, hasStrava }: {
           <MessageSquare className="h-4 w-4" aria-hidden="true" />Ask the coach
         </button>
       </div>
-      {baseline && <details className="mt-4 rounded-xl border bg-white p-4">
+      {baseline && !watchOnly && <details className="mt-4 rounded-xl border bg-white p-4">
         <summary className="cursor-pointer font-semibold">Compare with a run of a similar distance</summary>
         <p className="mt-2 text-sm text-gray-600">Your latest run and the most recent displayed run within 20% of its distance, from the same source. These times don’t account for terrain or effort.</p>
         <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">

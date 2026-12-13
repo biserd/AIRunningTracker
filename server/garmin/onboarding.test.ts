@@ -32,3 +32,13 @@ test('onboarding is owner scoped, private, available to free users and clears pr
     revoke=true;const withdrawn=await(await fetch(url,{headers:{Authorization:'Bearer test'}})).json();assert.equal(withdrawn.state,'not_connected');assert.equal(withdrawn.preview,null);assert.equal(withdrawn.activityCount,0);
   }finally{await new Promise<void>(r=>server.close(()=>r()));}
 });
+
+test('report compares only earlier similar runs, sums the available feed and converts pace differences',()=>{
+  const prior={...run,id:'first',duration:1830,startDate:'2026-11-06T00:00:00Z'};
+  const runs=[prior,{...run,id:'far',distance:10000,startDate:'2026-11-07T00:00:00Z'},run,
+    {...run,id:'future',startDate:'2026-12-01T00:00:00Z'}, {...run,id:'old',startDate:'2026-09-01T00:00:00Z'}];
+  assert.deepEqual(garminRunPreview(runs,'km',now)?.comparison,{difference:'6 sec/km faster',priorDate:prior.startDate,priorPace:'6:06 /km'});
+  assert.deepEqual(garminRunPreview(runs,'km',now)?.recent,{count:3,distance:'20.00 km'});
+  assert.equal(garminRunPreview(runs,'mi',now)?.comparison?.difference,'10 sec/mi faster');
+  assert.equal(garminRunPreview(runs.slice(1),'mi',now)?.comparison,null);
+});
