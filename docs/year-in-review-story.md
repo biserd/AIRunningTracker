@@ -73,6 +73,8 @@ Verified production release: source `e406554`, Worker `9d127683-7317-485e-a45f-7
 - Optional local entries replace the corresponding highlights and are labeled self-reported. Clearing an entry restores its default; switching years or leaving the page clears the entries. Invalid entries disable download. Retry rebuilds a failed image. Nothing is saved to the runner's profile.
 - QA: build the web bundle, then run `node --import tsx scripts/verify-year-review-posters.ts dist/public`. Uses isolated synthetic responses, checks the PNG digest against its preview and tests the weekly/monthly paths. No claim about on-device iOS exports or user engagement. The iOS renderer and provider permissions are unchanged.
 
+- Production, Dec 15, 2026: web source `bf2f3bf`, Worker `27569649-7695-4ed9-b410-83ccadfda0fd`, container v117 (`sha256:353eb211b8449fa6a7dcd424575552d751c74befa334549e24d4187cc92c4fb5`). Tested the deployed web bundle with isolated synced, first-party and timer-only responses. Each Feed (1080 × 1350) and Stories (1080 × 1920) download matched the preview byte for byte. Weekly/monthly smoke checks passed; guest recap access returned 401. The native redesign ships separately.
+
 ## Weekly and monthly web cards (separate from annual exports)
 
 The /training-recap page supports a fictional example, local self-entered totals and signed-in first-party recordings. Manual mode creates a single period on this device. No server request submits the values. No provider data is added to annual exports.

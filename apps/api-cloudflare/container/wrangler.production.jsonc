@@ -75,7 +75,8 @@
   // Search optimization, calculator returns, permission-gated recaps (5af6546); no migrations.
   // Garmin first run and dashboard conversion (8564e11). Alert emails and exports off.
   // Timer-only poster fallback for the installed native app (a3973cb); no migrations.
-  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:3e5efcf823337952269bb3305c096d38b802bf531adc2afb924e4a763eaec876",
+  // Stats-first web poster previews and PNGs, Feed + Stories (bf2f3bf); no migrations.
+  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:353eb211b8449fa6a7dcd424575552d751c74befa334549e24d4187cc92c4fb5",
     "instance_type":"standard-1","max_instances":2 }],
   "durable_objects": { "bindings": [{ "name":"WEB","class_name":"RunAnalyticsProduction" }] },
   "migrations": [{ "tag":"v1","new_sqlite_classes":["RunAnalyticsProduction"] }],
