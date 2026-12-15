@@ -60,6 +60,12 @@ Verified production release: source `e406554`, Worker `9d127683-7317-485e-a45f-7
 - The authenticated recap returns optional `story.shareableHighlights` for Run Analytics recordings only. Detailed imported statistics stay private and are not exported. The new payload includes no run dates, routes, locations, IDs, or health metrics. Existing clients ignore the optional property.
 - All 16 targeted backend tests passed. Both staging shards served the verified image. In production the new container was running, health, the public recap and race predictor returned 200, and the signed-out recap API returned 401. Real-runner values were not inspected as part of this release check.
 
+### Timer-only poster fallback (December 15, 2026 ET)
+
+- Server only: source `a3973cb`, production Worker `d42f2bbd-45cd-4b07-ae8f-d73eee6a07bb`, container v116 (`sha256:3e5efcf823337952269bb3305c096d38b802bf531adc2afb924e4a763eaec876`). No mobile release, migration or change to export permissions.
+- Without a measured run, climb or high point, omit weekday and start-time highlights. Suppress sub-minute time on the poster, not in the private recap. With no detail rows or chart the installed app draws the wide track. Refresh the recap and save a new poster; saved images do not change.
+- 36 targeted tests and 8 release checks passed. A synthetic mixed-source case (590.2 miles, 75 runs, 70 active days) returned neither a highlights block nor a monthly export. Staging and production ran the same image; production health and landing page returned 200 and the guest recap API returned 401. No physical-device export or real-runner account was tested.
+
 ## Weekly and monthly web cards (separate from annual exports)
 
 The /training-recap page supports a fictional example, local self-entered totals and signed-in first-party recordings. Manual mode creates a single period on this device. No server request submits the values. No provider data is added to annual exports.

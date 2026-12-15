@@ -74,7 +74,8 @@
   // SEO calculators, shoe expansion and paid attribution (80dfda1); D1 0048 applied.
   // Search optimization, calculator returns, permission-gated recaps (5af6546); no migrations.
   // Garmin first run and dashboard conversion (8564e11). Alert emails and exports off.
-  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:b400afaa7916eba2a5f3ba2040debec39936aa63b0585793eb08d5d2e3fc0680",
+  // Timer-only poster fallback for the installed native app (a3973cb); no migrations.
+  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:3e5efcf823337952269bb3305c096d38b802bf531adc2afb924e4a763eaec876",
     "instance_type":"standard-1","max_instances":2 }],
   "durable_objects": { "bindings": [{ "name":"WEB","class_name":"RunAnalyticsProduction" }] },
   "migrations": [{ "tag":"v1","new_sqlite_classes":["RunAnalyticsProduction"] }],
