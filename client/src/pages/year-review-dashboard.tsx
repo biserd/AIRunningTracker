@@ -1,10 +1,11 @@
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import type { PosterFormat } from "@shared/yearReviewNarrative";
 import { Link } from "wouter";
 import { ChevronDown, Download, Film, Footprints, Mountain, Zap } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { type ReviewStreak, type YearInReview, type YearReviewStory } from "@shared/yearInReview";
-import { figmaRecapAssets as assets, figmaReviewShareData, reviewClock, reviewDayKey, reviewDayMs, reviewDistance, reviewDuration, reviewElevation, reviewLocalClock, reviewLongDay, reviewMonth, reviewNumber, reviewShortDay, reviewStreakRange, reviewUnits, reviewWeekMs, reviewWeeks, yearReviewTrackArtwork } from "@shared/yearReviewFigma";
+import { figmaRecapAssets as assets, figmaReviewShareData, parsePosterEntries, posterFields, type PosterEntries, reviewClock, reviewDayKey, reviewDayMs, reviewDistance, reviewDuration, reviewElevation, reviewLocalClock, reviewLongDay, reviewMonth, reviewNumber, reviewShortDay, reviewStreakRange, reviewUnits, reviewWeekMs, reviewWeeks } from "@shared/yearReviewFigma";
 import "./year-review-dashboard.css";
 
 const plural = (n: number, noun: string) => n + " " + noun + (n === 1 ? "" : "s");
@@ -194,35 +195,98 @@ function Storyboard({ recap }: { recap:YearInReview }) {
   </div>;
 }
 
-function ShareYear({ recap }: { recap:YearInReview }) {
-  const [busy,setBusy]=useState(false),[error,setError]=useState(false);
-  async function download() {
-    setBusy(true);setError(false);
-    try {
-      const { renderFigmaYearPoster }=await import("@/lib/yearReviewFigmaPoster");
-      const url=URL.createObjectURL(await renderFigmaYearPoster(figmaReviewShareData(recap)));
-      const link=document.createElement("a");
-      link.href=url;link.download=`run-analytics-${recap.year}-year-in-review.png`;
-      document.body.append(link);link.click();link.remove();
-      setTimeout(()=>URL.revokeObjectURL(url),30_000);
-    } catch { setError(true); } finally { setBusy(false); }
-  }
+function ShareYear({ recap }: { recap: YearInReview }) {
+  const [entries, setEntries] = useState<PosterEntries>({});
+  const [format, setFormat] = useState<PosterFormat>("feed");
+  const [retry, setRetry] = useState(0);
+  const { errors } = parsePosterEntries(entries, recap);
+  const invalid = Object.keys(errors).length > 0;
+  const data = useMemo(() => figmaReviewShareData(recap, entries), [recap, entries]);
+  const [preview, setPreview] = useState<{ data: typeof data; format: PosterFormat; url?: string }>();
+  const current = preview?.data === data && preview.format === format ? preview : undefined;
+  const file = "run-analytics-" + recap.year + "-year-in-review" + (format === "stories" ? "-stories" : "") + ".png";
+  const fields = {
+    longest: "Longest run (" + data.unit + ")", five: "5K time (m:ss)", ten: "10K time (m:ss)",
+    climb: "Elevation gain (" + (data.unit === "mi" ? "ft" : "m") + ")",
+    pace: "Avg. pace (m:ss/" + data.unit + ")",
+  };
+
+  useEffect(() => {
+    if (invalid) return;
+    let cancelled = false;
+    let url: string | undefined;
+    const timer = window.setTimeout(async () => {
+      try {
+        const { renderFigmaYearPoster } = await import("@/lib/yearReviewFigmaPoster");
+        if (cancelled) return;
+        const image = await renderFigmaYearPoster(data, format);
+        if (cancelled) return;
+        url = URL.createObjectURL(image);
+        setPreview({ data, format, url });
+      } catch {
+        if (!cancelled) setPreview({ data, format });
+      }
+    }, 140);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [data, format, invalid, retry]);
+
+  const description = [
+    recap.year + " Year in Review", data.headline !== "—" && data.headline + " " + data.unit,
+    data.runs + " runs", data.activeDays + " active days", data.moving !== "—" && data.moving + " moving",
+    ...data.highlights.map(s => s.label + ": " + s.value + (s.source==="entered" ? " (self-reported)" : s.source==="recorded" ? " (in app)" : "")),
+    data.peak ? "Top month in Run Analytics recordings: " + data.peak.month + ", " + data.peak.distance
+      : data.equivalent && "About " + data.equivalent.value.toFixed(1) + " times the " + data.equivalent.name + " distance",
+  ].filter(Boolean).join(". ");
+
   return <section className="yrf-share" aria-labelledby="yrf-share-title">
     <div className="yrf-share-copy">
       <h2 id="yrf-share-title">Share your year</h2>
-      <p>Post your highlights. Routes and start locations stay private.</p>
-      {error&&<p role="alert">Couldn’t prepare your image. Try again.</p>}
+      <p>Totals include synced runs. Detailed highlights and charts use Run Analytics recordings. Routes and start locations stay private.</p>
+      <label className="yrf-size">Poster size
+        <select value={format} onChange={event => setFormat(event.target.value as PosterFormat)}>
+          <option value="feed">Feed · 4:5</option>
+          <option value="stories">Stories · 9:16</option>
+        </select>
+      </label>
+      <details className="yrf-entries" data-clarity-mask="true">
+        <summary>Add your own highlights</summary>
+        <p>Optional. Your entries replace matching stats, appear as self-reported and stay on this device. Clear a field to reset it.</p>
+        <div>
+          {posterFields.map(key => {
+            const timed = key==="five" || key==="ten" || key==="pace";
+            const id = "yrf-entry-" + key;
+            return <label key={key} htmlFor={id}>{fields[key]}
+              <input id={id} autoComplete="off" inputMode={timed ? "text" : "decimal"} maxLength={12}
+                value={entries[key] ?? ""} aria-invalid={!!errors[key]} aria-describedby={errors[key] ? id+"-error" : undefined}
+                onChange={e => setEntries({ ...entries, [key]: e.target.value })}/>
+              {errors[key] && <span id={id+"-error"}>{errors[key]}</span>}
+            </label>;
+          })}
+        </div>
+      </details>
+      {invalid && <p role="alert">Check your highlights before downloading.</p>}
+      {current && !current.url && <p role="alert">Couldn’t prepare the poster. <button className="underline" type="button"
+        onClick={() => { setPreview(undefined); setRetry(n => n + 1); }}>Try again</button></p>}
     </div>
     <div className="yrf-share-actions">
-      <Button type="button" className="yrf-share-main" onClick={download} disabled={busy}>
-        <Download aria-hidden="true" size={16}/>{busy?"Preparing image…":"Download share image"}</Button>
+      <Button type="button" className="yrf-share-main" disabled={!current?.url || invalid} onClick={()=>{
+        if (!current?.url || invalid) return;
+        const link=document.createElement("a");
+        link.href=current.url; link.download=file;
+        document.body.append(link);link.click();link.remove();
+      }}>
+        <Download aria-hidden="true" size={16}/>{!current && !invalid ? "Preparing image…" : "Download share image"}</Button>
       <Dialog><DialogTrigger asChild><Button variant="outline" className="yrf-share-secondary"><Film aria-hidden="true" size={16}/>Preview storyboard</Button></DialogTrigger>
         <DialogContent className="yrf-dialog"><DialogTitle>Your year in three frames</DialogTitle>
           <DialogDescription>A storyboard preview, not a playable video.</DialogDescription><Storyboard recap={recap}/></DialogContent>
       </Dialog>
     </div>
-    <div className="yrf-share-art" aria-hidden="true">
-      <img src={yearReviewTrackArtwork} alt="" width={960} height={640} decoding="async"/>
+    <div className="yrf-share-art" aria-busy={!current && !invalid}>
+      {current?.url && !invalid && <img src={current.url} alt={description} width={1080} height={format==="stories"?1920:1350}/>}
     </div>
   </section>;
 }

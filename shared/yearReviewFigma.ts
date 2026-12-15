@@ -41,19 +41,86 @@ export function reviewWeeks(r: Pick<YearInReview, "year"|"asOfDate">) {
   return Array.from({length:Math.round((end-first)/reviewWeekMs)+1}, (_,i)=>first+i*reviewWeekMs);
 }
 
+export const posterFields = ["longest", "five", "ten", "climb", "pace"] as const;
+type PosterField = typeof posterFields[number];
+export type PosterEntries = Partial<Record<PosterField, string>>;
+type Highlight = { label: string; value: string; source: "entered" | "recorded" | "totals" };
+
+/** Optional local values are never filled from the private recap. Only validated numbers can be printed. */
+export function parsePosterEntries(entries: PosterEntries, r: YearInReview) {
+  const values: Partial<Record<PosterField, number>> = {};
+  const errors: PosterEntries = {};
+  for (const key of posterFields) {
+    const raw = entries[key]?.trim();
+    if (!raw) continue;
+    if (key === "five" || key === "ten" || key === "pace") {
+      const match = /^(?:(\d{1,2}):)?(\d{1,2}):([0-5]\d)$/.exec(raw);
+      const seconds = match && Number(match[2]) < 60 && Number(match[1] ?? 0) < 24
+        ? Number(match[1] ?? 0) * 3600 + Number(match[2]) * 60 + Number(match[3]) : 0;
+      if (seconds > 0) values[key] = seconds;
+      else errors[key] = "Use m:ss or h:mm:ss, for example 25:10.";
+    } else {
+      const n = /^\d{1,8}(?:\.\d{1,2})?$/.test(raw) ? Number(raw) : 0;
+      const meters = n * (key === "longest" ? (reviewUnits(r) === "mi" ? 1609.344 : 1000)
+        : (reviewUnits(r) === "mi" ? 0.3048 : 1));
+      if (key === "longest" && (meters <= 0 || meters > r.distanceMeters + 81)) {
+        errors[key] = "Enter a positive distance within your total, without commas.";
+      } else if (key === "climb" && (n < 1 || meters > 5_000_000)) {
+        errors[key] = "Enter a climb of at least 1 without commas.";
+      } else values[key] = meters;
+    }
+  }
+  return { values, errors };
+}
+
 /** The image renderer only receives this allowlisted model, not the private daily calendar. */
-export function figmaReviewShareData(r: YearInReview) {
+export function figmaReviewShareData(r: YearInReview, entries: PosterEntries = {}) {
   const unit = reviewUnits(r);
   const streak = r.story?.shareableWeeks?.longest ?? null;
   const weeks = new Set(r.story?.shareableWeeks?.activeWeekStarts);
   const recordedElevation = r.story?.milestones?.ownClimb?.meters;
-  const months = r.story?.shareableMileage?.months ?? [];
+  const lastMonth = r.inProgress ? Number(r.asOfDate.slice(5,7)) : 12;
+  const series = r.story?.shareableMileage;
+  const months = (series?.months ?? []).filter(m => m.month >= 1 && m.month <= lastMonth)
+    .sort((a,b) => a.month - b.month);
   const positiveMonths = months.filter(m=>m.distanceMeters>0);
   const peak = positiveMonths.reduce<(typeof positiveMonths)[number]|undefined>((best,m)=>!best || m.distanceMeters>best.distanceMeters ? m : best,undefined);
   const headline = r.distanceMeters > 0 ? recapDistance(r.distanceMeters,r).replace(/ (mi|km)$/,"") : "—";
+  const { values } = parsePosterEntries(entries, r);
+  const h = r.story?.shareableHighlights;
+  const highlights: Highlight[] = [];
+  function highlight(key: PosterField, label: string, recorded: number | null | undefined,
+    format: (n: number) => string) {
+    const n = values[key] ?? recorded;
+    if (n && Number.isFinite(n) && n > 0) highlights.push({
+      label, value: format(n), source: values[key] ? "entered" : "recorded",
+    });
+  }
+  highlight("longest", "Longest run", h?.longestRunMeters, n => recapDistance(n, r));
+  highlight("five", "Fastest 5K", h?.fastest5kSeconds, reviewClock);
+  highlight("ten", "Fastest 10K", h?.fastest10kSeconds, reviewClock);
+  highlight("climb", "Elevation gain", recordedElevation, n => reviewElevation(n, r));
+  highlight("pace", "Avg. pace", h?.paceSecondsPerKm && h.paceSecondsPerKm * (unit === "mi" ? 1.609344 : 1),
+    seconds => reviewClock(seconds) + "/" + unit);
+  if (streak && streak.length > 1) {
+    highlights.push({ label: "Longest streak", value: streak.length + " weeks", source: "recorded" });
+  }
+  // These ratios need only totals already printed on the share image, never private run detail.
+  if (highlights.length < 6 && r.runCount > 1 && r.distanceMeters > 0) {
+    highlights.push({ label: "Distance / run", value: recapDistance(r.distanceMeters / r.runCount, r), source: "totals" });
+  }
+  if (highlights.length < 6 && r.runCount > 1 && r.movingSeconds > 0) {
+    highlights.push({ label: "Time / run", value: posterDuration(r.movingSeconds / r.runCount), source: "totals" });
+  }
+  const yardstick = r.distanceMeters >= 42195 ? [42195, "marathon"] as const
+    : r.distanceMeters >= 5000 ? [5000, "5K"] as const : [400, "400 m lap"] as const;
+  const equivalent = r.distanceMeters >= 400 ? { value: r.distanceMeters / yardstick[0], name: yardstick[1] } : null;
+  const chart = positiveMonths.length >= 2;
   return {
     year:r.year, unit, headline, runs:reviewNumber(r.runCount), activeDays:reviewNumber(r.activeDays),
-    moving:reviewDuration(r.movingSeconds),
+    moving:posterDuration(r.movingSeconds), highlights, equivalent,
+    period:r.inProgress ? "Through " + reviewShortDay(r.asOfDate) + " UTC" : "Jan – Dec " + r.year,
+    elapsedDays: Math.round((Date.parse(r.asOfDate) - Date.UTC(r.year,0,1)) / reviewDayMs) + 1,
     elevation:typeof recordedElevation==="number" ? reviewElevation(recordedElevation,r) : "—",
     streakText:streak ? `${streak.length}-WEEK STREAK` : "WEEKLY STREAK",
     streakDates:streak ? reviewStreakRange(streak).toUpperCase() : "",
@@ -63,7 +130,12 @@ export function figmaReviewShareData(r: YearInReview) {
       if(!weeks.has(date)) return 0;
       return streak && reviewDayKey(week+6*reviewDayMs)>=streak.startDate && date<=streak.endDate ? 2 : 1;
     }),
-    peak:peak ? {month:reviewMonth(peak.month),distance:recapDistance(peak.distanceMeters,r)} : null,
-    monthly:months.map(m=>m.distanceMeters),
+    peak:chart && peak ? {month:reviewMonth(peak.month),distance:recapDistance(peak.distanceMeters,r)} : null,
+    monthly:chart ? months.map(m=>m.distanceMeters) : [],
+    chartRuns:chart ? series?.runCount : undefined,
   };
+}
+
+function posterDuration(seconds: number) {
+  return seconds > 0 && seconds < 60 ? "<1m" : reviewDuration(seconds);
 }

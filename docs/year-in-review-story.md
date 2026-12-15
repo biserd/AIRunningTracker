@@ -66,6 +66,13 @@ Verified production release: source `e406554`, Worker `9d127683-7317-485e-a45f-7
 - Without a measured run, climb or high point, omit weekday and start-time highlights. Suppress sub-minute time on the poster, not in the private recap. With no detail rows or chart the installed app draws the wide track. Refresh the recap and save a new poster; saved images do not change.
 - 36 targeted tests and 8 release checks passed. A synthetic mixed-source case (590.2 miles, 75 runs, 70 active days) returned neither a highlights block nor a monthly export. Staging and production ran the same image; production health and landing page returned 200 and the guest recap API returned 401. No physical-device export or real-runner account was tested.
 
+### Stats-first web export (not a native release)
+
+- From a loaded private recap, new and returning runners still download a Feed image in one click. Stories takes one format choice plus Download. Both preview the same PNG that is saved. No signup beyond the existing session, checkout, or required input. Browser or OS file prompts are separate.
+- Use the existing share totals for distance, counts, time and per-run ratios. Show the first-party chart with at least two measured months, otherwise a distance equivalent, not a count of races completed. Never use the private calendar, imported splits, or private monthly totals as a substitute.
+- Optional local entries replace the corresponding highlights and are labeled self-reported. Clearing an entry restores its default; switching years or leaving the page clears the entries. Invalid entries disable download. Retry rebuilds a failed image. Nothing is saved to the runner's profile.
+- QA: build the web bundle, then run `node --import tsx scripts/verify-year-review-posters.ts dist/public`. Uses isolated synthetic responses, checks the PNG digest against its preview and tests the weekly/monthly paths. No claim about on-device iOS exports or user engagement. The iOS renderer and provider permissions are unchanged.
+
 ## Weekly and monthly web cards (separate from annual exports)
 
 The /training-recap page supports a fictional example, local self-entered totals and signed-in first-party recordings. Manual mode creates a single period on this device. No server request submits the values. No provider data is added to annual exports.
