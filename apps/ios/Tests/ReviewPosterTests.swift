@@ -19,6 +19,8 @@ final class ReviewPosterTests: XCTestCase {
                 poster.entries[.climb] = "12000"
                 poster.entries[.time] = "26:19"
                 XCTAssertTrue(poster.accessibilityText.contains("24:13, self-reported"))
+                let enteredGain = try XCTUnwrap(poster.climb)
+                XCTAssertTrue(poster.accessibilityText.contains("Self-reported climb: \(recap.climbDistance(enteredGain))."))
                 XCTAssertEqual(poster.timeOnFeet, "26 h 19 min")
                 XCTAssertEqual(poster.highlights.filter(\.entered).count, 5)
                 XCTAssertNil(recap.story?.shareableHighlights)

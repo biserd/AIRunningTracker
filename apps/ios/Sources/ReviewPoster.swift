@@ -59,6 +59,7 @@ struct ReviewPosterContent {
         let value: String
         var entered = false
         var overall = false
+        var spokenLabelWithSource: String? = nil
     }
     let recap: NativeYearInReview
     var enteredClimb: Double? = nil
@@ -143,7 +144,8 @@ struct ReviewPosterContent {
     var highlights: [Stat] {
         var result = standoutStats
         if let climb {
-            result.insert(Stat(label: "Elevation gain", value: recap.climbDistance(climb), entered: validEnteredClimb != nil),
+            result.insert(Stat(label: "Elevation gain", value: recap.climbDistance(climb), entered: validEnteredClimb != nil,
+                               spokenLabelWithSource: validEnteredClimb != nil ? climbLabel : nil),
                           at: min(result.count, 3))
         }
         result += rhythmStats
@@ -194,6 +196,10 @@ struct ReviewPosterContent {
             description += " Time on feet: \(timeOnFeet), \(origin)."
         }
         for item in highlights {
+            if let label = item.spokenLabelWithSource {
+                description += " \(label): \(item.value)."
+                continue
+            }
             let origin = item.entered ? ", self-reported" : (item.overall ? "" : ", RunAnalytics recordings only")
             description += " \(item.label): \(item.value)\(origin)."
         }
