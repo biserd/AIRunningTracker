@@ -5,11 +5,27 @@ final class YearInReviewUITests: XCTestCase {
     func testFreeRunnerCanOpenNativeRecap() { exercise(dark: false) }
     func testRecapRemainsAvailableAtAccessibilitySize() { exercise(dark: true) }
 
-    private func openRecap(dark: Bool, fromHome: Bool = false, resize: Bool = false, privateStreak: Bool = false) -> XCUIApplication {
+    func testSyncedPosterAtAccessibilitySize() {
+        let app = openRecap(dark: true, fromHome: true, imported: true)
+        let button = app.buttons["year-in-review-poster"]
+        for _ in 0..<4 where !button.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(button.isHittable)
+        button.tap()
+        let poster = app.descendants(matching: .any)["review-poster-image"].firstMatch
+        XCTAssertTrue(poster.waitForExistence(timeout: 12))
+        XCTAssertTrue(poster.label.contains("Total distance equivalent"))
+        XCTAssertFalse(poster.label.contains("Fastest recorded 5K"))
+        capture("Synced poster controls - dark accessibility")
+        for _ in 0..<5 where !poster.isHittable { app.swipeUp(velocity: .slow) }
+        capture("Synced poster preview - dark accessibility")
+    }
+
+    private func openRecap(dark: Bool, fromHome: Bool = false, resize: Bool = false, privateStreak: Bool = false, imported: Bool = false) -> XCUIApplication {
         let tablet = UIDevice.current.userInterfaceIdiom == .pad
         XCUIDevice.shared.orientation = tablet && !dark ? .landscapeLeft : .portrait
         let app = XCUIApplication()
         app.launchArguments = ["--test-standalone", "--test-year-in-review"]
+        if imported { app.launchArguments += ["--test-review-imported"] }
         if dark { app.launchArguments += ["--test-dark-accessibility"] }
         if resize { app.launchArguments += ["--test-history-resize"] }
         if privateStreak { app.launchArguments += ["--test-review-private-streak"] }

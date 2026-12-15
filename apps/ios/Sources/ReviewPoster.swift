@@ -57,9 +57,12 @@ struct ReviewPosterContent {
     struct Stat: Equatable {
         let label: String
         let value: String
+        var entered = false
+        var overall = false
     }
     let recap: NativeYearInReview
     var enteredClimb: Double? = nil
+    var entries = ReviewPosterEntries()
 
     var mileage: [NativeYearInReview.Story.ShareableMileage.MonthDistance] {
         // The all-source story months, Garmin calories and cadence never feed the export chart.
@@ -69,7 +72,8 @@ struct ReviewPosterContent {
         return Set(months.filter { $0.distanceMeters > 0 }.map(\.month)).count >= 2 ? months : []
     }
     private var validEnteredClimb: Double? {
-        guard let enteredClimb, enteredClimb.isFinite, enteredClimb > 0, enteredClimb <= 5_000_000 else { return nil }
+        guard let enteredClimb = entries.value(.climb, recap) ?? enteredClimb,
+              enteredClimb.isFinite, enteredClimb > 0, enteredClimb <= 5_000_000 else { return nil }
         return enteredClimb
     }
     var climb: Double? {
@@ -80,36 +84,92 @@ struct ReviewPosterContent {
     var climbLabel: String { validEnteredClimb != nil ? "Self-reported climb" : "Recorded climb" }
     private var eligible: NativeYearInReview.Story.ShareableHighlights? { recap.story?.shareableHighlights }
 
+    private func editable(_ field: ReviewPosterEntries.Field, _ label: String,
+                          _ value: Double?, _ format: (Double) -> String) -> Stat? {
+        if let override = entries.value(field, recap) {
+            return Stat(label: label, value: format(override), entered: true)
+        }
+        return stat(label, value, format)
+    }
+
     var standoutStats: [Stat] {
-        guard let eligible else { return [] }
-        return [
-            stat("Longest run", eligible.longestRunMeters, recap.distance),
-            stat("Fastest recorded 5K", eligible.fastest5kSeconds, ReviewDates.effort),
-            stat("Fastest logged 10K", eligible.fastest10kSeconds, ReviewDates.effort),
-            stat("Most elevation gained", eligible.biggestClimbMeters, recap.climbDistance),
-            stat("Highest point reached", eligible.highestPointMeters, recap.climbDistance, permitsNonpositive: true)
+        [
+            editable(.longest, "Longest run", eligible?.longestRunMeters, recap.distance),
+            editable(.five, "Fastest recorded 5K", eligible?.fastest5kSeconds, ReviewDates.effort),
+            editable(.ten, "Fastest logged 10K", eligible?.fastest10kSeconds, ReviewDates.effort),
+            stat("Most elevation gained", eligible?.biggestClimbMeters, recap.climbDistance),
+            stat("Highest point reached", eligible?.highestPointMeters, recap.climbDistance, permitsNonpositive: true)
         ].compactMap { $0 }
     }
 
     var rhythmStats: [Stat] {
-        guard let eligible else { return [] }
-        let busiest = eligible.favoriteWeekday.flatMap { day in
+        let busiest = eligible?.favoriteWeekday.flatMap { day in
             (1...7).contains(day) ? Stat(label: "Favorite day to run", value: NativeYearInReview.utc.weekdaySymbols[day % 7]) : nil
         }
-        let early = eligible.earliestStartMinute.flatMap { minute in
+        let early = eligible?.earliestStartMinute.flatMap { minute in
             (0..<1440).contains(minute) ? Stat(label: "Earliest start", value: ReviewDates.localTime(minute)) : nil
         }
-        return [stat("Average run", eligible.averageRunMeters, recap.distance),
-                stat("Average pace", eligible.paceSecondsPerKm, recap.pace), busiest, early].compactMap { $0 }
+        let pace: Stat?
+        if let seconds = entries.value(.pace, recap) {
+            pace = Stat(label: "Average pace", value: ReviewDates.effort(seconds) + " /" + recap.unit, entered: true)
+        } else {
+            pace = stat("Average pace", eligible?.paceSecondsPerKm, recap.pace)
+        }
+        return [stat("Average run", eligible?.averageRunMeters, recap.distance), pace, busiest, early].compactMap { $0 }
     }
 
     var timeOnFeet: String? {
-        // Older responses can prove first-party coverage only if every run was
-        // counted in the first-party mileage series. Never fill gaps from mixed history.
-        let allRunsAreRecorded = recap.runCount > 0 && recap.story?.shareableMileage?.runCount == recap.runCount
-        guard let seconds = eligible?.movingSeconds ?? (allRunsAreRecorded ? recap.movingSeconds : nil),
+        // A private total is not a substitute for an approved export when sources are mixed.
+        let allRecorded = recap.runCount > 0 && recap.story?.shareableMileage?.runCount == recap.runCount
+        guard let seconds = entries.value(.time, recap) ?? eligible?.movingSeconds ?? (allRecorded ? recap.movingSeconds : nil),
               seconds.isFinite, seconds > 0, seconds < Double(Int.max) else { return nil }
-        return ReviewDates.duration(seconds)
+        return seconds < 60 ? "<1 min" : ReviewDates.duration(seconds)
+    }
+
+    var tiles: [Stat] {
+        var items = [Stat(label: "Active days", value: recap.activeDays.formatted(), overall: true)]
+        if recap.distanceMeters > 0 {
+            items.insert(Stat(label: "Runs", value: recap.runCount.formatted(), overall: true), at: 0)
+        }
+        if let timeOnFeet {
+            let manual = entries.value(.time, recap) != nil
+            items.append(Stat(label: manual ? "Time on feet" : "Time in app", value: timeOnFeet, entered: manual))
+        } else if recap.distanceMeters > 0 && recap.runCount > 1 {
+            items.append(Stat(label: "Distance / run", value: recap.distance(recap.distanceMeters / Double(recap.runCount)), overall: true))
+        }
+        return items
+    }
+
+    var highlights: [Stat] {
+        var result = standoutStats
+        if let climb {
+            result.insert(Stat(label: "Elevation gain", value: recap.climbDistance(climb), entered: validEnteredClimb != nil),
+                          at: min(result.count, 3))
+        }
+        result += rhythmStats
+        if let weeks = recap.story?.shareableWeeks?.longest.length, (2...54).contains(weeks) {
+            result.append(Stat(label: "Weekly streak", value: "\(weeks) weeks"))
+        }
+        if eligible?.averageRunMeters == nil, timeOnFeet != nil, recap.runCount > 1, recap.distanceMeters > 0 {
+            result.append(Stat(label: "Distance / run", value: recap.distance(recap.distanceMeters / Double(recap.runCount)), overall: true))
+        }
+        if result.isEmpty && recap.activeDays > 0 && recap.distanceMeters > 0 {
+            result.append(Stat(label: "Per active day", value: recap.distance(recap.distanceMeters / Double(recap.activeDays)), overall: true))
+            if let date = ReviewDates.parse(recap.asOfDate),
+               let days = NativeYearInReview.utc.ordinality(of: .day, in: .year, for: date), days > 0 {
+                let rate = Double(recap.activeDays) / Double(days)
+                result.append(Stat(label: "Days with a run", value: rate.formatted(.percent.precision(.fractionLength(0...1))), overall: true))
+            }
+        }
+        return result
+    }
+
+    var equivalent: (value: Double, label: String)? {
+        let meters = recap.distanceMeters
+        guard meters.isFinite && meters >= 400 else { return nil }
+        if meters >= 42_195 { return (meters / 42_195, "the marathon distance") }
+        if meters >= 5_000 { return (meters / 5_000, "the 5K distance") }
+        return (meters / 400, "a 400 m lap")
     }
 
     private func stat(_ label: String, _ value: Double?, _ format: (Double) -> String,
@@ -128,18 +188,21 @@ struct ReviewPosterContent {
         }
     }
     var accessibilityText: String {
-        var description = "\(headline) \(recap.period). \(recap.distance(recap.distanceMeters)) total. \(recap.runCount) runs. \(recap.activeDays) active days."
-        if let timeOnFeet { description += " Time on feet: \(timeOnFeet), RunAnalytics recordings only." }
-        if let climb { description += " \(climbLabel): \(recap.climbDistance(climb))." }
-        let highlights = standoutStats + rhythmStats
-        if !highlights.isEmpty {
-            description += " Highlights from RunAnalytics recordings only: " + highlights.map { "\($0.label): \($0.value)" }
-                .joined(separator: ", ") + "."
+        var description = "\(recap.period). \(recap.distance(recap.distanceMeters)) total. \(recap.runCount) runs. \(recap.activeDays) active days."
+        if let timeOnFeet {
+            let origin = entries.value(.time, recap) == nil ? "RunAnalytics recordings only" : "self-reported"
+            description += " Time on feet: \(timeOnFeet), \(origin)."
+        }
+        for item in highlights {
+            let origin = item.entered ? ", self-reported" : (item.overall ? "" : ", RunAnalytics recordings only")
+            description += " \(item.label): \(item.value)\(origin)."
         }
         if !mileage.isEmpty {
             description += " Distance by month, RunAnalytics recordings only: " + mileage.filter { $0.distanceMeters > 0 }.map {
                 "\(monthLabel($0.month, full: true)): \(recap.distance($0.distanceMeters))"
             }.joined(separator: ", ") + "."
+        } else if let equivalent {
+            description += " Total distance equivalent to \(equivalent.value.formatted(.number.precision(.fractionLength(0...1)))) times \(equivalent.label)."
         }
         return description
     }
@@ -154,146 +217,159 @@ struct ReviewPNGShare: Transferable {
 
 @MainActor enum ReviewPosterRenderer {
     static func render(_ content: ReviewPosterContent, artwork: ReviewArtwork, format: ReviewPosterFormat) -> UIImage? {
-        guard let image = artwork.image else { return nil }
-        let size = format.pixels
-        let rendererFormat = UIGraphicsImageRendererFormat()
-        rendererFormat.scale = 1
-        rendererFormat.opaque = true
-        let renderer = UIGraphicsImageRenderer(size: size, format: rendererFormat)
-        let margin: CGFloat = 76, safeWidth = size.width - 2 * margin
-        let stories = format == .stories
-        let accent = UIColor(cgColor: ReviewFilmPalette.rust), ink = UIColor(cgColor: ReviewFilmPalette.ink)
-        let muted = UIColor(cgColor: ReviewFilmPalette.muted), line = UIColor(cgColor: ReviewFilmPalette.line)
+        guard content.entries.isValid(content.recap), let image = artwork.image else { return nil }
+        let config = UIGraphicsImageRendererFormat()
+        config.scale = 1
+        config.opaque = true
+        let story = format == .stories
+        let recap = content.recap
+        let ink = UIColor(cgColor: ReviewFilmPalette.ink)
+        let rust = UIColor(cgColor: ReviewFilmPalette.rust)
+        let muted = UIColor(cgColor: ReviewFilmPalette.muted)
         let tint = UIColor(cgColor: ReviewFilmPalette.tint)
+        let line = UIColor(cgColor: ReviewFilmPalette.line)
+        let paper = UIColor(cgColor: ReviewFilmPalette.paper)
         let chart = content.mileage
-        let sections = [("Standout runs", content.standoutStats), ("Running rhythm", content.rhythmStats)]
-            .filter { !$0.1.isEmpty }
-        return renderer.image { context in
+        let stats = content.highlights
+        let tiles = content.tiles
+        return UIGraphicsImageRenderer(size: format.pixels, format: config).image { context in
             let cg = context.cgContext
-            let top: CGFloat = stories ? 226 : 72
-            let footer: CGFloat = stories ? 1584 : 1240
-            cg.setFillColor(ReviewFilmPalette.paper)
-            cg.fill(CGRect(origin: .zero, size: size))
-            func drawArtwork(in box: CGRect) {
-                cg.saveGState()
-                UIBezierPath(roundedRect: box, cornerRadius: 24).addClip()
-                let scale = max(box.width / image.size.width, box.height / image.size.height)
-                let drawSize = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-                image.draw(in: CGRect(x: box.minX + (box.width - drawSize.width) * artwork.crop,
-                                      y: box.midY - drawSize.height / 2, width: drawSize.width, height: drawSize.height))
-                cg.restoreGState()
+            cg.setFillColor(paper.cgColor)
+            cg.fill(CGRect(origin: .zero, size: format.pixels))
+            cg.scaleBy(x: 3, y: 3)
+            if story { cg.translateBy(x: 0, y: 68) }
+
+            func box(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat,
+                     _ color: UIColor, _ radius: CGFloat = 0) {
+                color.setFill()
+                UIBezierPath(roundedRect: CGRect(x: x, y: y, width: width, height: height), cornerRadius: radius).fill()
             }
-            func text(_ value: String, x suppliedX: CGFloat? = nil, y: CGFloat, width suppliedWidth: CGFloat? = nil, size: CGFloat,
-                      weight: UIFont.Weight = .bold, color suppliedColor: UIColor? = nil, alignment: NSTextAlignment = .left) {
-                let x = suppliedX ?? margin, width = suppliedWidth ?? safeWidth, color = suppliedColor ?? ink
+            func text(_ value: String, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat,
+                      _ size: CGFloat, _ color: UIColor, right: Bool = false) {
                 let string = value as NSString
-                var font = UIFont.systemFont(ofSize: size, weight: weight)
-                while font.pointSize > 14 && string.size(withAttributes: [.font: font]).width > width {
-                    font = UIFont.systemFont(ofSize: font.pointSize - 1, weight: weight)
+                let weight: UIFont.Weight = size > 14 ? .black : .bold
+                let initial = UIFont.systemFont(ofSize: size, weight: weight)
+                let measured = string.size(withAttributes: [.font: initial]).width
+                let font = UIFont.systemFont(ofSize: size * min(1, width / max(1, measured)), weight: weight)
+                let xPos = right ? x - string.size(withAttributes: [.font: font]).width : x
+                string.draw(at: CGPoint(x: xPos, y: y - font.ascender), withAttributes: [.font: font, .foregroundColor: color])
+            }
+
+            cg.saveGState()
+            cg.translateBy(x: 24, y: 15)
+            cg.concatenate(CGAffineTransform(a: 1, b: 0, c: -0.36, d: 1, tx: 0, ty: 0))
+            for i in 0..<3 { box(CGFloat(i) * 5, 0, 3.5, 12, rust) }
+            cg.restoreGState()
+            text("RUN ANALYTICS", 42, 27, 138, 12, ink)
+            text("\(recap.year)  /  YEAR IN REVIEW", 340, 26, 154, 9, rust, right: true)
+            box(20, 38, 320, 0.8, line)
+            let distance = recap.distanceMeters > 0 && recap.distanceMeters.isFinite
+            let number = distance ? recap.scaledDistance(recap.distanceMeters).formatted(.number.precision(.fractionLength(0...1))) : recap.runCount.formatted()
+            let unit = distance ? (recap.miles ? "MILES RUN" : "KILOMETERS RUN") : (recap.runCount == 1 ? "RUN LOGGED" : "RUNS LOGGED")
+            let artWidth: CGFloat = number.count > 6 ? 114 : 142
+            let scale = min(artWidth / image.size.width, 85 / image.size.height)
+            let w = image.size.width * scale, h = image.size.height * scale
+            let artRect = CGRect(x: 340 - w, y: 87 - h / 2, width: w, height: h)
+            cg.saveGState()
+            UIBezierPath(roundedRect: artRect, cornerRadius: 10).addClip()
+            image.draw(in: artRect)
+            cg.restoreGState()
+            text(number, 18, 98, 310 - artWidth, 58, rust)
+            text(unit, 20, 121, 160, 12, ink)
+            box(0, 137, 360, 58, rust)
+            let cell = 320 / CGFloat(tiles.count)
+            for (i, item) in tiles.enumerated() {
+                let x = 20 + CGFloat(i) * cell
+                if i > 0 { box(x - 9, 149, 0.6, 34, UIColor(cgColor: ReviewFilmPalette.apricot)) }
+                text(item.label.uppercased() + (item.entered ? " *" : ""), x, 156, cell - 14, 9, tint)
+                text(item.value, x, 181, cell - 12, 23, .white)
+            }
+            if story { cg.translateBy(x: 0, y: 13) }
+            let manual = (tiles + stats).contains { $0.entered }
+            let recorded = stats.contains { !$0.entered && !$0.overall }
+            let rowCount = (stats.count + 2) / 3
+            if !stats.isEmpty || manual {
+                text(stats.isEmpty ? "My year" : "My highlights", 20, 216, 129, 14, ink)
+                let legend = [recorded ? "APP RECORDINGS" : "", manual ? "* SELF-REPORTED" : ""]
+                    .filter { !$0.isEmpty }.joined(separator: "   /   ")
+                text(legend, 340, 215, 185, 8.5, muted, right: true)
+            }
+            let columns = rowCount == 2 && stats.count == 4 ? 2 : 3
+            let step: CGFloat = rowCount > 3 ? 29 : rowCount == 3 ? 35 : 44
+            let names = ["Fastest recorded 5K": "Fastest 5K", "Fastest logged 10K": "Fastest 10K",
+                         "Highest point reached": "Highest point", "Most elevation gained": "Biggest climb",
+                         "Average pace": "Avg. pace", "Favorite day to run": "Favorite day"]
+            for (i, item) in stats.enumerated() {
+                let row = i / columns
+                let count = min(columns, stats.count - row * columns)
+                let width = 320 / CGFloat(count)
+                let x = 20 + CGFloat(i % columns) * width
+                let y = CGFloat(231) + CGFloat(row) * step
+                if row > 0 && i % columns == 0 { box(20, y - 10, 320, 0.6, line) }
+                let title = (names[item.label] ?? item.label).uppercased() + (item.entered ? " *" : "")
+                text(title, x, y, width - 7, rowCount > 3 ? 8 : 9, muted)
+                text(item.value, x, y + step * 0.49, width - 7, min(22, step * 0.43), rust)
+            }
+
+            if story { cg.translateBy(x: 0, y: 12) }
+            let top = rowCount > 0 ? CGFloat(229) + step * CGFloat(rowCount) : CGFloat(232)
+            let bottom: CGFloat = 414
+            box(20, top, 320, bottom - top, tint, 10)
+            if let peak = chart.max(by: { $0.distanceMeters < $1.distanceMeters }) {
+                text("Monthly distance", 30, top + 16, 117, 12, ink)
+                let best = monthLabel(peak.month, full: true) + " · " + recap.distance(peak.distanceMeters)
+                text(best, 330, top + 16, 172, 12, rust, right: true)
+                let runs = recap.story?.shareableMileage?.runCount ?? 0
+                text("RUN ANALYTICS RECORDINGS  /  \(runs) RUNS", 30, top + 27, 296, 8, muted)
+                let slot = 300 / CGFloat(chart.count)
+                for (i, month) in chart.enumerated() {
+                    let x = 30 + CGFloat(i) * slot
+                    let isPeak = month.distanceMeters == peak.distanceMeters
+                    let height = max(1, (bottom - top - 50) * CGFloat(month.distanceMeters / peak.distanceMeters))
+                    let color = isPeak ? rust : UIColor(cgColor: ReviewFilmPalette.apricot)
+                    let bar = bottom - 15 - height
+                    box(x + slot * 0.2, bar, slot * 0.60, height, color, 2)
+                    if isPeak { box(x + slot * 0.5 - 1.5, bar - 4.5, 3, 3, rust, 1.5) }
+                    text(String(monthLabel(month.month).prefix(1)), x + slot * 0.5 - 3, bottom - 4, slot, 8, muted)
                 }
-                let paragraph = NSMutableParagraphStyle()
-                paragraph.alignment = alignment
-                paragraph.lineBreakMode = .byClipping
-                string.draw(in: CGRect(x: x, y: y, width: width, height: font.lineHeight + 6),
-                            withAttributes: [.font: font, .foregroundColor: color, .paragraphStyle: paragraph])
-            }
-            func panel(_ rect: CGRect, color: UIColor, border: Bool = false) {
-                let box = UIBezierPath(roundedRect: rect, cornerRadius: 22)
-                color.setFill(); box.fill()
-                if border { line.setStroke(); box.lineWidth = 2; box.stroke() }
-            }
-            func rule(_ y: CGFloat, x: CGFloat, width: CGFloat) {
-                cg.setStrokeColor(line.cgColor); cg.setLineWidth(2)
-                cg.beginPath(); cg.move(to: CGPoint(x: x, y: y)); cg.addLine(to: CGPoint(x: x + width, y: y)); cg.strokePath()
-            }
-            text("RUN ANALYTICS  /  YEAR IN REVIEW", y: top, size: 29, weight: .heavy, color: accent)
-            text(content.recap.period.uppercased(), y: top + 44, size: 23, weight: .semibold, color: muted)
-            rule(top + 84, x: margin, width: safeWidth)
-
-            let heroY = top + 111
-            let hasDetails = !sections.isEmpty || !chart.isEmpty
-            let heroHeight: CGFloat = stories ? (sections.isEmpty ? 374 : 304) : (sections.isEmpty ? 297 : 258)
-            let artWidth = safeWidth * 0.36
-            let numberWidth = hasDetails ? safeWidth - artWidth - 22 : safeWidth
-            if hasDetails {
-                drawArtwork(in: CGRect(x: margin + safeWidth - artWidth, y: heroY, width: artWidth, height: heroHeight))
-            }
-            let hasDistance = content.recap.distanceMeters.isFinite && content.recap.distanceMeters > 0
-            let hero = hasDistance ? content.recap.scaledDistance(content.recap.distanceMeters)
-                .formatted(.number.precision(.fractionLength(0...1))) : content.recap.runCount.formatted()
-            text("THE RUNNING EDITION", y: heroY + 6, width: numberWidth, size: 28, weight: .heavy, color: muted)
-            text(hero, y: heroY + 42, width: numberWidth, size: 132, weight: .black, color: accent)
-            text(hasDistance ? (content.recap.miles ? "MILES RUN" : "KILOMETERS RUN") : "RUNS LOGGED",
-                 y: heroY + 191, width: numberWidth, size: 27, weight: .heavy)
-            text(content.headline, y: heroY + 226, width: numberWidth, size: 32, weight: .semibold, color: muted)
-
-            let statsY = heroY + (hasDetails ? heroHeight : 270) + 22
-            let tileHeight: CGFloat = stories ? 138 : 125
-            var stats = [(content.recap.runCount.formatted(), "RUNS", ""), (content.recap.activeDays.formatted(), "ACTIVE DAYS", "")]
-            if let time = content.timeOnFeet { stats.append((time, "TIME ON FEET", "Run Analytics only")) }
-            if let climb = content.climb {
-                let equivalent = content.recap.everest(climb).map { "≈ " + $0 } ?? ""
-                stats.append((content.recap.climbDistance(climb), content.climbLabel.uppercased(), equivalent))
-            }
-            let gap: CGFloat = 14
-            let column = (safeWidth - gap * CGFloat(stats.count - 1)) / CGFloat(stats.count)
-            for (index, stat) in stats.enumerated() {
-                let x = margin + CGFloat(index) * (column + gap)
-                panel(CGRect(x: x, y: statsY, width: column, height: tileHeight), color: tint)
-                text(stat.1, x: x + 16, y: statsY + 16, width: column - 32, size: 23, weight: .heavy, color: accent)
-                text(stat.0, x: x + 16, y: statsY + 47, width: column - 32, size: 43, weight: .heavy)
-                if !stat.2.isEmpty { text(stat.2, x: x + 16, y: statsY + 96, width: column - 32, size: 22, color: muted) }
-            }
-            var nextY = statsY + tileHeight + 28
-            if !sections.isEmpty {
-                text("HIGHLIGHTS FROM RUN ANALYTICS RECORDINGS", y: nextY, size: 24, weight: .heavy, color: accent)
-                nextY += 42
-                let rowHeight: CGFloat = stories ? (chart.isEmpty ? 76 : 60) : (chart.isEmpty ? 58 : 44)
-                let cardHeight = 74 + CGFloat(sections.map { $0.1.count }.max() ?? 0) * rowHeight
-                let width = (safeWidth - gap * CGFloat(sections.count - 1)) / CGFloat(sections.count)
-                for (index, section) in sections.enumerated() {
-                    let x = margin + CGFloat(index) * (width + gap)
-                    panel(CGRect(x: x, y: nextY, width: width, height: cardHeight), color: UIColor.white, border: true)
-                    text(section.0, x: x + 20, y: nextY + 16, width: width - 40, size: 33, weight: .heavy)
-                    let labelWidth = (width - 43) * 0.57
-                    for (lineIndex, stat) in section.1.enumerated() {
-                        let y = nextY + 68 + CGFloat(lineIndex) * rowHeight
-                        text(stat.label, x: x + 20, y: y + 3, width: labelWidth, size: 24, weight: .medium, color: muted)
-                        text(stat.value, x: x + 24 + labelWidth, y: y, width: width - labelWidth - 43,
-                             size: 28, weight: .heavy, alignment: .right)
-                        if lineIndex < section.1.count - 1 { rule(y + rowHeight - 6, x: x + 20, width: width - 40) }
+            } else {
+                let mid = (top + bottom) / 2
+                if let equivalent = content.equivalent {
+                    text("DISTANCE EQUIVALENT", 32, mid - 18, 146, 9, rust)
+                    let value = equivalent.value.formatted(.number.precision(.fractionLength(0...1))) + "×"
+                    text(value, 31, mid + 9, 139, 28, rust)
+                    text(equivalent.label, 32, mid + 24, 146, 12, ink)
+                    let units = equivalent.value / max(1, ceil(equivalent.value / 30))
+                    let slots = max(1, min(30, Int(ceil(units))))
+                    let cols = min(slots, 6)
+                    let rows = (slots + cols - 1) / cols
+                    let gap = min(23, (bottom - top - 16) / CGFloat(rows) * 1.6)
+                    for index in 0..<slots {
+                        let x = 328 + CGFloat(index % cols - cols) * gap
+                        let y = mid + (CGFloat(index / cols) - CGFloat(rows) / 2) * gap * 0.625
+                        let width = gap * 0.83, height = gap * 0.42
+                        box(x, y, width, height, line, height / 2)
+                        cg.saveGState()
+                        let pct = min(1, max(0, units - Double(index)))
+                        cg.clip(to: CGRect(x: x, y: y, width: width * CGFloat(pct), height: height))
+                        box(x, y, width, height, rust, height / 2)
+                        cg.restoreGState()
+                        box(x + height * 0.31, y + height * 0.31, width - height * 0.62, height * 0.38, tint, height * 0.19)
+                    }
+                } else {
+                    text("DAYS WITH A RUN", 32, mid - 12, 290, 11, muted)
+                    if let date = ReviewDates.parse(recap.asOfDate),
+                       let days = NativeYearInReview.utc.ordinality(of: .day, in: .year, for: date) {
+                        text("\(recap.activeDays) of \(days) days", 32, mid + 18, 290, 24, rust)
+                    } else {
+                        text("\(recap.activeDays) active", 32, mid + 18, 290, 24, rust)
                     }
                 }
-                nextY += cardHeight + 22
             }
-            if !chart.isEmpty {
-                let chartY = nextY
-                let chartHeight: CGFloat = stories ? (sections.isEmpty ? 311 : 193) : (sections.isEmpty ? 225 : 172)
-                panel(CGRect(x: margin, y: chartY, width: safeWidth, height: chartHeight), color: tint)
-                text("DISTANCE BY MONTH", x: margin + 21, y: chartY + 13, width: 390, size: 24, weight: .heavy)
-                let count = content.recap.story?.shareableMileage?.runCount ?? 0
-                text("RUN ANALYTICS RECORDINGS · \(count) RUNS", x: margin + 405, y: chartY + 15,
-                     width: safeWidth - 426, size: 20, color: accent, alignment: .right)
-                let innerWidth = safeWidth - 44, left = margin + 22, baseline = chartY + chartHeight - 38
-                let barArea = chartHeight - 95
-                let peak = max(chart.map(\.distanceMeters).max() ?? 0, 1)
-                for y in [baseline, baseline - barArea / 2, baseline - barArea] { rule(y, x: left, width: innerWidth) }
-                let slot = innerWidth / CGFloat(chart.count)
-                for (index, month) in chart.enumerated() {
-                    let x = left + slot * CGFloat(index)
-                    let barHeight = CGFloat(month.distanceMeters / peak) * barArea
-                    if barHeight > 0 {
-                        (month.distanceMeters == peak ? accent : UIColor(cgColor: ReviewFilmPalette.apricot)).setFill()
-                        let rect = CGRect(x: x + slot * 0.22, y: baseline - barHeight, width: slot * 0.56, height: barHeight)
-                        UIBezierPath(roundedRect: rect, cornerRadius: min(6, barHeight / 2)).fill()
-                    }
-                    text(monthLabel(month.month).uppercased(), x: x, y: baseline + 8, width: slot, size: 19, alignment: .center)
-                }
-            } else if !hasDetails {
-                drawArtwork(in: CGRect(x: margin, y: nextY, width: safeWidth, height: footer - nextY - 32))
-            }
-            rule(footer, x: margin, width: safeWidth)
-            text("AITRACKER.RUN", y: footer + 14, size: 24, weight: .heavy, color: accent)
+            if story { cg.translateBy(x: 0, y: 10) }
+            box(20, 422, 320, 0.8, line)
+            text("aitracker.run", 20, 439, 95, 12, rust)
+            text(recap.period.uppercased(), 340, 438, 213, 9, muted, right: true)
         }
     }
 }
@@ -306,8 +382,15 @@ struct ReviewPosterView: View {
     @State private var format: ReviewPosterFormat = .feed
     @State private var preview: UIImage?
     @State private var share: ReviewPNGShare?
-    @State private var renderedSelection = ""
-    @State private var climbText = ""
+    private struct Selection: Equatable {
+        let format: ReviewPosterFormat
+        let artwork: ReviewArtwork
+        let entries: ReviewPosterEntries
+        let attempt: Int
+    }
+    @State private var renderedSelection: Selection?
+    @State private var entries = ReviewPosterEntries()
+    @State private var editing = false
     @State private var failed = false
     @State private var attempt = 0
 
@@ -327,20 +410,22 @@ struct ReviewPosterView: View {
                                 .accessibilityLabel(content.accessibilityText)
                                 .accessibilityValue(format.title)
                                 .accessibilityIdentifier("review-poster-image")
-                        } else if !failed {
+                        } else if !failed && entries.isValid(recap) {
                             ProgressView("Preparing your poster…").frame(maxWidth: .infinity)
                         }
                     }.padding(20).frame(maxWidth: 880).frame(maxWidth: .infinity)
-                }
+                }.scrollDismissesKeyboard(.interactively)
             }
             .background(RunDesign.canvas)
             .navigationTitle("Your running poster").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() }.accessibilityIdentifier("review-poster-done") } }
         }
-        .task(id: "\(selection):\(attempt)") {
+        .task(id: selection) {
             failed = false
             let requested = selection
-            guard !Task.isCancelled else { return }
+            guard entries.isValid(recap) else { return }
+            do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
+            guard !Task.isCancelled, requested == selection else { return }
             if let rendered = ReviewPosterRenderer.render(content, artwork: artwork, format: format),
                let png = rendered.pngData() {
                 preview = rendered
@@ -349,10 +434,9 @@ struct ReviewPosterView: View {
             } else { preview = nil; share = nil; failed = true }
         }
     }
-    private var selection: String { "\(format.rawValue):\(artwork.rawValue):\(climbText)" }
+    private var selection: Selection { Selection(format: format, artwork: artwork, entries: entries, attempt: attempt) }
     private var content: ReviewPosterContent {
-        let entered = Double(climbText.replacingOccurrences(of: ",", with: ".")).map { $0 * (recap.miles ? 0.3048 : 1) }
-        return ReviewPosterContent(recap: recap, enteredClimb: entered)
+        ReviewPosterContent(recap: recap, entries: entries)
     }
     private var controls: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -373,12 +457,27 @@ struct ReviewPosterView: View {
                 .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("review-poster-chart-scope")
             Text("Detailed highlights use Run Analytics recordings. Imported-run details stay in your private recap.")
                 .font(.footnote).foregroundStyle(.secondary)
-            if (recap.story?.milestones?.ownClimb?.meters ?? 0) <= 0 {
-                DisclosureGroup("Add your own climb total") {
-                    TextField("Climb gain (\(recap.miles ? "ft" : "m"))", text: $climbText)
-                        .keyboardType(.decimalPad).textFieldStyle(.roundedBorder).frame(minHeight: 44)
-                    Text("Shown as self-reported on the poster; never saved to your account.").font(.footnote).foregroundStyle(.secondary)
-                }.frame(minHeight: 44)
+            DisclosureGroup("Add your own highlights", isExpanded: $editing) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Optional. Your entries replace matching stats and are marked self-reported. They stay on this device until you close the poster.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    ForEach(ReviewPosterEntries.Field.allCases) { field in
+                        let title = field.title(recap)
+                        Text(title).font(.subheadline).accessibilityHidden(true)
+                        TextField(title, text: Binding(get: { entries[field] }, set: { entries[field] = $0 }))
+                            .keyboardType(field == .longest || field == .climb ? .decimalPad : .numbersAndPunctuation)
+                            .textFieldStyle(.roundedBorder).frame(minHeight: 44)
+                            .accessibilityLabel(title)
+                            .accessibilityIdentifier("poster-input-\(field.rawValue)")
+                        if entries.invalid(field, recap) {
+                            Text(field.validation).foregroundStyle(.red).font(.footnote)
+                        }
+                    }
+                    Button("Reset my entries") { entries = ReviewPosterEntries() }.frame(minHeight: 44)
+                }
+            }.frame(minHeight: 44)
+            if !entries.isValid(recap) {
+                Text("Check your entries to prepare the poster.").font(.callout)
             }
             if let share, let preview, renderedSelection == selection {
                 ShareLink(item: share, preview: SharePreview("Run Analytics · Year in Review", image: Image(uiImage: preview))) {

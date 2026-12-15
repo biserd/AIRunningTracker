@@ -3,6 +3,56 @@ import XCTest
 @testable import AITracker
 
 final class ReviewPosterTests: XCTestCase {
+    @MainActor func testSparseAndUserEnteredPostersInBothSizes() throws {
+        let recap = makeRecap()
+        var poster = ReviewPosterContent(recap: recap)
+        XCTAssertEqual(poster.tiles.map(\.label), ["Runs", "Active days", "Distance / run"])
+        XCTAssertNotNil(poster.equivalent)
+        XCTAssertFalse(poster.accessibilityText.contains("20 h"))
+        XCTAssertFalse(poster.accessibilityText.contains("5K:"))
+        for manual in [false, true] {
+            if manual {
+                poster.entries[.longest] = "18.2"
+                poster.entries[.five] = "24:13"
+                poster.entries[.ten] = "52:15"
+                poster.entries[.pace] = "9:40"
+                poster.entries[.climb] = "12000"
+                poster.entries[.time] = "26:19"
+                XCTAssertTrue(poster.accessibilityText.contains("24:13, self-reported"))
+                XCTAssertEqual(poster.timeOnFeet, "26 h 19 min")
+                XCTAssertEqual(poster.highlights.filter(\.entered).count, 5)
+                XCTAssertNil(recap.story?.shareableHighlights)
+            }
+            for format in ReviewPosterFormat.allCases {
+                let image = try XCTUnwrap(ReviewPosterRenderer.render(poster, artwork: .track, format: format))
+                XCTAssertEqual(image.size, format.pixels)
+                let attachment = XCTAttachment(data: try XCTUnwrap(image.pngData()), uniformTypeIdentifier: "public.png")
+                attachment.name = "Stats poster \(manual ? "manual" : "synced") \(format.title)"
+                attachment.lifetime = .keepAlways
+                add(attachment)
+            }
+        }
+        poster.entries[.time] = "98:60"
+        XCTAssertNil(ReviewPosterRenderer.render(poster, artwork: .track, format: .feed))
+        poster.entries = ReviewPosterEntries()
+        XCTAssertNil(poster.timeOnFeet)
+    }
+
+    func testManualPosterValidationAndReset() {
+        var poster = ReviewPosterContent(recap: makeRecap(highlights: sampleHighlights))
+        for (field, value) in [(ReviewPosterEntries.Field.longest, "170"), (.five,"5:77"), (.climb, "-10"),
+                               (.ten,"place"), (.time,"24:5"), (.pace,"0:00")] {
+            poster.entries[field] = value
+            XCTAssertTrue(poster.entries.invalid(field, poster.recap))
+            poster.entries[field] = ""
+            XCTAssertTrue(poster.entries.isValid(poster.recap))
+        }
+        poster.entries[.five] = "24:01"
+        XCTAssertEqual(poster.standoutStats[1].value, "24:01")
+        poster.entries[.five] = ""
+        XCTAssertEqual(poster.standoutStats[1].value, "23:31")
+    }
+
     func testPrivateTotalsAreNotUsedAsPosterChartOrClimb() {
         let content = ReviewPosterContent(recap: makeRecap())
         XCTAssertTrue(content.mileage.isEmpty)
