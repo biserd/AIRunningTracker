@@ -84,3 +84,36 @@ test("poster highlights only use first-party recordings and contain no run dates
   });
   assert.equal(summarizeYear(thirdParty, 2026, "km", now).story?.shareableHighlights, undefined);
 });
+
+test("timer-only activity keeps real time without a one-row poster or a zero-minute tile", () => {
+  const now = new Date("2026-12-15T12:00:00Z");
+  const timer = (seconds: number): Parameters<typeof summarizeYear>[0][number] => ({
+    ...run("2026-12-12T11:00:00Z", 0, seconds), source: "phone", sources: ["phone"],
+    reviewLocalStart: { date: "2026-12-12", minutes: 360 },
+  });
+  for (const seconds of [0, 1, 59]) {
+    const recap = summarizeYear([timer(seconds)], 2026, "miles", now);
+    assert.equal(recap.movingSeconds, seconds);
+    assert.equal(recap.story?.activity?.standouts.earliestLocalStart?.value, 360);
+    assert.equal(recap.story?.shareableHighlights, undefined);
+  }
+  const timed = summarizeYear([timer(60)], 2026, "miles", now).story?.shareableHighlights;
+  assert.equal(timed?.movingSeconds, 60);
+  assert.equal(timed?.favoriteWeekday, null);
+  assert.equal(timed?.earliestStartMinute, null);
+});
+
+test("short measured runs keep their chart and highlights without triggering the native time fallback", () => {
+  const rows: Parameters<typeof summarizeYear>[0] = [
+    { ...run("2026-02-01T11:00:00Z", 100, 20), source: "phone", sources: ["phone"] },
+    { ...run("2026-03-01T11:00:00Z", 150, 39), source: "phone", sources: ["phone"] },
+  ];
+  const now = new Date("2026-12-15T12:00:00Z");
+  const recap = summarizeYear(rows, 2026, "km", now);
+  assert.equal(recap.movingSeconds, 59);
+  assert.equal(recap.story?.shareableMileage?.runCount, 2);
+  assert.equal(recap.story?.shareableHighlights?.longestRunMeters, 150);
+  assert.equal(recap.story?.shareableHighlights?.movingSeconds, 0);
+  const fullMinute = summarizeYear([...rows, { ...rows[0], movingTime: 1 }], 2026, "km", now);
+  assert.equal(fullMinute.story?.shareableHighlights?.movingSeconds, 60);
+});

@@ -154,6 +154,36 @@ test('free Year in Review includes older saved and locked runs only as private, 
   }finally{server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));f.sqlite.close();}
 });
 
+test('mixed Year in Review keeps private totals but a brief timer cannot shrink the native poster to a weekday',async()=>{
+  const f=fixture(), app=express();
+  f.addS(1,101,g('imported',{distance:5166,duration:1820,elevationGain:68}));
+  f.sqlite.prepare('INSERT INTO phone_runs(user_id,id,name,start_date,distance,moving_time,elapsed_time,created_at,metadata) VALUES(?,?,?,?,?,?,?,?,?)')
+    .run(1,'brief','Saturday timer','2026-11-07T08:00:00.000Z',0,24,24,'2026-11-07T08:01:00.000Z','{}');
+  registerRunningFeed(app,{authenticate(req,res,next){
+    if(req.get('authorization')!=='Bearer owner')return res.sendStatus(401);
+    (req as any).user={id:1};next();
+  },db:async()=>f.db,now:()=>new Date('2026-11-09T12:00:00Z')});
+  const server=app.listen(0,'127.0.0.1');await new Promise<void>(resolve=>server.once('listening',resolve));
+  try {
+    const url='http://127.0.0.1:'+(server.address() as AddressInfo).port+'/api/runs/year-in-review?year=2026';
+    const response=await fetch(url,{headers:{authorization:'Bearer owner'}});
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get('cache-control'),'private, no-store');
+    const data=await response.json();
+    assert.equal(data.runCount,2);
+    assert.equal(data.distanceMeters,5166);
+    assert.equal(data.movingSeconds,1844);
+    assert.equal(data.story.activity.standouts.biggestClimb.value,68);
+    assert.equal(data.story.weekdays[5].runCount,2);
+    assert.equal(data.story.shareableWeeks.longest.length,1);
+    // Both optional groups absent selects the full-width artwork in the shipping app.
+    assert.equal(data.story.shareableMileage,undefined);
+    assert.equal(data.story.shareableHighlights,undefined);
+  } finally {
+    server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));f.sqlite.close();
+  }
+});
+
 test('authenticated recap uses the exact 5K effort from a 5.17K race without exposing the activity ID',async()=>{
   const f=fixture(),app=express();
   let reads=0;

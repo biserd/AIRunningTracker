@@ -132,7 +132,12 @@ export function summarizeYear(
     const own = summarizeReviewPeriod(eligible, year, units, now);
     const ownStory = own.story;
     const stats = ownStory?.activity?.standouts;
-    if (own.runCount && ownStory && stats) {
+    // The installed poster renderer switches from full-width art to a small
+    // thumbnail for even one detail row. A timer alone isn't a running pattern.
+    // Keep the private recap, including every short recording, untouched.
+    const hasPerformance = Boolean(stats?.longestRun || stats?.biggestClimb || stats?.highestPoint);
+    const hasFullMinute = own.movingSeconds >= 60;
+    if (ownStory && stats && (hasPerformance || hasFullMinute)) {
       const busiest = ownStory.weekdays.reduce((best, day) => day.runCount > best.runCount ? day : best);
       recap.story.shareableHighlights = {
         longestRunMeters: stats.longestRun?.value ?? null,
@@ -142,9 +147,11 @@ export function summarizeYear(
         highestPointMeters: stats.highestPoint?.value ?? null,
         averageRunMeters: ownStory.averageRunMeters,
         paceSecondsPerKm: ownStory.paceSecondsPerKm,
-        favoriteWeekday: busiest.runCount > 0 ? busiest.weekday : null,
-        earliestStartMinute: stats.earliestLocalStart?.value ?? null,
-        movingSeconds: own.movingSeconds > 0 ? own.movingSeconds : null,
+        favoriteWeekday: hasPerformance && busiest.runCount > 0 ? busiest.weekday : null,
+        earliestStartMinute: hasPerformance ? stats.earliestLocalStart?.value ?? null : null,
+        // iOS hides zero, but treats null as permission to fall back to the
+        // raw total when every run is in the chart. Never render "0 min".
+        movingSeconds: hasFullMinute ? own.movingSeconds : 0,
       };
     }
   }
