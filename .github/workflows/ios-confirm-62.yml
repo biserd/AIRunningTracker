@@ -1,0 +1,55 @@
+name: Confirm Run Analytics TestFlight 1.2 (62)
+on:
+  push:
+    tags: ['ios-confirm-internal-1-2-62']
+permissions:
+  contents: read
+concurrency:
+  group: ios-confirm-internal-1-2-62
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: da6bf3b2b15dfc21fbc9cfa0c69f1408fff908df
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test release guards
+        run: node --test apps/ios/scripts/*testflight*.test.mjs
+      - name: Verify uploaded build and confirm AITracker Internal access only
+        working-directory: apps/ios/scripts
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {appleAPI} from './prepare-testflight-signing.mjs';
+          import {waitForBuild} from './verify-testflight-build.mjs';
+          import {assignInternalTesters, chooseInternalGroup} from './testflight-testers.mjs';
+          const api = appleAPI(process.env);
+          const result = await waitForBuild(async (method, path) => {
+            const response = await api(method, path);
+            if (path.startsWith('/v1/builds?')) {
+              console.log('Build 62 processing:', response.data.map(b => b.attributes.processingState));
+            }
+            return response;
+          }, '62', '1.2', {attempts: 70});
+          if (result.appID !== '6813680941') throw Error('Unexpected app');
+          console.log('TestFlight 1.2 (62):', result.state, result.buildID);
+          const group = await assignInternalTesters(async (method, path, body) => {
+            const response = await api(method, path, body);
+            if (path.includes('/betaGroups?') && chooseInternalGroup(response.data).attributes.name !== 'AITracker Internal') {
+              throw Error('Expected AITracker Internal');
+            }
+            return response;
+          }, result);
+          console.log('TestFlight 1.2 (62) confirmed in', group.groupName);
+          const detail = await api('GET', '/v1/builds/' + encodeURIComponent(result.buildID) + '/buildBetaDetail');
+          console.log('Internal testing state:', detail.data.attributes.internalBuildState);
+          NODE
