@@ -152,20 +152,35 @@ final class YearInReviewUITests: XCTestCase {
             return
         }
         let story = app.buttons["year-in-review-full-story"]
-        for _ in 0..<10 where !story.isHittable { app.swipeUp(velocity: .fast) }
-        XCTAssertTrue(story.isHittable)
+        XCTAssertTrue(story.isHittable, "The running story should open without scrolling")
         story.tap()
         XCTAssertTrue(app.navigationBars["Your running story"].waitForExistence(timeout: 8))
         let next = app.buttons["year-in-review-next"], previous = app.buttons["year-in-review-previous"]
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         XCTAssertFalse(previous.isEnabled)
+        let play = app.buttons["review-play-year"]
+        XCTAssertTrue(play.waitForExistence(timeout: 6))
+        play.tap()
+        let advanced = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == YES"), object: previous)
+        XCTAssertEqual(XCTWaiter.wait(for: [advanced], timeout: 16), .completed)
+        play.tap()
+        previous.tap()
+        XCTAssertTrue(app.staticTexts["year-in-review-chapter-0"].waitForExistence(timeout: 6))
         for chapter in 1...6 {
             next.tap()
             let title = app.staticTexts["year-in-review-chapter-\(chapter)"]
             XCTAssertTrue(title.waitForExistence(timeout: 6), "Chapter \(chapter + 1) should open")
             if chapter == 1 {
                 XCTAssertTrue(app.staticTexts["review-monthly-chart-title"].waitForExistence(timeout: 5))
-                if dark { capture("Monthly values — dark, accessibility type") }
+                let measure = app.segmentedControls["year-in-review-measure"].firstMatch
+                XCTAssertTrue(measure.waitForExistence(timeout: 6))
+                measure.buttons["Runs"].tap()
+                let readout = app.staticTexts["review-month-readout"].firstMatch
+                XCTAssertTrue(readout.label.contains("14 runs"), readout.label)
+                measure.buttons["Total"].tap()
+                XCTAssertTrue(readout.label.contains("Through"), readout.label)
+                capture("Month comparison - running total")
+                measure.buttons["Distance"].tap()
             }
             if !dark && [1, 2, 5].contains(chapter) { capture("Recap chapter \(chapter + 1)") }
         }

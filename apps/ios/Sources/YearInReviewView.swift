@@ -162,6 +162,8 @@ struct YearInReviewView: View {
     @State private var posterPresented = false
     @State private var reelPresented = false
     @State private var storyPresented = false
+    @State private var playing = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var failed = false
     @State private var attempt = 0
     private var currentYear: Int { NativeYearInReview.utc.component(.year, from: .now) }
@@ -275,6 +277,26 @@ struct YearInReviewView: View {
                 navigation(chapters, current: current)
             }
             .onChange(of: chapters) { if !chapters.contains(chapter) { chapter = .overview } }
+            .onChange(of: scenePhase) { if scenePhase != .active { playing = false } }
+            .onDisappear { playing = false }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        if !playing && current == chapters.last { chapter = .overview }
+                        playing.toggle()
+                    } label: {
+                        Label(playing ? "Pause my year" : "Play my year", systemImage: playing ? "pause.fill" : "play.fill")
+                    }
+                    .accessibilityIdentifier("review-play-year")
+                }
+            }
+            .task(id: playing ? current.rawValue : -1) {
+                guard playing, let index = chapters.firstIndex(of: current) else { return }
+                guard index + 1 < chapters.count else { playing = false; return }
+                do { try await Task.sleep(for: .seconds(7)) } catch { return }
+                guard playing, scenePhase == .active, current == chapter else { return }
+                select(index + 1, from: chapters, autoplay: true)
+            }
         }
     }
 
@@ -308,7 +330,7 @@ struct YearInReviewView: View {
             .accessibilityIdentifier("year-in-review-chapters")
             Spacer(minLength: 0)
             Button {
-                if last { posterPresented = true }
+                if last { playing = false; posterPresented = true }
                 else { select(index + 1, from: chapters) }
             } label: {
                 Image(systemName: last ? "square.and.arrow.up" : "chevron.right").frame(width: 44, height: 44)
@@ -322,7 +344,8 @@ struct YearInReviewView: View {
         .background(RunDesign.canvas)
     }
 
-    private func select(_ index: Int, from chapters: [ReviewChapter]) {
+    private func select(_ index: Int, from chapters: [ReviewChapter], autoplay: Bool = false) {
+        if !autoplay { playing = false }
         guard chapters.indices.contains(index) else { return }
         withAnimation(reduceMotion || typeSize.isAccessibilitySize ? nil : .easeInOut(duration: 0.22)) {
             chapter = chapters[index]
@@ -591,11 +614,11 @@ func monthLabel(_ month: Int, full: Bool = false) -> String {
     let names = full ? NativeYearInReview.utc.monthSymbols : NativeYearInReview.utc.shortMonthSymbols
     return names.indices.contains(month - 1) ? names[month - 1] : String(month)
 }
-private func reviewWeekday(_ weekday: Int) -> String {
+func reviewWeekday(_ weekday: Int) -> String {
     guard (1...7).contains(weekday) else { return String(weekday) }
     return NativeYearInReview.utc.weekdaySymbols[weekday % 7]
 }
-private func bandLabel(_ band: String) -> String {
+func bandLabel(_ band: String) -> String {
     switch band {
     case "under5k": "Under 5K"
     case "fiveTo10k": "5K to under 10K"
@@ -604,7 +627,7 @@ private func bandLabel(_ band: String) -> String {
     }
 }
 
-private struct ReviewBars: View {
+struct ReviewBars: View {
     struct Item { let label: String; let value: Int }
     let items: [Item]
     var body: some View {
@@ -627,51 +650,122 @@ private struct ReviewBars: View {
 
 struct ReviewMomentum: View {
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var counts = false
-    let data: NativeYearInReview
-    var body: some View {
-        let usesCounts = counts || data.distanceMeters <= 0
-        VStack(alignment: .leading, spacing: 12) {
-            Text(usesCounts ? "Runs by month" : "Distance by month").font(.headline)
-                .accessibilityAddTraits(.isHeader).accessibilityIdentifier("review-monthly-chart-title")
-            if let biggest = data.biggestMonth, let month = data.months.first(where: { $0.month == biggest }) {
-                Text("\(monthLabel(biggest, full: true)) led with \(data.distance(month.distanceMeters)).")
-                    .font(.subheadline).foregroundStyle(.secondary)
-            }
-            if data.distanceMeters > 0 {
-                Picker("Chart measure", selection: $counts) { Text("Distance").tag(false); Text("Runs").tag(true) }
-                    .pickerStyle(.segmented).frame(minHeight: 44).accessibilityIdentifier("year-in-review-measure")
-            }
-            if typeSize.isAccessibilitySize {
-                monthDetails
-            } else {
-                Chart(data.visibleMonths) { month in
-                    BarMark(x: .value("Month", Double(month.month)), y: .value(usesCounts ? "Runs" : data.unit,
-                        usesCounts ? Double(month.runCount) : data.scaledDistance(month.distanceMeters)))
-                        .foregroundStyle(RunDesign.action)
-                        .accessibilityLabel(monthLabel(month.month, full: true))
-                        .accessibilityValue(measure(month))
-                }
-                .chartXScale(domain: 0.5...Double(data.monthLimit) + 0.5)
-                .chartXAxis {
-                    AxisMarks(values: [1, 4, 7, 10, 12].filter { $0 <= data.monthLimit }.map { Double($0) }) { value in
-                        AxisValueLabel { if let month = value.as(Double.self) { Text(monthLabel(Int(month))) } }
-                    }
-                }
-                .frame(height: 195).accessibilityLabel(usesCounts ? "Runs by month" : "Distance by month")
-                DisclosureGroup("Monthly values") { monthDetails.padding(.top, 8) }.frame(minHeight: 44)
-            }
-        }.recapPanel()
+    enum Metric: String, CaseIterable {
+        case distance = "Distance", runs = "Runs", total = "Total"
     }
+    @State private var metric: Metric = .distance
+    @State private var selected: Int?
+    let data: NativeYearInReview
+    private var mode: Metric { data.distanceMeters > 0 ? metric : .runs }
+    private var title: String {
+        switch mode {
+        case .runs: "Runs by month"
+        case .distance: "Distance by month"
+        case .total: "Running total"
+        }
+    }
+    private var rows: [NativeYearInReview.Month] { data.visibleMonths.sorted { $0.month < $1.month } }
+    private var current: Int {
+        if let selected, rows.contains(where: { $0.month == selected }) { return selected }
+        if mode == .total { return rows.last?.month ?? 1 }
+        return rows.max { value($0) < value($1) }?.month ?? 1
+    }
+    private func value(_ item: NativeYearInReview.Month) -> Double {
+        switch mode {
+        case .runs: return Double(item.runCount)
+        case .distance: return item.distanceMeters
+        case .total: return rows.filter { $0.month <= item.month }.reduce(0) { $0 + $1.distanceMeters }
+        }
+    }
+    private func label(_ value: Double) -> String {
+        mode == .runs ? "\(Int(value)) \(value == 1 ? "run" : "runs")" : data.distance(value)
+    }
+    private func prior(_ id: Int) -> Double? {
+        guard let last = data.story?.previous, let item = last.months.first(where: { $0.month == id }) else { return nil }
+        switch mode {
+        case .runs: return Double(item.runCount)
+        case .distance: return item.distanceMeters
+        case .total: return last.months.filter { $0.month <= id }.reduce(0) { $0 + $1.distanceMeters }
+        }
+    }
+    private func scaled(_ n: Double) -> Double { mode == .runs ? n : data.scaledDistance(n) }
+    private func summary(_ item: NativeYearInReview.Month) -> String {
+        let prefix = mode == .total ? "Through " : ""
+        let text = "\(prefix)\(monthLabel(item.month, full: true)): \(label(value(item)))"
+        guard let last = data.story?.previous, let old = prior(item.month) else { return text }
+        return text + " · \(last.year): \(label(old))"
+    }
+
+    var body: some View {
+        if !rows.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("review-monthly-chart-title")
+                if data.distanceMeters > 0 {
+                    Picker("Chart measure", selection: $metric) {
+                        ForEach(Metric.allCases, id: \.self) { option in
+                            Text(option.rawValue).tag(option)
+                        }
+                    }
+                    .pickerStyle(.segmented).frame(minHeight: 44)
+                    .accessibilityIdentifier("year-in-review-measure")
+                    .onChange(of: metric) { selected = nil }
+                }
+                if let item = rows.first(where: { $0.month == current }) {
+                    Text(summary(item)).font(.subheadline.weight(.semibold)).monospacedDigit()
+                        .accessibilityIdentifier("review-month-readout")
+                }
+                if typeSize.isAccessibilitySize {
+                    monthDetails
+                } else {
+                    chart
+                    if let previous = data.story?.previous {
+                        Text("Bars: \(data.year.formatted(.number.grouping(.never))) · Dashes: \(String(previous.year))")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    DisclosureGroup("Monthly values") { monthDetails.padding(.top, 8) }.frame(minHeight: 44)
+                }
+            }.recapPanel()
+        }
+    }
+
+    private var chart: some View {
+        Chart(rows) { item in
+            let x = Double(item.month)
+            BarMark(x: .value("Month", x), y: .value(mode == .runs ? "Runs" : data.unit, scaled(value(item))))
+                .foregroundStyle(item.month == current ? RunDesign.action : RunDesign.trend)
+                .cornerRadius(3)
+                .accessibilityLabel(summary(item))
+            if let old = prior(item.month) {
+                RuleMark(xStart: .value("Start", x - 0.37), xEnd: .value("End", x + 0.37),
+                         y: .value("Last year", scaled(old)))
+                    .foregroundStyle(Color.primary)
+                    .lineStyle(StrokeStyle(lineWidth: 2, dash: [4, 2]))
+                    .accessibilityHidden(true)
+            }
+            if item.month == current {
+                RuleMark(x: .value("Selected", x)).foregroundStyle(Color.primary.opacity(0.35))
+                    .accessibilityHidden(true)
+            }
+        }
+        .chartXScale(domain: 0.5...(Double(data.monthLimit) + 0.5))
+        .chartXSelection(value: Binding<Double?>(get: { Double(current) }, set: { point in
+            if let point, point.isFinite, (0.5...12.5).contains(point) {
+                selected = min(data.monthLimit, Int(point.rounded()))
+            }
+        }))
+        .chartXAxis {
+            AxisMarks(values: [1, 4, 7, 10, 12].filter { $0 <= data.monthLimit }.map { Double($0) }) { value in
+                AxisValueLabel { if let month = value.as(Double.self) { Text(monthLabel(Int(month))) } }
+            }
+        }
+        .frame(height: 185).accessibilityLabel(title)
+    }
+
     private var monthDetails: some View {
         VStack(alignment: .leading, spacing: 7) {
-            ForEach(data.visibleMonths) { month in
-                LabeledContent(monthLabel(month.month, full: true), value: measure(month))
-            }
-        }.font(.subheadline)
-    }
-    private func measure(_ month: NativeYearInReview.Month) -> String {
-        counts || data.distanceMeters <= 0 ? "\(month.runCount.formatted()) runs" : data.distance(month.distanceMeters)
+            ForEach(rows) { month in Text(summary(month)).font(.subheadline) }
+        }
     }
 }
 

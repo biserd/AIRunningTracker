@@ -111,22 +111,17 @@ struct ReviewDashboard: View {
             let wide = available.size.width >= 690 && !typeSize.isAccessibilitySize
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    if typeSize.isAccessibilitySize { totals }
-                    sharePanel(wide: wide)
-                    if !typeSize.isAccessibilitySize { totals }
+                    cover(wide: wide)
+                    sharing
+                    totals
+                    ReviewMomentum(data: recap)
                     standoutGroup(wide: wide)
-                    VStack(alignment: .leading, spacing: 9) {
-                        heading("Month by month")
-                        ReviewMomentum(data: recap)
+                    if let story = recap.story {
+                        ReviewPatterns(recap: recap, story: story, wide: wide)
                     }
                     if let activity = recap.story?.activity {
                         ReviewActivityPanel(recap: recap, activity: activity)
                     }
-                    Button(action: openStory) {
-                        Label("Explore the full story", systemImage: "chart.line.uptrend.xyaxis")
-                    }
-                    .buttonStyle(RunActionStyle(prominence: .secondary))
-                    .accessibilityIdentifier("year-in-review-full-story")
                 }
                 .padding(.horizontal, 20).padding(.vertical, 12)
                 .frame(maxWidth: wide ? 1020 : RunDesign.readableWidth).frame(maxWidth: .infinity)
@@ -134,56 +129,76 @@ struct ReviewDashboard: View {
         }
     }
 
-    private func sharePanel(wide: Bool) -> some View {
-        let layout = wide ? AnyLayout(HStackLayout(alignment: .center, spacing: 20)) :
-            AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+    private func cover(wide: Bool) -> some View {
+        let distance = recap.distance(recap.distanceMeters)
+        let layout = wide ? AnyLayout(HStackLayout(alignment: .center, spacing: 18)) :
+            AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
         return layout {
-            VStack(alignment: .leading, spacing: 9) {
-                Text("Share your year").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                Text("A 12-second highlight reel of the runs that made your year.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                Button(action: makeReel) { Label("Make a reel", systemImage: "film") }
-                    .buttonStyle(RunActionStyle()).accessibilityIdentifier("year-in-review-reel")
-                Button(action: makePoster) { Label("Make a poster", systemImage: "photo") }
-                    .buttonStyle(.bordered).controlSize(.large)
-                    .frame(minHeight: RunDesign.minimumTarget)
-                    .accessibilityIdentifier("year-in-review-poster")
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if !typeSize.isAccessibilitySize, let art = ReviewArtwork.track.image {
-                Image(uiImage: art).resizable().scaledToFit()
-                    .frame(maxWidth: wide ? 450 : .infinity, maxHeight: wide ? 250 : 155)
-                    .frame(maxWidth: .infinity)
-                    .clipShape(.rect(cornerRadius: RunDesign.radius))
-                    .accessibilityHidden(true)
-            }
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(recap.period).font(.caption.bold()).foregroundStyle(RunDesign.mutedText)
+                        Text(recap.distanceMeters > 0 ? distance : "\(recap.activeDays) active days")
+                            .font(.system(.largeTitle, design: .rounded, weight: .heavy))
+                            .monospacedDigit().fixedSize(horizontal: false, vertical: true)
+                            .accessibilityLabel(recap.distanceMeters > 0 ? "Distance, " + distance : "\(recap.activeDays) active days")
+                            .accessibilityIdentifier("year-in-review-total")
+                    }.layoutPriority(1)
+                    Spacer(minLength: 0)
+                    if !wide && !typeSize.isAccessibilitySize { track(maxWidth: 105) }
+                }
+                Text(recap.seasonSummary).font(.subheadline.weight(.medium))
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(action: openStory) {
+                    Label("Explore my year", systemImage: "play.circle")
+                }
+                .buttonStyle(RunActionStyle())
+                .accessibilityIdentifier("year-in-review-full-story")
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            if wide { track(maxWidth: 350) }
         }
         .padding(16)
         .background(scheme == .dark ? RunDesign.highlight : Color(cgColor: ReviewFilmPalette.paper),
                     in: RoundedRectangle(cornerRadius: RunDesign.panelRadius))
     }
 
-    private var totals: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            heading("Your year at a glance")
-            Text(recap.inProgress ? "Year to date" : "All logged runs")
-                .font(.caption).foregroundStyle(.secondary)
-            if typeSize.isAccessibilitySize {
-                VStack(spacing: 8) { totalTiles }
-            } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 136), spacing: 8)], spacing: 8) { totalTiles }
-            }
+    @ViewBuilder private func track(maxWidth: CGFloat) -> some View {
+        if let art = ReviewArtwork.track.image {
+            Image(uiImage: art).resizable().scaledToFit().frame(maxWidth: maxWidth, maxHeight: 155)
+                .clipShape(.rect(cornerRadius: RunDesign.radius)).accessibilityHidden(true)
         }
     }
 
-    @ViewBuilder private var totalTiles: some View {
-        let distance = recap.distance(recap.distanceMeters)
-        RunMetricTile(title: "Distance", value: distance)
-            .accessibilityElement(children: .ignore).accessibilityLabel("Distance, " + distance)
-            .accessibilityIdentifier("year-in-review-total")
-        RunMetricTile(title: "Runs", value: recap.runCount.formatted())
-        RunMetricTile(title: "Time on feet", value: ReviewDates.duration(recap.movingSeconds))
-        RunMetricTile(title: "Elevation gain", value: recap.story?.elevationGainMeters.map(recap.climbDistance) ?? "Not recorded")
+    private var sharing: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) :
+            AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            Button(action: makeReel) { Label("Make a reel", systemImage: "film") }
+                .accessibilityHint("Create a 12-second video to preview before sharing.")
+                .accessibilityIdentifier("year-in-review-reel")
+            Button(action: makePoster) { Label("Make a poster", systemImage: "photo") }
+                .accessibilityIdentifier("year-in-review-poster")
+        }.buttonStyle(RunActionStyle(prominence: .secondary))
+    }
+
+    private var totals: some View {
+        let columns = typeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 136), spacing: 8)]
+        return LazyVGrid(columns: columns, spacing: 8) {
+            RunMetricTile(title: "Runs", value: recap.runCount.formatted())
+            if recap.distanceMeters > 0 { RunMetricTile(title: "Active days", value: recap.activeDays.formatted()) }
+            if recap.movingSeconds > 0 {
+                RunMetricTile(title: "Time on feet", value: recap.movingSeconds < 60 ? "<1 min" : ReviewDates.duration(recap.movingSeconds))
+            }
+            if let elevation = recap.story?.elevationGainMeters {
+                RunMetricTile(title: "Elevation gain", value: recap.climbDistance(elevation))
+            }
+            if let pace = recap.story?.paceSecondsPerKm {
+                RunMetricTile(title: "Average pace", value: recap.pace(pace))
+            }
+            if let weeks = recap.story?.activity?.longestWeekly {
+                RunMetricTile(title: "Best streak", value: weeks.length == 1 ? "1 week" : "\(weeks.length) weeks")
+            }
+        }
     }
 
     private func standoutGroup(wide: Bool) -> some View {
@@ -320,7 +335,7 @@ private struct ReviewActivityPanel: View {
     }
 }
 
-private extension View {
+extension View {
     func reviewCard() -> some View {
         frame(maxWidth: .infinity, alignment: .leading)
             .padding(RunDesign.insetPadding)
