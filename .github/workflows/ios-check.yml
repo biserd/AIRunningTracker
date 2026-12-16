@@ -29,7 +29,8 @@ jobs:
       matrix:
         device: ${{ fromJSON(inputs.extended_devices && '["iPhone","iPad","Compact iPhone","Compact iPad"]' || '["iPhone","iPad"]') }}
     runs-on: macos-15
-    timeout-minutes: 30
+    # The iPad suite can take 30 minutes before reel checks and screenshot export.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Select newest stable Xcode
