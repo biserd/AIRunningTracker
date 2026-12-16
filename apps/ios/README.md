@@ -46,7 +46,7 @@ The generated Xcode project is ignored; project.yml is the source of truth.
   chapters, with monthly distance and run counts, running rhythm, distance mix,
   recorded effort, and year-over-year comparison when available. Accessibility
   sizes use a linear story and readable monthly values. Tap Make a poster to pick
-  optional city scenery and share a 1080 × 1350 Feed or 1080 × 1920 Stories PNG
+  optional city scenery and share a 2160 × 2700 Feed or 2160 × 3840 Stories PNG
   via the system share sheet. No subscription, GPS permission, or upload is
   required. The export chart needs RunAnalytics-recorded mileage in at least two
   months; imported monthly mileage and private steps and calories stay in the
