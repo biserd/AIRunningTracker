@@ -17,7 +17,8 @@ test("public landing is separate from private pages and points sign-in back to t
   assert.match(html, /href="\/auth\?redirect=%2Fyear-in-review"/);
   assert.match(html, /href="#example"/);
   assert.match(html, /SAMPLE DATA/);
-  assert.match(html, /src="\/year-review-sample-feed-v3\.jpg"/);
+  assert.match(html, /src="\/year-review-sample-feed-v4\.png"/);
+  assert.match(html, /4:5 Feed or 9:16 Stories/);
   assert.match(html, /href="\/running-year-in-review-v2\.css"/);
   assert.match(html, /<details class="ra-mobile">/);
   for (const link of publicSiteNavigation) assert.ok(html.includes(`href="${link.href}"`));

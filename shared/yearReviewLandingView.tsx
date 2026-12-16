@@ -3,7 +3,7 @@ import { Activity, ArrowRight, ChevronDown } from "lucide-react";
 import { PublicNavigation } from "./publicSiteNavigationView";
 import { yearInReviewLandingPath, yearInReviewPagePath, yearInReviewSignInPath } from "./yearInReview";
 
-export const yearReviewSamplePoster = "/year-review-sample-feed-v3.jpg";
+export const yearReviewSamplePoster = "/year-review-sample-feed-v4.png";
 export const yearReviewLandingCss = "/running-year-in-review-v2.css";
 export const yearReviewLandingMeta = {
   title: "Running Year in Review | Run Analytics",
@@ -23,7 +23,7 @@ export function YearReviewLandingContent({ siteOrigin = "", signInHref = siteOri
         <div className="yr-intro">
           <p className="yr-kicker">FREE YEAR IN REVIEW</p>
           <h1 id="yr-heading">Your miles.<br /><span>Your story.</span></h1>
-          <p className="yr-lead">See the months you found your rhythm, the runs that pushed you farther, and how it all added up. Then take your year with you in a poster worth sharing.</p>
+          <p className="yr-lead">Replay the week you found your stride, the month you ran farthest, and the climb that added up. Compare years and take your highlights home in a free poster.</p>
           <div className="yr-hero-actions">
             <a className="yr-button" href={signInHref}>Get my recap <ArrowRight size={18} aria-hidden="true"/></a>
             <a className="yr-sample-link" href="#example">See the sample <ChevronDown size={17} aria-hidden="true"/></a>
@@ -32,8 +32,8 @@ export function YearReviewLandingContent({ siteOrigin = "", signInHref = siteOri
         </div>
         <figure className="yr-example" id="example">
           <figcaption><strong>THE RUNNING EDITION</strong><span>SAMPLE DATA</span></figcaption>
-          <img src={yearReviewSamplePoster} width="800" height="1000"
-            alt="Sample orange-and-cream running recap poster with an oval track, total distance, a weekly streak, total runs and time on feet." />
+          <img src={yearReviewSamplePoster} width="1080" height="1350"
+            alt="Sample running year: 512.3 km, 47 runs, a 12-week streak and a month-by-month distance chart." />
         </figure>
         </div>
       </section>
@@ -41,9 +41,9 @@ export function YearReviewLandingContent({ siteOrigin = "", signInHref = siteOri
         <p className="yr-kicker">WHAT YOU'LL SEE</p>
         <h2 id="yr-contents-heading">A year that adds up.</h2>
         <div className="yr-grid">
-          <article><span className="yr-number" aria-hidden="true">01</span><h3>See your rhythm</h3><p>Explore monthly mileage and tap any day in your calendar to see how often you ran. See your longest daily and weekly streaks.</p></article>
+          <article><span className="yr-number" aria-hidden="true">01</span><h3>Play your year</h3><p>Step through your personal highlights. See how your distance and run count compare with the same months last year when both years are available.</p></article>
           <article><span className="yr-number" aria-hidden="true">02</span><h3>Find your standouts</h3><p>See your longest outing, biggest month, and the climb you accumulated. Recorded elevation and calorie highlights appear privately when available.</p></article>
-          <article><span className="yr-number" aria-hidden="true">03</span><h3>Share the highlights</h3><p>Download a 4:5 recap poster. The optional weekly streak uses only runs recorded in Run Analytics.</p></article>
+          <article><span className="yr-number" aria-hidden="true">03</span><h3>Make it yours</h3><p>Save a 4:5 Feed or 9:16 Stories poster. Synced runs count toward your totals. Detailed charts use in-app recordings. You can also add your own highlights.</p></article>
         </div>
       </section>
       <div className="yr-shell"><a style={{display:"inline-block",padding:"14px 0",textDecoration:"underline"}} href={siteOrigin+"/running-pace-calculator"}>Plan your next goal for free</a> · <a style={{display:"inline-block",padding:"14px 0",textDecoration:"underline"}} href={siteOrigin+"/training-recap"}>Try a weekly or monthly recap</a></div>

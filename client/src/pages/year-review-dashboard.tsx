@@ -5,12 +5,14 @@ import { ChevronDown, Download, Film, Footprints, Mountain, Zap } from "lucide-r
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { type ReviewStreak, type YearInReview, type YearReviewStory } from "@shared/yearInReview";
-import { figmaRecapAssets as assets, figmaReviewShareData, parsePosterEntries, posterFields, type PosterEntries, reviewClock, reviewDayKey, reviewDayMs, reviewDistance, reviewDuration, reviewElevation, reviewLocalClock, reviewLongDay, reviewMonth, reviewNumber, reviewShortDay, reviewStreakRange, reviewUnits, reviewWeekMs, reviewWeeks } from "@shared/yearReviewFigma";
+import { figmaRecapAssets as assets, figmaReviewShareData, parsePosterEntries, posterFields, type PosterEntries, reviewClock, reviewDayKey, reviewDayMs, reviewDistance, reviewElevation, reviewLocalClock, reviewLongDay, reviewMonth, reviewNumber, reviewShortDay, reviewStreakRange, reviewUnits, reviewWeekMs, reviewWeeks } from "@shared/yearReviewFigma";
+import { YearCover, YearTimeline, RunPatterns, Effort } from "./review-season";
 import "./year-review-dashboard.css";
+import "./review-season.css";
 
 const plural = (n: number, noun: string) => n + " " + noun + (n === 1 ? "" : "s");
 const weekLabels = ["Mon", "", "Wed", "", "Fri", "", "Sun"];
-const sectionLabel = (recap: YearInReview) => `JAN – ${reviewMonth(Number(recap.asOfDate.slice(5,7)),true).toUpperCase()} ${recap.year}`;
+const sectionLabel = (r:YearInReview) => "Through "+reviewShortDay(r.asOfDate)+" · UTC";
 
 export function RecapHeading({ year, years, onYear }: { year:number; years:number[]; onYear:(year:number)=>void }) {
   return <div className="yrf-breadcrumb">
@@ -27,75 +29,27 @@ function SectionHeader({ id, name, tag }: { id:string; name:string; tag?:string 
   return <div className="yrf-section-heading"><h2 id={id}>{name}</h2>{tag&&<span>{tag}</span>}</div>;
 }
 
-function AnnualTotals({ recap }: { recap:YearInReview }) {
-  const distance = reviewDistance(recap.distanceMeters,recap).split(" ");
-  const elevation = recap.story?.elevationGainMeters;
-  const climb = typeof elevation==="number" ? reviewElevation(elevation,recap).split(" ") : ["—"];
-  const values = [
-    ["Distance", distance[0], distance[1]],
-    ["Runs", reviewNumber(recap.runCount), recap.runCount===1 ? "run" : "runs"],
-    ["Time on feet", reviewDuration(recap.movingSeconds)],
-    ["Elevation gain", climb[0], climb[1]],
-  ];
-  return <section aria-labelledby="yrf-totals"><SectionHeader id="yrf-totals" name="Your year at a glance" tag={recap.inProgress ? "YEAR TO DATE" : "ALL LOGGED RUNS"}/>
-    <dl className="yrf-totals">{values.map(([label,value,unit])=><div className="yrf-card" key={label}><dt>{label}</dt><dd>{value}{unit&&<small> {unit}</small>}</dd></div>)}</dl>
-  </section>;
-}
-
-function MonthlyDistance({ recap }: { recap:YearInReview }) {
-  const [selection,select] = useState<number|null>(null);
-  const unit = reviewUnits(recap), cutoff = Number(recap.asOfDate.slice(5,7));
-  const divisor = unit==="mi" ? 1609.344 : 1000;
-  const values = recap.months.map(m=>m.distanceMeters/divisor);
-  const peak = recap.months.find(m=>m.month===recap.biggestMonth);
-  const selected = recap.months.find(m=>m.month===selection) ?? peak;
-  const max = Math.max(1,...values), mag=10**Math.floor(Math.log10(max/3));
-  const step=[1,2,2.5,5,10].map(n=>n*mag).find(n=>n>=max/3)??max/3;
-  const scale=step*3;
-  return <section aria-labelledby="yrf-months"><SectionHeader id="yrf-months" name="Month by month" tag={`DISTANCE / ${unit.toUpperCase()}`}/>
-    <div className="yrf-card yrf-month-panel">
-      <div><h3>Distance by month</h3>
-        <div className="yrf-chart">
-          <div className="yrf-chart-scale" aria-hidden="true">{[3,2,1,0].map(n=><span key={n}>{reviewNumber(Number((n*step).toFixed(2)))}</span>)}</div>
-          <div className="yrf-chart-lines" aria-hidden="true"><span/><span/><span/><span/></div>
-          <div className="yrf-chart-columns">
-            {recap.months.map((m,i)=>{
-              const title=`${reviewMonth(m.month)}: ${m.month>cutoff?"Not yet in this recap":`${reviewDistance(m.distanceMeters,recap)}, ${plural(m.runCount,"run")}`}`;
-              return <div className="yrf-month-slot" key={m.month}>
-                {m.month<=cutoff ? <button type="button" title={title} aria-label={title} aria-pressed={selected?.month===m.month}
-                  data-peak={m.month===recap.biggestMonth} onClick={()=>select(current=>current===m.month?null:m.month)}>
-                  <span style={{height:`${values[i]/scale*100}%`}} aria-hidden="true"/>
-                </button> : <span className="yrf-future-month" title={title} />}
-                <small data-peak={m.month===recap.biggestMonth}>{reviewMonth(m.month,true)}</small>
-              </div>;
-            })}
-          </div>
-        </div>
-      </div>
-      <aside className="yrf-peak" aria-live="polite">
-        <small>{selected&&selected.month!==peak?.month?"SELECTED MONTH":"PEAK MONTH"}</small>
-        {selected ? <><strong>{reviewMonth(selected.month)}</strong><b>{reviewDistance(selected.distanceMeters,recap)}</b><p>across {plural(selected.runCount,"run")}</p></>
-          : <p>No recorded distance yet.</p>}
-      </aside>
-    </div>
-  </section>;
-}
-
 function Calendar({ recap }: { recap:YearInReview }) {
   const activity=recap.story?.activity;
   const allWeeks=reviewWeeks(recap), start=Date.UTC(recap.year,0,1), end=Date.parse(recap.asOfDate);
   const counts=new Map(activity?.days.map(d=>[d.date,d.runCount]));
   const [cursor,move] = useState<number|null>(null);
-  const [detail,setDetail] = useState<number|null>(null);
   const dayRefs=useRef(new Map<number,HTMLButtonElement>());
   const first=allWeeks[0], active=cursor??start;
   const cols={ "--yrf-weeks": allWeeks.length } as CSSProperties;
+  // Keep the same buttons, dates and focus order when the year wraps into four-month bands.
+  function cell(date:number, row:number) {
+    const week=Math.floor((date-first)/reviewWeekMs);
+    const band=Math.floor(new Date(date).getUTCMonth()/4);
+    const bandWeek=Math.floor((Date.UTC(recap.year,band*4,1)-first)/reviewWeekMs);
+    return {gridArea:row+" / "+(week+2),"--compact-cell":(row+band*8)+" / "+(week-bandWeek+2)} as CSSProperties;
+  }
   function jump(e:KeyboardEvent<HTMLButtonElement>, t:number) {
     const step=({ArrowRight:7,ArrowLeft:-7,ArrowDown:1,ArrowUp:-1} as Record<string,number>)[e.key];
     const next=e.key==="Home"?start:e.key==="End"?end:step!==undefined?t+reviewDayMs*step:null;
     if(next===null)return;
     e.preventDefault();
-    const target=Math.min(end,Math.max(start,next)); move(target); setDetail(target); dayRefs.current.get(target)?.focus();
+    const target=Math.min(end,Math.max(start,next)); move(target); dayRefs.current.get(target)?.focus();
   }
   const card=(title:string, streak:ReviewStreak|null|undefined, unit:string, color:string)=><div className={`yrf-streak ${color}`}>
     <div>{title}<strong>{streak?plural(streak.length,unit):"—"}</strong></div>
@@ -109,26 +63,34 @@ function Calendar({ recap }: { recap:YearInReview }) {
         <div className="yrf-calendar-overflow">
           <div className="yrf-heatmap" style={cols}>
             {Array.from({length:12},(_,n)=>{
-              const t=Date.UTC(recap.year,n,1), col=Math.floor((t-first)/reviewWeekMs)+2;
-              return <span key={n} className="yrf-grid-month" style={{gridArea:`1 / ${col}`}}>{reviewMonth(n+1,true)}</span>;
+              return <span key={n} className="yrf-grid-month" style={cell(Date.UTC(recap.year,n,1),1)}>{reviewMonth(n+1,true)}</span>;
             })}
-            {weekLabels.map((label,i)=><span key={i} className="yrf-grid-weekday" style={{gridArea:`${i+2} / 1`}}>{label}</span>)}
-            {allWeeks.flatMap((week,i)=>weekLabels.map((_,j)=>{
+            {[0,1,2].map(band=>weekLabels.map((label,i)=><span key={band+"-"+i} className="yrf-grid-weekday" data-band={band} style={{gridArea:(i+2+band*8)+" / 1"}}>{label}</span>))}
+            {allWeeks.flatMap(week=>weekLabels.map((_,j)=>{
               const t=week+j*reviewDayMs, date=reviewDayKey(t), c=counts.get(date)??0;
               if(t<start || Number(date.slice(0,4))!==recap.year)return null;
-              const style={gridArea:`${j+2} / ${i+2}`};
+              const style=cell(t,j+2);
               if(t>end)return <span key={date} className="yrf-day" data-future="" style={style} aria-hidden="true"/>;
               const label=`${reviewLongDay(date)}: ${plural(c,"run")}`;
               return <button type="button" key={date} className="yrf-day"
                 ref={el=>{if(el)dayRefs.current.set(t,el);else dayRefs.current.delete(t);}}
                 data-runs={Math.min(2,c)} data-date={date} style={style} aria-label={label} title={label}
-                tabIndex={t===active?0:-1} onKeyDown={e=>jump(e,t)} onFocus={()=>{move(t);setDetail(t);}}
-                onMouseEnter={()=>setDetail(t)} onClick={()=>{move(t);setDetail(t);}} />;
+                tabIndex={t===active?0:-1} aria-pressed={cursor===t} onKeyDown={e=>jump(e,t)}
+                onFocus={()=>move(t)} onClick={()=>move(t)} />;
             }))}
           </div>
         </div>}
-      <p className="yrf-day-detail" aria-live="polite" data-testid="recap-day-detail">{detail===null
-        ? "Dates and weeks use UTC." : `${reviewLongDay(reviewDayKey(detail))}: ${plural(counts.get(reviewDayKey(detail))??0,"run")}`}</p>
+      {activity&&<div className="yr-day-selection">
+        <p className="yrf-day-detail" aria-live="polite" data-testid="recap-day-detail">{cursor===null
+          ? "Choose a day to see your run count. Dates use UTC." : `${reviewLongDay(reviewDayKey(cursor))}: ${plural(counts.get(reviewDayKey(cursor))??0,"run")}`}</p>
+        <input type="date" aria-label="Look up a day" min={reviewDayKey(start)} max={recap.asOfDate}
+          value={cursor===null?"":reviewDayKey(cursor)}
+          onChange={e=>{
+            const day=e.target.valueAsNumber;
+            if(day>=start && day<=end)move(day);
+            else if(!e.target.value)move(null);
+          }}/>
+      </div>}
       <div className="yrf-streaks">
         {card("Longest weekly streak",activity?.longestWeekly,"week","yrf-lime")}
         {card("Longest daily streak",activity?.longestDaily,"day","yrf-lavender")}
@@ -141,8 +103,10 @@ function Calendar({ recap }: { recap:YearInReview }) {
 
 function Milestones({ recap }: { recap:YearInReview }) {
   const s=recap.story, st=s?.activity?.standouts;
-  const peak=s?.weekdays.reduce<YearReviewStory["weekdays"][number]|undefined>((p,row)=>!p||row.runCount>p.runCount?row:p,undefined);
+  if(!s || (!st?.longestRun && !st?.biggestClimb && !st?.highestPoint && !st?.mostCalories && !s.averageRunMeters && !st?.earliestLocalStart))return null;
+  const peak=s.weekdays.reduce<YearReviewStory["weekdays"][number]|undefined>((p,row)=>!p||row.runCount>p.runCount?row:p,undefined);
   const names=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+  const favorites=s.weekdays.filter(day=>day.runCount===peak?.runCount);
   const unit=reviewUnits(recap), pace=s?.paceSecondsPerKm;
   const rows = [
     ["Longest run","distance",st?.longestRun, (n:number)=>reviewDistance(n,recap)],
@@ -155,21 +119,22 @@ function Milestones({ recap }: { recap:YearInReview }) {
   const rhythm=[
     ["Average run","Distance per run with recorded distance",s?.averageRunMeters?reviewDistance(s.averageRunMeters,recap):"—"],
     ["Average pace","Based on recorded distance and moving time",pace?`${reviewClock(pace*(unit==="mi"?1.609344:1))} /${unit}`:"—"],
-    ["Favorite day to run",peak?.runCount?`${plural(peak.runCount,"run")} started on this day`:"No weekday available",peak?.runCount?names[peak.weekday-1]:"—"],
+    [favorites.length>1?"Busiest days":"Busiest day",peak?.runCount?plural(peak.runCount,"run")+(favorites.length>1?" each":" on this day"):"",peak?.runCount?favorites.map(d=>names[d.weekday-1].slice(0,favorites.length>1?3:undefined)).join(", "):"—"],
     ["Earliest start",st?.earliestLocalStart?`${reviewShortDay(st.earliestLocalStart.date)} · Activity local time`:"Activity local time not recorded",
       st?.earliestLocalStart?reviewLocalClock(st.earliestLocalStart.value):"—"],
   ];
   return <section aria-labelledby="yrf-runs"><SectionHeader id="yrf-runs" name="The runs behind the numbers"/>
     <div className="yrf-milestones">
       <div className="yrf-card"><h3>Standout runs</h3>
-        <dl className="yrf-run-list">{rows.map(([title,type,item,formatter])=><div key={title}>
+        <dl className="yrf-run-list">{rows.filter(row=>row[2]).map(([title,type,item,formatter])=><div key={title}>
           <dt><span>{type==="distance" ? <Footprints aria-hidden="true" size={16}/> : type==="elevation" ? <Mountain aria-hidden="true" size={16}/> : <Zap aria-hidden="true" size={16}/>}</span>{title}</dt>
           <dd>{item?formatter(item.value):"—"}<small>{item?reviewShortDay(item.date):<span className="sr-only">Not available</span>}</small></dd>
         </div>)}</dl>
-        <p className="yrf-milestone-note">5K uses available Strava Best Efforts or a whole run within 1% of 5K. 10K uses whole runs only. No pace estimates.</p>
+        {!rows.some(row=>row[2])?<p className="yrf-milestone-note">No distance, elevation or energy records yet.</p>:<p className="yrf-milestone-note">5K uses available Strava Best Efforts or a whole run within 1% of 5K. 10K uses whole runs only. No pace estimates.</p>}
       </div>
       <div className="yrf-card"><h3>Your running rhythm</h3>
-        <dl className="yrf-rhythm">{rhythm.map(([title,note,value])=><div key={title}><dt>{title}<small>{note}</small></dt><dd>{value}</dd></div>)}</dl>
+        {!rhythm.some(row=>row[2]!=="—")&&<p>Log a run with distance and time to see your pace.</p>}
+        <dl className="yrf-rhythm">{rhythm.filter(row=>row[2]!=="—").map(([title,note,value])=><div key={title}><dt>{title}<small>{note}</small></dt><dd>{value}</dd></div>)}</dl>
       </div>
     </div>
   </section>;
@@ -183,19 +148,27 @@ function Storyboard({ recap }: { recap:YearInReview }) {
     <div>{content}</div><footer>{footer}</footer>
   </article>;
   return <div className="yrf-storyboard">
-    {frame("01","distance",<><small>A YEAR IN MOTION</small><strong>{d.headline}</strong><h3>{d.unit==="mi"?"miles run":"kilometers run"}</h3></>,
-      `${d.runs} runs across ${d.activeDays} active days.`,"story-distance-track.svg")}
-    {frame("02","peak",<><small>PEAK MONTH</small><h3>{d.peak?.month??"Month by month"}</h3>
-      <p>{d.peak?.distance??"Two months of in-app recordings are needed for this chart."}</p>
-      {!!d.monthly.length&&<><div className="yrf-reel-bars" aria-hidden="true">{d.monthly.map((v,i)=><i key={i} data-peak={v===peak} style={{height:`${v/peak*100}%`}} />)}</div>
-      <p className="yrf-reel-axis"><span>JAN</span><span>APR</span><span>JUL</span><span>SEP</span><span>DEC</span></p></>}</>,"RUN ANALYTICS RECORDINGS")}
-    {frame("03","signoff",<><small>{d.year} / FINAL LAP</small><h3>See you<br/>out there.</h3><p>Here’s to the next one.</p>
-      <div className="yrf-reel-badge"><b>{d.streakLength?plural(d.streakLength,"week"):"—"}</b><small>LONGEST STREAK</small></div></>,
-      "SAVED RUNS. REAL PROGRESS.","story-signoff-track.svg")}
+    {frame("01","distance",<><small>{d.year} / YEAR IN REVIEW</small>
+      <strong>{d.headline==="—"?d.runs:d.headline}</strong>
+      <h3>{d.headline==="—"?(d.runs==="1"?"run":"runs"):d.unit==="mi"?"miles run":"kilometers run"}</h3></>,
+      d.period,"story-distance-track.svg")}
+    {frame("02","peak",d.peak?<><small>PEAK MONTH</small><h3>{d.peak.month}</h3>
+      <p>{d.peak.distance}</p>
+      <div className="yrf-reel-bars" aria-hidden="true">{d.monthly.map((v,i)=><i key={i} data-peak={v===peak} style={{height:v/peak*100+"%"}} />)}</div>
+      <p className="yrf-reel-axis">{d.monthly.map((_,i)=><span key={i}>{reviewMonth(i+1,true)[0]}</span>)}</p></>
+      :d.equivalent?<><small>DISTANCE EQUIVALENT</small><h3>{reviewNumber(Number(d.equivalent.value.toFixed(1)))}×</h3>
+        <p>the {d.equivalent.name} distance</p></>
+      :<><small>MY RUNNING YEAR</small><h3>{d.moving==="—"?d.activeDays:d.moving}</h3>
+        <p>{d.moving==="—"?"Days with a run":"Time on feet"}</p></>,d.peak?"RUN ANALYTICS RECORDINGS":d.period)}
+    {frame("03","signoff",<><small>{d.year} / FINAL LAP</small><h3>{d.activeDays} {d.activeDays==="1"?"day":"days"} out there.</h3>
+      <div className="yrf-reel-badge"><b>{d.streakLength?plural(d.streakLength,"week"):d.runs}</b>
+        <small>{d.streakLength?"LONGEST IN-APP STREAK":d.runs==="1"?"RUN":"RUNS"}</small></div></>,
+      "HERE’S TO THE NEXT ONE.","story-signoff-track.svg")}
   </div>;
 }
 
 function ShareYear({ recap }: { recap: YearInReview }) {
+  const [editing, edit] = useState(false);
   const [entries, setEntries] = useState<PosterEntries>({});
   const [format, setFormat] = useState<PosterFormat>("feed");
   const [retry, setRetry] = useState(0);
@@ -243,15 +216,32 @@ function ShareYear({ recap }: { recap: YearInReview }) {
   ].filter(Boolean).join(". ");
 
   return <section className="yrf-share" aria-labelledby="yrf-share-title">
-    <div className="yrf-share-copy">
-      <h2 id="yrf-share-title">Share your year</h2>
-      <p>Totals include synced runs. Detailed highlights and charts use Run Analytics recordings. Routes and start locations stay private.</p>
-      <label className="yrf-size">Poster size
+    <div className="yrf-share-actions">
+      <button type="button" className="yr-edit" aria-expanded={editing} aria-controls="yr-studio" onClick={()=>edit(!editing)}>
+        <span><strong id="yrf-share-title">Share your year</strong><small>{editing?"Close preview":"Preview and customize"}</small></span>
+        <ChevronDown aria-hidden="true" size={18}/>
+      </button>
+      <label className="yrf-size"><span className="sr-only">Poster size</span>
         <select value={format} onChange={event => setFormat(event.target.value as PosterFormat)}>
           <option value="feed">Feed · 4:5</option>
           <option value="stories">Stories · 9:16</option>
         </select>
       </label>
+      <Button type="button" className="yrf-share-main" disabled={!current?.url || invalid} onClick={()=>{
+        if (!current?.url || invalid) return;
+        const link=document.createElement("a");
+        link.href=current.url; link.download=file;
+        document.body.append(link);link.click();link.remove();
+      }}>
+        <Download aria-hidden="true" size={16}/>{!current && !invalid ? "Preparing image…" : "Download poster"}</Button>
+    </div>
+    {current && !current.url && <p role="alert">Couldn’t prepare the poster. <button className="underline" type="button"
+      onClick={() => { setPreview(undefined); setRetry(n => n + 1); }}>Try again</button></p>}
+    {invalid && <p role="alert">Check your highlights before downloading.</p>}
+    <div id="yr-studio" hidden={!editing}>
+    <div className="yrf-share-copy">
+      <h2>Your poster</h2>
+      <p>Totals include synced runs. Detailed highlights and charts use Run Analytics recordings. Routes and start locations stay private.</p>
       <details className="yrf-entries" data-clarity-mask="true">
         <summary>Add your own highlights</summary>
         <p>Optional. Your entries replace matching stats, appear as self-reported and stay on this device. Clear a field to reset it.</p>
@@ -268,35 +258,26 @@ function ShareYear({ recap }: { recap: YearInReview }) {
           })}
         </div>
       </details>
-      {invalid && <p role="alert">Check your highlights before downloading.</p>}
-      {current && !current.url && <p role="alert">Couldn’t prepare the poster. <button className="underline" type="button"
-        onClick={() => { setPreview(undefined); setRetry(n => n + 1); }}>Try again</button></p>}
-    </div>
-    <div className="yrf-share-actions">
-      <Button type="button" className="yrf-share-main" disabled={!current?.url || invalid} onClick={()=>{
-        if (!current?.url || invalid) return;
-        const link=document.createElement("a");
-        link.href=current.url; link.download=file;
-        document.body.append(link);link.click();link.remove();
-      }}>
-        <Download aria-hidden="true" size={16}/>{!current && !invalid ? "Preparing image…" : "Download share image"}</Button>
       <Dialog><DialogTrigger asChild><Button variant="outline" className="yrf-share-secondary"><Film aria-hidden="true" size={16}/>Preview storyboard</Button></DialogTrigger>
         <DialogContent className="yrf-dialog"><DialogTitle>Your year in three frames</DialogTitle>
           <DialogDescription>A storyboard preview, not a playable video.</DialogDescription><Storyboard recap={recap}/></DialogContent>
       </Dialog>
     </div>
     <div className="yrf-share-art" aria-busy={!current && !invalid}>
-      {current?.url && !invalid && <img src={current.url} alt={description} width={1080} height={format==="stories"?1920:1350}/>}
+      {current?.url && !invalid && <img src={current.url} alt={description+(!data.peak?". Ran on "+data.activeDays+" of "+data.elapsedDays+" days.":"")} width={1080} height={format==="stories"?1920:1350}/>}
+    </div>
     </div>
   </section>;
 }
 
 export function YearReviewDashboard({ recap }: { recap:YearInReview }) {
   return <>
+    <YearCover recap={recap}/>
     <ShareYear recap={recap}/>
-    <AnnualTotals recap={recap}/>
+    <YearTimeline recap={recap}/>
     <Milestones recap={recap}/>
-    <MonthlyDistance key={recap.year} recap={recap}/>
+    <RunPatterns recap={recap}/>
+    <Effort recap={recap}/>
     <Calendar key={`days-${recap.year}`} recap={recap}/>
     <nav aria-label="Next goal" className="flex gap-x-5 flex-wrap text-teal-800 font-semibold underline"><a className="py-3" href="/running-pace-calculator">Plan your next goal for free</a><a className="py-3" href="/training-recap">Make a weekly or monthly recap</a></nav>
     <footer className="yrf-footer"><p>Only you can see your {recap.year} recap.</p></footer>

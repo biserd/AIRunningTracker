@@ -1,15 +1,18 @@
 import { yearReviewTrackArtwork, type figmaReviewShareData } from "@shared/yearReviewFigma";
 import { posterFormats, type PosterFormat } from "@shared/yearReviewNarrative";
 
-let track: Promise<HTMLImageElement> | undefined;
-function trackImage() {
-  if (!track) track = new Promise<HTMLImageElement>((resolve,reject)=>{
+const tracks = new Map<string,Promise<HTMLImageElement>>();
+function trackImage(path:string) {
+  const cached = tracks.get(path);
+  if(cached)return cached;
+  const loading = new Promise<HTMLImageElement>((resolve,reject)=>{
     const img=new Image();
     img.onload=()=>resolve(img);
-    img.onerror=()=>{track=undefined;reject(new Error("Poster artwork unavailable"));};
-    img.src=yearReviewTrackArtwork;
+    img.onerror=()=>{tracks.delete(path);reject(new Error("Poster artwork unavailable"));};
+    img.src=path;
   });
-  return track;
+  tracks.set(path,loading);
+  return loading;
 }
 
 import type { recapLines } from "@shared/yearInReview";
@@ -22,7 +25,7 @@ export async function renderFigmaYearPoster(data: Annual, format: PosterFormat =
   return renderPoster(data, format);
 }
 async function renderPoster(data:Annual|{period:"week"|"month";lines:ReturnType<typeof recapLines>;sample:boolean;attribution?:string}, format: PosterFormat = "feed"):Promise<Blob>{
-  const [art]=await Promise.all([trackImage(),document.fonts.load('700 36px "Space Grotesk"'),document.fonts.load('700 10px "Review Inter"')]);
+  const [art]=await Promise.all([trackImage("headline" in data?"/year-review-lanes.svg":yearReviewTrackArtwork),document.fonts.load('700 36px "Space Grotesk"'),document.fonts.load('700 10px "Review Inter"')]);
   const canvas=document.createElement("canvas");
   const width=360,height=posterFormats[format].height/3,margin=24;
   canvas.width=width*3;canvas.height=height*3;
@@ -74,152 +77,118 @@ async function renderPoster(data:Annual|{period:"week"|"month";lines:ReturnType<
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("PNG export failed")),"image/png"));
 }
 
-// 360 design points, rendered at 3x. Both canvases keep their typography at the
-// same size. On Stories the extra height goes to safe margins and section spacing.
-function drawAnnual(ctx:CanvasRenderingContext2D, data:Annual, art:HTMLImageElement, format:PosterFormat) {
+// Posters share the dashboard's lanes and use the same validated model as the preview.
+function drawAnnual(ctx: CanvasRenderingContext2D, data: Annual, art: HTMLImageElement, format: PosterFormat) {
   const story = format === "stories";
-  const ink = "#29231f", rust = "#b53b0c", paper = "#fff8f0", muted = "#695549", line = "#e8cdb7";
-  const sans = '"Review Inter", system-ui, sans-serif';
-  const display = '"Space Grotesk", system-ui, sans-serif';
-  const left = 20, right = 340;
-  const text = (value:string, x:number, y:number, size:number, maxWidth:number, color=ink,
-    alignment:CanvasTextAlign="left", face=display) => {
+  const ink = "#242923", rust = "#be3a08", cream = "#fff3df", muted = "#68594c", green = "#163f37";
+  const left=18, right=342, height=story?640:450;
+  const text = (value:string, x:number,y:number,size:number,max:number,color=ink,align:CanvasTextAlign="left",sans=false)=>{
     ctx.fillStyle=color;
-    ctx.textAlign=alignment;
-    ctx.font="700 "+size+"px "+face;
-    ctx.fillText(value,x,y,maxWidth);
+    ctx.textAlign=align;
+    ctx.font="700 "+size+"px "+(sans?'"Review Inter"':'"Space Grotesk"')+", system-ui, sans-serif";
+    ctx.fillText(value,x,y,max);
   };
-  const small = (value:string,x:number,y:number,max:number,color=muted,align:CanvasTextAlign="left") =>
-    text(value.toUpperCase(),x,y,9,max,color,align,sans);
-  const rect = (x:number,y:number,w:number,h:number,color:string,radius=0) => {
+  const small=(v:string,x:number,y:number,w:number,color=muted,align:CanvasTextAlign="left")=>
+    text(v.toUpperCase(),x,y,9,w,color,align,true);
+  const box=(x:number,y:number,w:number,h:number,c:string,r=0)=>{
     ctx.beginPath();
-    if (radius && ctx.roundRect) ctx.roundRect(x,y,w,h,radius);
-    else ctx.rect(x,y,w,h);
-    ctx.fillStyle=color;
+    if(r && ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);
+    ctx.fillStyle=c;
     ctx.fill();
   };
-  const rule = (y:number) => rect(left,y,320,0.8,line);
+  const rule=(y:number)=>box(left,y,324,.7,"#e4cdb9");
+  box(0,0,360,height,"#fffcf6");
+  // The bleed is decorative. All labels stay inside the safe area.
+  const top=story?62:0, header=story?164:132;
+  box(0,0,360,top+header,cream);
   ctx.save();
-  if(story) ctx.translate(0,68);
-  rect(0,0,360,story?487:450,paper);
-  // Three lane marks, followed by the horizontal lockup.
-  ctx.save();
-  ctx.translate(left+4,16);
-  ctx.transform(1,0,-0.36,1,0,0);
-  for(let i=0;i<3;i++) rect(i*5,0,3.5,12,rust);
+  ctx.beginPath();ctx.rect(0,0,360,top+header);ctx.clip();
+  ctx.drawImage(art,166,top+(header-179)/2,327,179);
   ctx.restore();
-  text("RUN ANALYTICS",left+22,27,12,130,ink,"left",sans);
-  small(data.year+"  /  YEAR IN REVIEW",right,26,150,rust,"right");
-  rule(39);
-
-  const distance = data.headline !== "—";
-  const hero = distance ? data.headline : data.runs;
-  const heroLabel = distance ? (data.unit==="mi" ? "Miles run" : "Kilometers run") : (data.runs==="1"?"Run logged":"Runs logged");
-  const wide = hero.length > 6;
-  const artWidth = wide ? 114 : 142;
-  const scale = Math.min(artWidth/art.naturalWidth,94/art.naturalHeight);
-  const w=art.naturalWidth*scale, h=art.naturalHeight*scale;
-  ctx.save();
-  ctx.beginPath();
-  if(ctx.roundRect)ctx.roundRect(right-w,89-h/2,w,h,9);
-  else ctx.rect(right-w,89-h/2,w,h);
-  ctx.clip();
-  ctx.drawImage(art,right-w,89-h/2,w,h);
+  ctx.save();ctx.translate(0,top);
+  ctx.save();ctx.translate(left+3,15);ctx.transform(1,0,-.34,1,0,0);
+  for(let i=0;i<3;i++)box(i*5,0,3.3,10,rust);
   ctx.restore();
-  text(hero,left-2,100,60,310-artWidth,rust);
-  text(heroLabel.toUpperCase(),left,122,12,165,ink,"left",sans);
-
-  const band = 143;
-  const stats = [
-    ...(distance ? [["Runs",data.runs]] : []),
-    ["Active days",data.activeDays],
-    ...(data.moving!=="—" ? [["Time on feet",data.moving]] : []),
+  text("RUN ANALYTICS",left+21,24,10,122,ink,"left",true);
+  small(data.year+"  /  Year in review",left,story?55:47,165,rust);
+  const hasDistance=data.headline!=="—";
+  text(hasDistance?data.headline:data.runs,left-2,header-32,story?66:60,169,ink);
+  small(hasDistance?(data.unit==="mi"?"Miles run":"Kilometers run"):data.runs==="1"?"Run logged":"Runs logged",left,header-13,160,rust);
+  ctx.translate(0,header);
+  const band=story?72:59;
+  const stats=[
+    ...(hasDistance?[["Runs",data.runs]]:[]),["Active days",data.activeDays],
+    ...(data.moving!=="—"?[["Time on feet",data.moving]]:[])
   ];
-  const cell = 320/stats.length;
-  rect(0,band,360,62,rust);
+  box(0,0,360,band,green);
+  const cell=324/stats.length;
   stats.forEach(([label,value],i)=>{
-    const x=left+i*cell;
-    if(i)rect(x-9,band+13,0.75,36,"#e88f68");
-    small(label,x,band+20,cell-16,"#ffead7");
-    text(value,x,band+47,24,cell-13,"#fff");
+    const x=left+cell*i;
+    if(i)box(x-9,12,.7,band-24,"#54837a");
+    small(label,x,band/2-10,cell-11,"#ffca9b");
+    text(value,x,band/2+17,24,cell-11,"#ffffff");
   });
-
-  if(story) ctx.translate(0,13);
-  const statsList = data.highlights;
-  const recorded = statsList.some(s=>s.source==="recorded");
-  const manual = statsList.some(s=>s.source==="entered");
-  const onlyTotals = !recorded && !manual;
-  const heading = onlyTotals ? "My running rhythm" : "My highlights";
-  const legend = [recorded ? "App recordings" : "",manual ? "* Self-reported" : ""].filter(Boolean).join("   /   ");
-  if(statsList.length){
-    text(heading,left,229,15,146);
-    small(legend,right,228,172,muted,"right");
-    const twoRows = statsList.length>3;
-    const rowSize = twoRows ? Math.ceil(statsList.length / 2) : statsList.length;
-    for(let row=0;row<(twoRows?2:1);row++){
-      const items=statsList.slice(row*rowSize,(row+1)*rowSize);
-      const col=320/items.length;
-      const y=twoRows ? 245+row*41 : 257;
-      if(row)rule(y-10);
-      items.forEach(({label,value,source},i)=>{
-        const x=left+i*col;
-        small(label+(source==="entered"?" *":""),x,y,col-9);
-        text(value,x,y+(twoRows?21:29),twoRows?19:25,col-9,rust);
-      });
-    }
+  ctx.translate(0,band);
+  const end=height-top-header-band-(story?77:35);
+  const list=data.highlights;
+  const recorded=list.some(h=>h.source==="recorded"), entered=list.some(h=>h.source==="entered");
+  const legend=[recorded?"App recordings":"",entered?"* Self-reported":""].filter(Boolean).join("  /  ");
+  const rowCount=Math.ceil(list.length/3);
+  const heading=story?29:22, rowSize=story?52:41;
+  if(list.length){
+    text(recorded||entered?"My highlights":"My running rhythm",left,heading,15,148);
+    small(legend,right,heading,169,muted,"right");
   }
-  if(story)ctx.translate(0,11);
-  const y=statsList.length>3 ? 320 : statsList.length?304:227;
-  const bottom=411;
-  rect(left,y,320,bottom-y,"#ffead7",10);
-  if(data.peak && data.monthly.length){
-    text("Monthly distance",left+12,y+19,13,120);
-    text(data.peak.month+"  ·  "+data.peak.distance,right-12,y+19,12,156,rust,"right");
-    small("Run Analytics recordings  /  "+data.chartRuns+" runs",left+12,y+32,294,muted);
-    const max=Math.max(...data.monthly);
-    const slot=296/data.monthly.length, base=bottom-18;
-    data.monthly.forEach((v,i)=>{
-      const x=left+12+slot*(i+.5);
-      const height=Math.max(1,(base-y-40)*v/max);
-      rect(x-slot*.31,base-height,slot*.62,height,v===max?rust:v?"#eb8d54":"#c8997b",2);
-      text("JFMAMJJASOND"[i],x,bottom-6,8,slot, v===max?rust:muted,"center",sans);
-      if(v===max)rect(x-2,base-height-6,4,4,rust,2);
+  const perRow=Math.ceil(list.length/Math.max(rowCount,1));
+  for(let i=0;i<rowCount;i++){
+    const row=list.slice(i*perRow,(i+1)*perRow);
+    const y=heading+rowSize*i+(story?21:17);
+    if(i)rule(y-10);
+    row.forEach(({label,value,source},j)=>{
+      const slot=324/row.length;
+      small(label+(source==="entered"?" *":""),left+slot*j,y,slot-7);
+      text(value,left+slot*j,y+(story?25:21),row.length===3?19:22,slot-6,rust);
     });
-  } else if(data.equivalent){
-    const {value,name}=data.equivalent;
-    const middle=(y+bottom)/2;
-    small("Distance equivalent",left+13,middle-24,144,rust);
-    text(value.toLocaleString("en-US",{maximumFractionDigits:1})+"×",left+11,middle+11,34,139,rust);
-    text("the "+name+" distance",left+13,middle+30,12,153,ink);
-    // Each capsule is one unit of distance, never a claim about races finished.
-    const units=value>30?value/Math.ceil(value/30):value;
-    const slots=Math.ceil(units);
-    const cols=Math.min(slots,6), rows=Math.ceil(slots/cols);
-    const step=Math.min(23,138/cols,(bottom-y-23)/rows*1.6);
-    const groupWidth=cols*step;
-    for(let i=0;i<slots;i++){
-      const x=right-13-groupWidth+(i%cols)*step;
-      const top=middle+(Math.floor(i/cols)-rows/2)*step*.625;
-      const width=step*.83, height=step*.42;
-      rect(x,top,width,height,"#f5c8a6",height/2);
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(x,top,width*Math.min(1,units-i),height);
-      ctx.clip();
-      rect(x,top,width,height,rust,height/2);
-      ctx.restore();
-      rect(x+height*.31,top+height*.31,width-height*.62,height*.38,"#ffead7",height*.19);
-    }
-  } else {
-    const mid=(y+bottom)/2;
-    small("Days with a run",left+12,mid-22,292,rust);
-    text(data.activeDays+" of "+data.elapsedDays+" days",left+12,mid+8,26,292,rust);
-    rect(left+12,mid+22,296,6,"#f5c8a6",3);
-    rect(left+12,mid+22,Math.max(2,296*Number(data.activeDays)/data.elapsedDays),6,rust,3);
   }
-  if(story)ctx.translate(0,11);
-  rule(422);
-  text("aitracker.run",left,439,12,135,rust);
-  small(data.period,right,438,180,muted,"right");
+  const y=list.length?heading+rowCount*rowSize+10:16;
+  const h=end-y;
+  box(left,y,324,h,"#f8efdf",10);
+  if(data.peak&&data.monthly.length){
+    text("Monthly distance",left+11,y+18,13,130);
+    text(data.peak.month+" · "+data.peak.distance,right-11,y+18,12,161,rust,"right");
+    small("Run Analytics recordings / "+data.chartRuns+" runs",left+11,y+31,300);
+    const maximum=Math.max(...data.monthly),slot=300/data.monthly.length;
+    data.monthly.forEach((v,i)=>{
+      const x=left+12+slot*(i+.5),size=(h-55)*v/maximum;
+      if(size>0)box(x-slot*.33,end-17-size,slot*.66,size,v===maximum?rust:"#fa894a",2);
+      text("JFMAMJJASOND"[i],x,end-6,8,slot,muted,"center",true);
+    });
+  }else{
+    // A share-safe proportion, never a day-by-day export of a runner's calendar.
+    const days=Number(data.activeDays.replaceAll(",",""));
+    const fraction=Math.min(1,days/data.elapsedDays);
+    const cy=y+h/2;
+    if(data.equivalent){
+      small("Distance equivalent",left+13,cy-25,174,rust);
+      text(data.equivalent.value.toLocaleString("en-US",{maximumFractionDigits:1})+"×",left+11,cy+11,36,158);
+      text("the "+data.equivalent.name+" distance",left+13,cy+30,12,169);
+    }else{
+      small("Time in motion",left+13,cy-24,161,rust);
+      text(data.moving==="—"?data.runs+" runs":data.moving,left+12,cy+10,28,167);
+      text(data.period,left+13,cy+29,12,155);
+    }
+    const radius=Math.min(44,h*.32);
+    const x=right-71;
+    for(const [amount,color] of [[1,"#ebd6c0"],[fraction,"#ef5310"]] as const) {
+      ctx.beginPath();ctx.lineWidth=7;ctx.strokeStyle=color;
+      ctx.arc(x,cy,radius,-Math.PI/2,-Math.PI/2+amount*Math.PI*2);
+      ctx.stroke();
+    }
+    text((100*fraction).toLocaleString("en-US",{maximumFractionDigits:1})+"%",x,cy+1,17,radius*1.65,green,"center");
+    small("Days run",x,cy+13,radius*1.6,green,"center");
+  }
+  rule(end+10);
+  text("aitracker.run",left,end+25,12,110,rust);
+  small(data.period,right,end+25,192,muted,"right");
   ctx.restore();
 }

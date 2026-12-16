@@ -75,6 +75,22 @@ Verified production release: source `e406554`, Worker `9d127683-7317-485e-a45f-7
 
 - Production, Dec 15, 2026: web source `bf2f3bf`, Worker `27569649-7695-4ed9-b410-83ccadfda0fd`, container v117 (`sha256:353eb211b8449fa6a7dcd424575552d751c74befa334549e24d4187cc92c4fb5`). Tested the deployed web bundle with isolated synced, first-party and timer-only responses. Each Feed (1080 × 1350) and Stories (1080 × 1920) download matched the preview byte for byte. Weekly/monthly smoke checks passed; guest recap access returned 401. The native redesign ships separately.
 
+### Web season redesign · Dec 16, 2026 (local preview)
+
+The owner sees the first result before any share controls, then can opt into playback. Chapters use the existing private recap response. The track and mountains are illustrations, not a route or elevation profile. Day marks reflect actual UTC dates. Prior-year comparisons stop at the matching cutoff. Empty years keep the activities link; failed requests keep Retry. Playback pauses in hidden tabs and on manual navigation. Reduced motion suppresses transitions. A selected year change discards draft poster entries.
+
+| From the loaded signed-in page | Dec 15 | New | Inputs |
+| --- | --- | --- | --- |
+| Read annual distance | 0 taps, scroll to totals on phone | 0 taps, first viewport | None |
+| Play personal highlights | Not available | 1 tap; pause, back or next in place | None |
+| Compare this month with the same period last year | Not available | 1 tap on month if both years exist | Optional metric |
+| Save Feed / Stories PNG | 1 / 2 actions | 1 / 2 actions | Default Feed / choose Stories |
+| View the saved image before download | Already visible | 1 tap on Preview and customize | Optional, keeps download direct |
+
+All these paths remain free on one page; browser save prompts are excluded. For first visits, the public sample is visible with no sign-in. Getting the private recap requires the existing account flow. No claim about elapsed time, conversion, or actual social shares. To assess usage, compare unique download button activations per unique owner with a nonempty recap over matching seven-day windows if consented aggregate telemetry is available. Do not send activity values, dates, poster contents or manual entries. No new tracking is installed.
+
+For visual QA, pass the same built web directory to `scripts/preview-year-in-review.ts` and `scripts/verify-year-review-posters.ts` using `node --import tsx`. Run `node --import tsx scripts/verify-review-season.ts 4192` against the local fixture on its default port. Screenshots are synthetic; never use a private recap as the public sample.
+
 ## Weekly and monthly web cards (separate from annual exports)
 
 The /training-recap page supports a fictional example, local self-entered totals and signed-in first-party recordings. Manual mode creates a single period on this device. No server request submits the values. No provider data is added to annual exports.

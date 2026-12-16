@@ -1,5 +1,6 @@
 // Local-only visual QA harness. Never sends user data, messages, or billing requests.
 import express from "express";
+import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import { summarizeYear, yearInReviewPagePath, yearInReviewPath } from "../shared/yearInReview";
 import type { RunSource } from "../shared/runningFeed";
@@ -12,15 +13,17 @@ const mode = process.env.YEAR_REVIEW_FIXTURE ?? "populated";
 const sampleAccount = { id: 1, firstName: "Sample runner", subscriptionPlan: "free", subscriptionStatus: "inactive", unitPreference: "miles" };
 const rows = [year - 1, year].flatMap((value, era) =>
   Array.from({ length: 12 }, (_, month) => Array.from({ length: 4 + (month * 3 + era) % 9 }, (_, index) => {
-    const distance = index === 6 && month % 3 === 0 ? 22_000 : 3_200 + ((index + month * 2 + era * 7) % 9) * 1_100;
+    const distance = index===1 ? 5000 : index===3 ? 10000 : index === 6 && month % 3 === 0 ? 22_000 : 3_200 + ((index + month * 2 + era * 7) % 9) * 1_100;
     const source: RunSource = mode !== "imported" && index % 3 !== 0 ? "phone" : "strava";
     return { startDate: new Date(Date.UTC(value, month, index * 2 + 1, 11)).toISOString(),
+      reviewHighestPoint: 120 + index * 20, reviewRecorded5k: index===1 ? 1458+month : undefined,
       source, sources: [source], distance, movingTime: distance * (0.31 + (index % 5) / 80),
       totalElevationGain: index % 4 === 0 ? null : 70 + index * 75,
       reviewEffort: source === "phone" ? { steps: index % 2 === 0 ? Math.round(distance) : undefined, cadenceSpm: 173, activeKilocalories: distance * .072 } : undefined };
   })).flat());
 const port = Number(process.env.YEAR_REVIEW_PREVIEW_PORT) || 4192;
-const template = readFileSync("dist/public/index.html", "utf8")
+const root = resolve(process.argv[2] ?? "dist/public");
+const template = readFileSync(resolve(root,"index.html"), "utf8")
   .replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gi, (markup, body: string) => body.includes("ra_ga_pending_v1") ? "" : markup)
   .replace("<body>", '<body><div style="padding:6px 12px;background:#172536;color:white;text-align:center;font:600 13px system-ui">Interactive preview · sample data only</div><script>localStorage.setItem("auth_token","local-year-review-fixture")</script>');
 app.disable("x-powered-by");
@@ -38,6 +41,6 @@ app.get(yearInReviewPath, (req, res) => {
   const summary = summarizeYear(mode === "empty" ? [] : rows, requested, "miles", now);
   res.json(summary);
 });
-app.use(express.static("dist/public", { index: false }));
-app.get(["/", yearInReviewPagePath], (_req, res) => res.set("X-Robots-Tag", "noindex, nofollow").type("html").send(template));
+app.use(express.static(root, { index: false }));
+app.get(["/", yearInReviewPagePath, "/running-year-in-review"], (_req, res) => res.set("X-Robots-Tag", "noindex, nofollow").type("html").send(template));
 app.listen(port, "127.0.0.1", () => console.log(`Year in Review fixture: http://127.0.0.1:${port}/year-in-review`));

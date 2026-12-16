@@ -63,6 +63,8 @@ try {
     const cdp=await page.createCDPSession();
     await cdp.send("Page.setDownloadBehavior",{behavior:"allow",downloadPath:dir});
     await page.goto(origin+"/year-in-review",{waitUntil:"domcontentloaded"});
+    await page.waitForSelector(".yr-edit");
+    await page.click(".yr-edit");
     async function check(stories=false) {
       await page.waitForSelector(".yrf-share-main:not(:disabled)",{timeout:14000}).catch(async err=>{
         console.error(page.url(), errors, await page.evaluate(()=>document.body.innerText.slice(0,550)));
