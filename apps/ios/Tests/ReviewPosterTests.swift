@@ -3,6 +3,51 @@ import XCTest
 @testable import AITracker
 
 final class ReviewPosterTests: XCTestCase {
+    @MainActor func testSyncedYearUsesOnlyPrintedTotalsAndInclusiveElapsedWeeks() throws {
+        let recap = NativeYearInReview(year: 2026, asOfDate: "2026-12-16", inProgress: true,
+            unitPreference: "miles", runCount: 80, activeDays: 63, distanceMeters: 612.5 * 1609.344,
+            movingSeconds: 72_000, longestRunMeters: 17_000, biggestMonth: 2, months: [], story: makeRecap().story)
+        let poster = ReviewPosterContent(recap: recap)
+        XCTAssertEqual(poster.elapsedDays, 350)
+        XCTAssertEqual(poster.dayCoverage?.text, "63 of 350 days")
+        XCTAssertEqual(try XCTUnwrap(poster.dayCoverage).fraction, 0.18, accuracy: 0.0001)
+        XCTAssertEqual(poster.highlights.map(\.label), ["Distance / week", "Runs / week", "Per active day"])
+        XCTAssertTrue(poster.highlights.allSatisfy(\.overall))
+        XCTAssertEqual(poster.highlights.first?.value, recap.distance(recap.distanceMeters / 50))
+        XCTAssertEqual(poster.highlights[1].value, 1.6.formatted(.number.precision(.fractionLength(1))))
+        XCTAssertTrue(poster.secondaryDistance?.hasSuffix(" km") == true)
+        XCTAssertNotNil(poster.trackLaps)
+        XCTAssertFalse(poster.accessibilityText.contains("20 h"))
+        XCTAssertFalse(poster.accessibilityText.contains("5 weeks"))
+        XCTAssertTrue(poster.mileage.isEmpty)
+        for format in ReviewPosterFormat.allCases {
+            let rendered = try XCTUnwrap(ReviewPosterRenderer.render(poster, artwork: .track, format: format))
+            let image = try XCTUnwrap(UIImage(data: try XCTUnwrap(rendered.pngData())))
+            XCTAssertEqual(image.size, format.pixels)
+            let attachment = XCTAttachment(image: image, quality: .original)
+            attachment.name = "Year-end synced poster \(format.title)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+    }
+
+    func testFirstWeekNoProjectionAndLeapDayDenominator() {
+        func poster(_ date: String) -> ReviewPosterContent {
+            .init(recap: .init(year: 2024, asOfDate: date, inProgress: true, unitPreference: "km",
+                runCount: 2, activeDays: 2, distanceMeters: 8_000, movingSeconds: 600,
+                longestRunMeters: 4_000, biggestMonth: 1, months: [], story: nil))
+        }
+        let early = poster("2024-01-02")
+        XCTAssertTrue(early.highlights.isEmpty)
+        XCTAssertTrue(early.secondaryDistance?.hasSuffix(" mi") == true)
+        XCTAssertEqual(early.dayCoverage?.fraction, 1)
+        XCTAssertEqual(poster("2024-02-29").elapsedDays, 60)
+        XCTAssertEqual(poster("2024-12-31").elapsedDays, 366)
+        XCTAssertNil(poster("2024-01-01").dayCoverage)
+        XCTAssertNil(poster("2025-01-02").dayCoverage)
+        XCTAssertNil(poster("invalid").dayCoverage)
+    }
+
     @MainActor func testSparseAndUserEnteredPostersInBothSizes() throws {
         let recap = makeRecap()
         var poster = ReviewPosterContent(recap: recap)
@@ -105,9 +150,9 @@ final class ReviewPosterTests: XCTestCase {
         let content = ReviewPosterContent(recap: makeRecap([
             .init(month: 1, distanceMeters: 62_000), .init(month: 3, distanceMeters: 37_000)
         ], recordedClimb: 9_450, highlights: sampleHighlights))
-        for (format, expectedHeight) in [(ReviewPosterFormat.feed, 1350), (.stories, 1920)] {
+        for (format, expectedHeight) in [(ReviewPosterFormat.feed, 2700), (.stories, 3840)] {
             let image = try XCTUnwrap(ReviewPosterRenderer.render(content, artwork: .track, format: format))
-            XCTAssertEqual(image.cgImage?.width, 1080)
+            XCTAssertEqual(image.cgImage?.width, 2160)
             XCTAssertEqual(image.cgImage?.height, expectedHeight)
             let png = try XCTUnwrap(image.pngData())
             XCTAssertEqual(Array(png.prefix(8)), [137, 80, 78, 71, 13, 10, 26, 10])

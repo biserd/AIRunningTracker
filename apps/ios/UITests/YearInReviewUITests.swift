@@ -14,6 +14,12 @@ final class YearInReviewUITests: XCTestCase {
         let poster = app.descendants(matching: .any)["review-poster-image"].firstMatch
         XCTAssertTrue(poster.waitForExistence(timeout: 12))
         XCTAssertTrue(poster.label.contains("Total distance equivalent"))
+        XCTAssertTrue(poster.label.contains("Distance / week"))
+        XCTAssertTrue(poster.label.contains("Runs / week"))
+        XCTAssertTrue(poster.label.contains("Ran on 99 of"))
+        XCTAssertTrue(poster.label.contains("400 meter track"))
+        XCTAssertFalse(poster.label.contains("Time on feet"))
+        XCTAssertFalse(poster.label.contains("Distance by month"))
         XCTAssertFalse(poster.label.contains("Fastest recorded 5K"))
         capture("Synced poster controls - dark accessibility")
         for _ in 0..<5 where !poster.isHittable { app.swipeUp(velocity: .slow) }
@@ -190,7 +196,7 @@ final class YearInReviewUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Your running poster"].waitForExistence(timeout: 8))
         let dimensions = app.staticTexts["review-poster-dimensions"]
         XCTAssertTrue(dimensions.waitForExistence(timeout: 8))
-        XCTAssertTrue(dimensions.label.contains("1080 × 1350"))
+        XCTAssertTrue(dimensions.label.contains("2160 × 2700"))
         let scope = app.staticTexts["review-poster-chart-scope"]
         XCTAssertTrue(scope.label.contains("runs recorded in RunAnalytics only"))
         let share = app.descendants(matching: .any)["review-poster-share"].firstMatch
@@ -211,7 +217,7 @@ final class YearInReviewUITests: XCTestCase {
                 app.swipeDown(velocity: .slow)
                 app.buttons["Stories"].firstMatch.tap()
             }
-            let stories = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "1080 × 1920"),
+            let stories = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "2160 × 3840"),
                                                     object: dimensions)
             XCTAssertEqual(XCTWaiter.wait(for: [stories], timeout: 8), .completed)
             if !image.isHittable { app.swipeUp(velocity: .slow) }
