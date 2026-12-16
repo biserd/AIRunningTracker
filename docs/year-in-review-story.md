@@ -75,7 +75,9 @@ Verified production release: source `e406554`, Worker `9d127683-7317-485e-a45f-7
 
 - Production, Dec 15, 2026: web source `bf2f3bf`, Worker `27569649-7695-4ed9-b410-83ccadfda0fd`, container v117 (`sha256:353eb211b8449fa6a7dcd424575552d751c74befa334549e24d4187cc92c4fb5`). Tested the deployed web bundle with isolated synced, first-party and timer-only responses. Each Feed (1080 × 1350) and Stories (1080 × 1920) download matched the preview byte for byte. Weekly/monthly smoke checks passed; guest recap access returned 401. The native redesign ships separately.
 
-### Web season redesign · Dec 16, 2026 (local preview)
+### Web season redesign · Dec 16, 2026
+
+Production: source `8a18356`, Worker `7ffc8cbd-1d82-4992-9c2b-38a7a05725be`, container v118 (`sha256:8ea49f007daad61c5ee43432f18c8f2f76118d7edf1dc19f5ae60fbb366eba01`). Both staging instances and production served `year-in-review-CxVGwaUf.js` after rollout. The landing and health endpoints returned 200, the private API returned 401 to a guest, and the private route stayed out of the sitemap. Chrome with intercepted sample data verified that all six Feed and Stories downloads matched the previews byte for byte; weekly and monthly sample posters also passed. No private account or native app was exercised by these web checks.
 
 The owner sees the first result before any share controls, then can opt into playback. Chapters use the existing private recap response. The track and mountains are illustrations, not a route or elevation profile. Day marks reflect actual UTC dates. Prior-year comparisons stop at the matching cutoff. Empty years keep the activities link; failed requests keep Retry. Playback pauses in hidden tabs and on manual navigation. Reduced motion suppresses transitions. A selected year change discards draft poster entries.
 
