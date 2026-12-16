@@ -1,0 +1,42 @@
+name: Check Apple delivery status for 1.2 (62)
+on:
+  push:
+    tags: ['ios-delivery-check-1-2-62']
+permissions:
+  contents: read
+jobs:
+  delivery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: da6bf3b2b15dfc21fbc9cfa0c69f1408fff908df
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Read Run Analytics upload status
+        working-directory: apps/ios/scripts
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {appleAPI} from './prepare-testflight-signing.mjs';
+          const api = appleAPI(process.env);
+          const uploads = await api('GET', '/v1/apps/6813680941/buildUploads?limit=200');
+          const found = uploads.data.filter(({attributes:a}) =>
+            a.platform === 'IOS' && a.cfBundleShortVersionString === '1.2' && a.cfBundleVersion === '62');
+          if (!found.length) throw Error('Apple did not list 1.2 (62) among app uploads');
+          for (const {attributes:a} of found) {
+            const state = a.state;
+            const codeList = list => (list ?? []).map(item => item.code).filter(Boolean);
+            console.log('Apple delivery 1.2 (62):', JSON.stringify({
+              status: typeof state === 'string' ? state : state.state,
+              received: a.uploadedDate ?? a.createdDate,
+              warnings: codeList(state.warnings), errors: codeList(state.errors)
+            }));
+          }
+          NODE
