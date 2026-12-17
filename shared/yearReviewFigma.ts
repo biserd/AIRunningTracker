@@ -88,7 +88,7 @@ export function figmaReviewShareData(r: YearInReview, entries: PosterEntries = {
   const byMonth = new Map((series?.months ?? []).filter(m => Number.isInteger(m.month) &&
     m.month >= 1 && m.month <= lastMonth && Number.isFinite(m.distanceMeters) && m.distanceMeters >= 0)
     .map(m => [m.month, m]));
-  const months = [...byMonth.values()].sort((a,b) => a.month - b.month);
+  const months = Array.from(byMonth.values()).sort((a,b) => a.month - b.month);
   const positiveMonths = months.filter(m=>m.distanceMeters>0);
   const peak = positiveMonths.reduce<(typeof positiveMonths)[number]|undefined>((best,m)=>!best || m.distanceMeters>best.distanceMeters ? m : best,undefined);
   const headline = r.distanceMeters > 0 ? recapDistance(r.distanceMeters,r).replace(/ (mi|km)$/,"") : "—";
