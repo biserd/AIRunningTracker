@@ -72,7 +72,14 @@ test("synced runs get useful total-based stats, not imported standouts, dates, o
   const recap = summarizeYear(rows,2025,"km",now);
   const data = figmaReviewShareData(recap);
   assert.equal(data.moving,"1h 10m");
-  assert.deepEqual(data.highlights.map(h=>[h.source,h.value]),[["totals","7.8 km"],["totals","35m"]]);
+  assert.ok(data.highlights.every(h=>h.source==="totals"));
+  assert.deepEqual(data.highlights.map(h=>[h.label,h.value]),[
+    ["Distance / run","7.8 km"],["Time / run","35m"],["Dist. / week","7.8 km"],["Runs / week","1.0"]
+  ]);
+  assert.equal(data.trackLaps,"39");
+  assert.equal(data.alternate,"9.7 mi");
+  assert.equal(data.coverage?.text,"2 of 14 days");
+  assert.equal(data.coverage?.percent,"14.3%");
   assert.equal(data.equivalent?.name,"5K");
   assert.equal(data.peak,null);
   assert.deepEqual(data.monthly,[]);
@@ -86,8 +93,12 @@ test("mixed years show recorded effort, pace, climb, streak and distance series 
   const data = figmaReviewShareData(recap);
   assert.deepEqual(data.monthly,[10000,10000]);
   assert.equal(data.chartRuns,3);
-  assert.deepEqual(data.highlights.map(h=>h.value),["10 km","25:00","50:00","120 m","5:00/km","2 weeks"]);
-  assert.ok(data.highlights.every(h=>h.source==="recorded"));
+  assert.deepEqual(data.highlights.filter(h=>h.source==="recorded").map(h=>h.value),
+    ["10 km","25:00","50:00","120 m","5:00/km","40 m","Thursday","2 weeks"]);
+  assert.deepEqual(data.highlights.filter(h=>h.source==="totals").map(h=>h.value),
+    ["15.5 km","31m","10.1 km","0.7"]);
+  assert.deepEqual(data.monthLabels,["Jan","Feb"]);
+  assert.equal(data.highlights.length,12);
   assert.equal(data.headline,"62");
 });
 
@@ -108,4 +119,15 @@ test("a single short timer has no zero-minute tile, synthetic distance or equiva
   assert.equal(data.moving,"<1m");
   assert.deepEqual(data.highlights,[]);
   assert.equal(data.equivalent,null);
+  assert.equal(data.alternate,null);
+  assert.equal(data.trackLaps,null);
+});
+
+test("early double-run days do not project the week or expose a private calendar",()=>{
+  const rows = [0,1].map(i=>({...ownRun("2025-01-02",5000+i*1000),source:"strava" as const,sources:["strava" as const]}));
+  const data=figmaReviewShareData(summarizeYear(rows,2025,"km",new Date("2025-01-03T12:00:00Z")));
+  assert.equal(data.coverage?.text,"1 of 3 days");
+  assert.equal(data.highlights.find(h=>h.label==="Per active day")?.value,"11 km");
+  assert.ok(!data.highlights.some(h=>h.label.includes("week")));
+  assert.doesNotMatch(JSON.stringify(data),/2025-01-02|"5 km"|"6 km"/);
 });

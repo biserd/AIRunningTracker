@@ -88,7 +88,7 @@ try {
   assert.equal(await page.$(".yrf-share-main"),null);
   await page.goto(origin+"/running-year-in-review",{waitUntil:"domcontentloaded"});
   await page.waitForSelector(".yr-example img");
-  await page.waitForFunction(()=>document.querySelector<HTMLImageElement>(".yr-example img")!.naturalWidth===1080);
+  await page.waitForFunction(()=>document.querySelector<HTMLImageElement>(".yr-example img")!.naturalWidth===2160);
   await fit();
   assert.deepEqual(errors,[]);
   await page.close();

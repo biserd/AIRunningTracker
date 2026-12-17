@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import type { PosterFormat } from "@shared/yearReviewNarrative";
+import { annualPosterSizes } from "@shared/yearReviewFigma";
 import { Link } from "wouter";
 import { ChevronDown, Download, Film, Footprints, Mountain, Zap } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -209,10 +210,13 @@ function ShareYear({ recap }: { recap: YearInReview }) {
 
   const description = [
     recap.year + " Year in Review", data.headline !== "—" && data.headline + " " + data.unit,
+    data.alternate, data.period,
     data.runs + " runs", data.activeDays + " active days", data.moving !== "—" && data.moving + " moving",
     ...data.highlights.map(s => s.label + ": " + s.value + (s.source==="entered" ? " (self-reported)" : s.source==="recorded" ? " (in app)" : "")),
+    data.coverage && "Ran on " + data.coverage.text + " (" + data.coverage.percent + ")",
     data.peak ? "Top month in Run Analytics recordings: " + data.peak.month + ", " + data.peak.distance
       : data.equivalent && "About " + data.equivalent.value.toFixed(1) + " times the " + data.equivalent.name + " distance",
+    !data.peak && data.trackLaps && data.trackLaps + " laps of a 400 meter track",
   ].filter(Boolean).join(". ");
 
   return <section className="yrf-share" aria-labelledby="yrf-share-title">
@@ -264,7 +268,7 @@ function ShareYear({ recap }: { recap: YearInReview }) {
       </Dialog>
     </div>
     <div className="yrf-share-art" aria-busy={!current && !invalid}>
-      {current?.url && !invalid && <img src={current.url} alt={description+(!data.peak?". Ran on "+data.activeDays+" of "+data.elapsedDays+" days.":"")} width={1080} height={format==="stories"?1920:1350}/>}
+      {current?.url && !invalid && <img src={current.url} alt={description} {...annualPosterSizes[format]}/>}
     </div>
     </div>
   </section>;

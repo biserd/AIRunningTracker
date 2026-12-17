@@ -16,7 +16,7 @@ const contents = async (path, expected = 200) => {
 };
 const landing = await contents("/running-year-in-review");
 assert.match(landing.body, /Your miles\./);
-const samplePath = landing.body.match(/src="(\/year-review-sample-feed-(?:v[23]\.jpg|v4\.png))"/)?.[1];
+const samplePath = landing.body.match(/src="(\/year-review-sample-feed-(?:v[23]\.jpg|v[45]\.png))"/)?.[1];
 assert.ok(samplePath, "The public landing should display a versioned sample poster");
 const brandedPoster = !samplePath.endsWith("-v2.jpg");
 if (process.argv.includes("--branded")) {
@@ -48,7 +48,13 @@ if (brandedPoster) {
 }
 assert.equal(sample.status, 200);
 assert.match(sample.headers.get("content-type") ?? "", samplePath.endsWith(".png") ? /image\/png/ : /image\/jpeg/);
-assert.ok((await sample.arrayBuffer()).byteLength > 50_000);
+const sampleBytes = Buffer.from(await sample.arrayBuffer());
+assert.ok(sampleBytes.byteLength > 50_000);
+if (process.argv.includes("--hires")) {
+  assert.ok(samplePath.endsWith("v5.png"));
+  assert.equal(sampleBytes.readUInt32BE(16), 2160);
+  assert.equal(sampleBytes.readUInt32BE(20), 2700);
+}
 assert.match(shoes.body, /See an example shortlist/);
 const entry = page.body.match(/<script[^>]+src="(\/assets\/index-[\w-]+\.js)"/)?.[1];
 assert.ok(entry);
@@ -65,7 +71,7 @@ if (process.argv.includes("--recorded-5k")) {
 assert.match(dashboard, /Your year, day by day/);
 assert.match(dashboard, /Longest weekly streak/);
 assert.match(dashboard, /Download (?:share image|poster)/);
-if (samplePath.endsWith("v4.png")) {
+if (samplePath.endsWith(".png")) {
   assert.match(dashboard, /Play my year/);
   assert.match(dashboard, /Running total/);
   const lanes = await get("/year-review-lanes.svg");

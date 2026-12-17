@@ -3,6 +3,10 @@ import { recapDistance } from "./yearReviewNarrative";
 
 export const figmaRecapAssets = "/year-review-figma/";
 export const yearReviewTrackArtwork = "/year-review-share-track-v1.jpg";
+export const annualPosterSizes = {
+  feed: { width: 2160, height: 2700 },
+  stories: { width: 2160, height: 3840 },
+} as const;
 export const reviewDayMs = 86_400_000;
 export const reviewWeekMs = reviewDayMs * 7;
 export const reviewDayKey = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -81,8 +85,10 @@ export function figmaReviewShareData(r: YearInReview, entries: PosterEntries = {
   const recordedElevation = r.story?.milestones?.ownClimb?.meters;
   const lastMonth = r.inProgress ? Number(r.asOfDate.slice(5,7)) : 12;
   const series = r.story?.shareableMileage;
-  const months = (series?.months ?? []).filter(m => m.month >= 1 && m.month <= lastMonth)
-    .sort((a,b) => a.month - b.month);
+  const byMonth = new Map((series?.months ?? []).filter(m => Number.isInteger(m.month) &&
+    m.month >= 1 && m.month <= lastMonth && Number.isFinite(m.distanceMeters) && m.distanceMeters >= 0)
+    .map(m => [m.month, m]));
+  const months = [...byMonth.values()].sort((a,b) => a.month - b.month);
   const positiveMonths = months.filter(m=>m.distanceMeters>0);
   const peak = positiveMonths.reduce<(typeof positiveMonths)[number]|undefined>((best,m)=>!best || m.distanceMeters>best.distanceMeters ? m : best,undefined);
   const headline = r.distanceMeters > 0 ? recapDistance(r.distanceMeters,r).replace(/ (mi|km)$/,"") : "—";
@@ -102,15 +108,37 @@ export function figmaReviewShareData(r: YearInReview, entries: PosterEntries = {
   highlight("climb", "Elevation gain", recordedElevation, n => reviewElevation(n, r));
   highlight("pace", "Avg. pace", h?.paceSecondsPerKm && h.paceSecondsPerKm * (unit === "mi" ? 1.609344 : 1),
     seconds => reviewClock(seconds) + "/" + unit);
-  if (streak && streak.length > 1) {
+  const recorded = (label:string, value:string) => highlights.push({label, value, source:"recorded"});
+  if (h?.biggestClimbMeters && h.biggestClimbMeters > 0) recorded("Biggest climb", reviewElevation(h.biggestClimbMeters,r));
+  if (h?.highestPointMeters != null && Number.isFinite(h.highestPointMeters)) recorded("Highest point", reviewElevation(h.highestPointMeters,r));
+  if (h?.favoriteWeekday && h.favoriteWeekday >= 1 && h.favoriteWeekday <= 7 && Number.isInteger(h.favoriteWeekday)) {
+    recorded("Favorite day", ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][h.favoriteWeekday-1]);
+  }
+  if (h?.earliestStartMinute != null && h.earliestStartMinute >= 0 && h.earliestStartMinute < 1440) {
+    recorded("Earliest start", reviewLocalClock(h.earliestStartMinute));
+  }
+  if (streak && streak.length > 1 && streak.length <= 54) {
     highlights.push({ label: "Longest streak", value: streak.length + " weeks", source: "recorded" });
   }
-  // These ratios need only totals already printed on the share image, never private run detail.
-  if (highlights.length < 6 && r.runCount > 1 && r.distanceMeters > 0) {
-    highlights.push({ label: "Distance / run", value: recapDistance(r.distanceMeters / r.runCount, r), source: "totals" });
-  }
-  if (highlights.length < 6 && r.runCount > 1 && r.movingSeconds > 0) {
-    highlights.push({ label: "Time / run", value: posterDuration(r.movingSeconds / r.runCount), source: "totals" });
+  // Derived values use only the printed totals, never imported dates or private run details.
+  const elapsedDays = Math.floor((Date.parse(r.asOfDate) - Date.UTC(r.year,0,1)) / reviewDayMs) + 1;
+  const validDays = elapsedDays > 0 && elapsedDays <= 366 && r.activeDays > 0 &&
+    r.activeDays <= elapsedDays && r.activeDays <= r.runCount;
+  const fraction = validDays ? r.activeDays / elapsedDays : 0;
+  const oneDecimal = (n:number) => n.toLocaleString("en-US",{maximumFractionDigits:1});
+  const totals = (label:string,value:string) => highlights.push({label,value,source:"totals"});
+  if (r.runCount > 1) {
+    if (r.distanceMeters > 0) totals("Distance / run", recapDistance(r.distanceMeters / r.runCount, r));
+    if (r.movingSeconds > 0) totals("Time / run", posterDuration(r.movingSeconds / r.runCount));
+    if (validDays && elapsedDays >= 7) {
+      const weeks = elapsedDays / 7;
+      if (r.distanceMeters > 0) totals("Dist. / week", recapDistance(r.distanceMeters / weeks, r));
+      const frequency = r.runCount / weeks;
+      totals("Runs / week", frequency.toFixed(frequency < .1 ? 2 : 1));
+    }
+    if (validDays && r.activeDays < r.runCount && r.distanceMeters > 0) {
+      totals("Per active day", recapDistance(r.distanceMeters / r.activeDays, r));
+    }
   }
   const yardstick = r.distanceMeters >= 42195 ? [42195, "marathon"] as const
     : r.distanceMeters >= 5000 ? [5000, "5K"] as const : [400, "400 m lap"] as const;
@@ -118,9 +146,13 @@ export function figmaReviewShareData(r: YearInReview, entries: PosterEntries = {
   const chart = positiveMonths.length >= 2;
   return {
     year:r.year, unit, headline, runs:reviewNumber(r.runCount), activeDays:reviewNumber(r.activeDays),
-    moving:posterDuration(r.movingSeconds), highlights, equivalent,
+    moving:posterDuration(r.movingSeconds), highlights:highlights.slice(0,12), equivalent,
+    alternate:r.distanceMeters >= 100 ? (unit === "mi" ? oneDecimal(r.distanceMeters/1000)+" km"
+      : oneDecimal(r.distanceMeters/1609.344)+" mi") : null,
+    trackLaps:r.distanceMeters >= 5000 ? oneDecimal(r.distanceMeters/400) : null,
+    coverage:validDays ? { fraction, percent:oneDecimal(100*fraction)+"%", text:r.activeDays+" of "+elapsedDays+" days" } : null,
     period:r.inProgress ? "Through " + reviewShortDay(r.asOfDate) + " UTC" : "Jan – Dec " + r.year,
-    elapsedDays: Math.round((Date.parse(r.asOfDate) - Date.UTC(r.year,0,1)) / reviewDayMs) + 1,
+    elapsedDays,
     elevation:typeof recordedElevation==="number" ? reviewElevation(recordedElevation,r) : "—",
     streakText:streak ? `${streak.length}-WEEK STREAK` : "WEEKLY STREAK",
     streakDates:streak ? reviewStreakRange(streak).toUpperCase() : "",
@@ -132,6 +164,7 @@ export function figmaReviewShareData(r: YearInReview, entries: PosterEntries = {
     }),
     peak:chart && peak ? {month:reviewMonth(peak.month),distance:recapDistance(peak.distanceMeters,r)} : null,
     monthly:chart ? months.map(m=>m.distanceMeters) : [],
+    monthLabels:chart ? months.map(m=>reviewMonth(m.month,true)) : [],
     chartRuns:chart ? series?.runCount : undefined,
   };
 }

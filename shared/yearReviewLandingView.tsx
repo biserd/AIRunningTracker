@@ -3,7 +3,7 @@ import { Activity, ArrowRight, ChevronDown } from "lucide-react";
 import { PublicNavigation } from "./publicSiteNavigationView";
 import { yearInReviewLandingPath, yearInReviewPagePath, yearInReviewSignInPath } from "./yearInReview";
 
-export const yearReviewSamplePoster = "/year-review-sample-feed-v4.png";
+export const yearReviewSamplePoster = "/year-review-sample-feed-v5.png";
 export const yearReviewLandingCss = "/running-year-in-review-v2.css";
 export const yearReviewLandingMeta = {
   title: "Running Year in Review | Run Analytics",
@@ -32,7 +32,7 @@ export function YearReviewLandingContent({ siteOrigin = "", signInHref = siteOri
         </div>
         <figure className="yr-example" id="example">
           <figcaption><strong>THE RUNNING EDITION</strong><span>SAMPLE DATA</span></figcaption>
-          <img src={yearReviewSamplePoster} width="1080" height="1350"
+          <img src={yearReviewSamplePoster} width="2160" height="2700"
             alt="Sample running year: 512.3 km, 47 runs, a 12-week streak and a month-by-month distance chart." />
         </figure>
         </div>

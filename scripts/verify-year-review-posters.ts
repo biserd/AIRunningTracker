@@ -1,9 +1,9 @@
 // Run with node --import tsx scripts/verify-year-review-posters.ts after building.
-// Only local built assets and synthetic free-account responses can reach the browser.
+// Synthetic free-account responses only. Optionally verify the deployed public assets.
 import assert from "node:assert/strict";
 import express from "express";
 import { readFileSync } from "node:fs";
-import { mkdir, mkdtemp, readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, copyFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { join, resolve } from "node:path";
 import { once } from "node:events";
@@ -36,7 +36,9 @@ const server=app.listen(0,"127.0.0.1");
 await once(server,"listening");
 const address=server.address();
 assert.ok(address && typeof address!=="string");
-const origin="http://127.0.0.1:"+address.port;
+const remote=process.env.YEAR_REVIEW_PUBLIC;
+if(remote) assert.ok(["https://aitracker.run","https://aitracker-api-staging.biser-d.workers.dev"].includes(remote));
+const origin=remote || "http://127.0.0.1:"+address.port;
 const browser=await puppeteer.launch({headless:true,executablePath:process.env.YEAR_REVIEW_CHROME});
 try {
   for(const [mode,width,rows] of [["synced",390,synced],["recorded",1366,recorded],["timer",320,timer]] as const) {
@@ -48,6 +50,7 @@ try {
     await page.emulateMediaFeatures([{name:"prefers-reduced-motion",value:"reduce"}]);
     const errors:string[]=[];
     page.on("pageerror",e=>errors.push(String(e)));
+    await page.setBypassServiceWorker(true);
     await page.setRequestInterception(true);
     page.on("request",req=>{
       const u=new URL(req.url());
@@ -57,6 +60,8 @@ try {
         const result=u.pathname==="/api/auth/user"?owner:u.pathname==="/api/runs/year-in-review"?recap:{};
         return void req.respond({contentType:"application/json",body:JSON.stringify(result)});
       }
+      if(remote && (req.headers().authorization || u.search ||
+        !/^\/(year-in-review|training-recap|assets\/[-.\w]+|year-review-figma\/[-.\w]+|year-review-[-\w]+\.(jpg|svg)|favicon.ico)$/.test(u.pathname))) return void req.abort();
       void req.continue();
     });
     await page.evaluateOnNewDocument('localStorage.setItem("auth_token","recap-fixture")');
@@ -82,8 +87,13 @@ try {
         return {w:img.naturalWidth,h:img.naturalHeight,alt:img.alt, digest,
           fits:box.bottom<=parent.bottom+1 && box.right<=parent.right+1 && document.documentElement.scrollWidth<=window.innerWidth};
       });
-      assert.equal(result.w,1080);
-      assert.equal(result.h,stories?1920:1350);
+      assert.equal(result.w,2160);
+      assert.equal(result.h,stories?3840:2700);
+      if(mode==="synced"){
+        assert.match(result.alt,/Runs \/ week: 1\.6/);
+        assert.match(result.alt,/2,172\.6 laps/);
+        assert.doesNotMatch(result.alt,/Top month|Earliest start|Favorite day/);
+      }
       assert.ok(result.fits,"Image overflows "+mode);
       if(mode==="recorded")assert.match(result.alt,/Top month/);
       if(mode==="timer")assert.match(result.alt,/<1m moving/);
@@ -97,6 +107,9 @@ try {
       }
       assert.ok(png,"Download missing: "+file);
       assert.deepEqual(Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",png))),result.digest);
+      if(!remote && mode==="recorded" && !stories && process.argv.includes("--write-sample")){
+        await copyFile(file,"client/public/year-review-sample-feed-v5.png");
+      }
       console.log(mode,stories?"Stories":"Feed",result.w,result.h,"preview equals download");
       await (await page.$(".yrf-share"))!.screenshot({path:join(dir,stories?"story-editor.png":"feed-editor.png")});
     }
