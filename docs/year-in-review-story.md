@@ -93,6 +93,15 @@ All these paths remain free on one page; browser save prompts are excluded. For 
 
 For visual QA, pass the same built web directory to `scripts/preview-year-in-review.ts` and `scripts/verify-year-review-posters.ts` using `node --import tsx`. Run `node --import tsx scripts/verify-review-season.ts 4192` against the local fixture on its default port. Screenshots are synthetic; never use a private recap as the public sample.
 
+## High-resolution annual posters, December 17, 2026
+
+Web source `2952092` from staging v274 is live on production Worker `2fc45301-6d26-4c00-b24f-d4c9c5ed898d`, container v119 (`sha256:278211e824e95089f82d2292992593582e02333cf61ca2a8fe4d704424e0d8a0`). The poster renderer, stats module and synthetic public sample matched the local build byte for byte. Guest requests for the private recap returned 401. The private page remains noindex and absent from the sitemap.
+
+- Feed 2160 × 2700 and Stories 2160 × 3840. Same one / two actions from a loaded free recap, no additional forms, permissions or analytics. No time-to-value or conversion claim.
+- Totals, elapsed-day coverage, average distance and frequency, dual units and track equivalents. Up to 12 highlights prioritize approved recordings and marked manual entries. Only shareable first-party mileage can generate monthly bars. No imported run dates, coordinates or routes.
+- 34 focused tests passed. Chrome at 320, 390, 768 and 1366 px passed interaction checks. The production bundle with intercepted synthetic API responses produced six PNGs matching their previews, plus unchanged weekly and monthly cards. No personal account or physical-device share sheet was used. Repository-wide TypeScript still reported unrelated errors.
+- To verify the live assets against synthetic responses, set YEAR_REVIEW_PUBLIC=https://aitracker.run and run the poster check above. To regenerate only the public example with the local build, unset that variable and run `node --import tsx scripts/verify-year-review-posters.ts dist/public dist/poster-qa --write-sample`.
+
 ## Weekly and monthly web cards (separate from annual exports)
 
 The /training-recap page supports a fictional example, local self-entered totals and signed-in first-party recordings. Manual mode creates a single period on this device. No server request submits the values. No provider data is added to annual exports.

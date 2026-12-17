@@ -77,7 +77,8 @@
   // Timer-only poster fallback for the installed native app (a3973cb); no migrations.
   // Stats-first web poster previews and PNGs, Feed + Stories (bf2f3bf); no migrations.
   // Interactive annual recap, training patterns and comparison charts (8a18356).
-  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:8ea49f007daad61c5ee43432f18c8f2f76118d7edf1dc19f5ae60fbb366eba01",
+  // Larger Feed and Stories exports, running rhythm and updated public sample (2952092).
+  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:278211e824e95089f82d2292992593582e02333cf61ca2a8fe4d704424e0d8a0",
     "instance_type":"standard-1","max_instances":2 }],
   "durable_objects": { "bindings": [{ "name":"WEB","class_name":"RunAnalyticsProduction" }] },
   "migrations": [{ "tag":"v1","new_sqlite_classes":["RunAnalyticsProduction"] }],
