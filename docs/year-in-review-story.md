@@ -102,8 +102,17 @@ Web source `2952092` from staging v274 is live on production Worker `2fc45301-6d
 - 34 focused tests passed. Chrome at 320, 390, 768 and 1366 px passed interaction checks. The production bundle with intercepted synthetic API responses produced six PNGs matching their previews, plus unchanged weekly and monthly cards. No personal account or physical-device share sheet was used. Repository-wide TypeScript still reported unrelated errors.
 - To verify the live assets against synthetic responses, set YEAR_REVIEW_PUBLIC=https://aitracker.run and run the poster check above. To regenerate only the public example with the local build, unset that variable and run `node --import tsx scripts/verify-year-review-posters.ts dist/public dist/poster-qa --write-sample`.
 
+## Auto-filled annual posters, December 19, 2026
+
+Supersedes the first-party-only annual poster rules above. Source 1d240b2,
+Worker 402a4f76-357d-4a27-a73e-10c694d32109. No migration or billing changes.
+
+- The private, no-store annual API supplies an optional story.posterStats projection for the signed-in owner. Only single-source Strava and phone runs contribute to these extra highlights. Unknown provenance, merged records and direct Garmin runs are excluded. Original all-run totals and first-party-only fields are preserved.
+- Both Feed and Stories auto-fill records, time, pace, climb, favorite weekday, streak length and mileage. Monthly bars need two positive months. An available measured 5K can come from a longer run; no estimated splits. Optional per-value edits are local, labeled and reversible. No imported timestamps, routes, coordinates, names, IDs, steps or calories in the projection. No change to the reel, storyboard or weekly/monthly export sources.
+- Test the signed-in flow with an eligible Strava run, two months with distance and a faster excluded effort. Confirm clearing a manual edit restores the recorded value. The Chrome verifier intercepts authenticated requests with synthetic fixtures; it never fetches a real runner's history.
+
 ## Weekly and monthly web cards (separate from annual exports)
 
-The /training-recap page supports a fictional example, local self-entered totals and signed-in first-party recordings. Manual mode creates a single period on this device. No server request submits the values. No provider data is added to annual exports.
+The /training-recap page supports a fictional example, local self-entered totals and signed-in first-party recordings. Manual mode creates a single period on this device. No server request submits the values. These cards do not read annual poster stats.
 
 Direct Garmin totals are opt-in, separate from all other sources, and off by default. Before enabling GARMIN_RECAP_EXPORT_APPROVED=true on the Worker, confirm the app's Garmin agreement permits this use. GARMIN_SYNC_ENABLED=true, a connected account with ACTIVITY_EXPORT and a deliberate choice are also required. GET checks availability; the authenticated POST returns only counts, distance, unit flag and attribution, and is repeated before export. Revoking permission prevents a new download via the app but cannot recall prior files. The [Garmin brand guidelines](https://developer.garmin.com/downloads/brand/Garmin-Developer-API-Brand-Guidelines.pdf) require visible attribution; they do not themselves grant rights. [Strava API agreement](https://www.strava.com/legal/api_policy): Strava and merged records are not a source for these images.
