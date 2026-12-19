@@ -538,7 +538,9 @@ struct ReviewPosterView: View {
             Text(verbatim: "\(Int(format.pixels.width)) × \(Int(format.pixels.height)) PNG")
                 .font(.footnote).foregroundStyle(.secondary)
                 .accessibilityIdentifier("review-poster-dimensions")
-            Text(content.includesStrava ? "Highlights include eligible Strava runs." : "Highlights use runs recorded in RunAnalytics.")
+            Text(content.includesStrava ? "Highlights include eligible Strava runs."
+                 : content.mileage.isEmpty ? "Highlights use runs recorded in RunAnalytics."
+                 : "Monthly chart: runs recorded in RunAnalytics only.")
                 .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("review-poster-chart-scope")
             Text("Available stats fill in automatically. Edits are optional. Routes and start locations stay private.")
                 .font(.footnote).foregroundStyle(.secondary)
