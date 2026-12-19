@@ -43,7 +43,7 @@ export function YearReviewLandingContent({ siteOrigin = "", signInHref = siteOri
         <div className="yr-grid">
           <article><span className="yr-number" aria-hidden="true">01</span><h3>Play your year</h3><p>Step through your personal highlights. See how your distance and run count compare with the same months last year when both years are available.</p></article>
           <article><span className="yr-number" aria-hidden="true">02</span><h3>Find your standouts</h3><p>See your longest outing, biggest month, and the climb you accumulated. Recorded elevation and calorie highlights appear privately when available.</p></article>
-          <article><span className="yr-number" aria-hidden="true">03</span><h3>Make it yours</h3><p>Save a 4:5 Feed or 9:16 Stories poster. Synced runs count toward your totals. Detailed charts use in-app recordings. You can also add your own highlights.</p></article>
+          <article><span className="yr-number" aria-hidden="true">03</span><h3>Make it yours</h3><p>Save a 4:5 Feed or 9:16 Stories poster. Highlights and charts fill in automatically from eligible Strava and Run Analytics runs. You can edit them before downloading.</p></article>
         </div>
       </section>
       <div className="yr-shell"><a style={{display:"inline-block",padding:"14px 0",textDecoration:"underline"}} href={siteOrigin+"/running-pace-calculator"}>Plan your next goal for free</a> · <a style={{display:"inline-block",padding:"14px 0",textDecoration:"underline"}} href={siteOrigin+"/training-recap"}>Try a weekly or monthly recap</a></div>

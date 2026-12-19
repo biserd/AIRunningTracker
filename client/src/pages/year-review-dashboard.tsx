@@ -142,7 +142,7 @@ function Milestones({ recap }: { recap:YearInReview }) {
 }
 
 function Storyboard({ recap }: { recap:YearInReview }) {
-  const d=figmaReviewShareData(recap), peak=Math.max(1,...d.monthly);
+  const d=figmaReviewShareData(recap, {}, false), peak=Math.max(1,...d.monthly);
   const frame=(number:string, kind:string, content:ReactNode, footer:string, art?:string)=><article className={`yrf-reel-frame yrf-reel-${kind}`}>
     {art&&<img className="yrf-reel-track" alt="" src={assets+art}/>}
     <header><b>aitracker.run</b><small>{number} / 03</small></header>
@@ -212,9 +212,9 @@ function ShareYear({ recap }: { recap: YearInReview }) {
     recap.year + " Year in Review", data.headline !== "—" && data.headline + " " + data.unit,
     data.alternate, data.period,
     data.runs + " runs", data.activeDays + " active days", data.moving !== "—" && data.moving + " moving",
-    ...data.highlights.map(s => s.label + ": " + s.value + (s.source==="entered" ? " (self-reported)" : s.source==="recorded" ? " (in app)" : "")),
+    ...data.highlights.map(s => s.label + ": " + s.value + (s.source==="entered" ? " (self-reported)" : s.source==="recorded" ? (data.includesStrava ? " (including Strava)" : " (in app)") : "")),
     data.coverage && "Ran on " + data.coverage.text + " (" + data.coverage.percent + ")",
-    data.peak ? "Top month in Run Analytics recordings: " + data.peak.month + ", " + data.peak.distance
+    data.peak ? (data.includesStrava ? "Top month including Strava: " : "Top month in Run Analytics recordings: ") + data.peak.month + ", " + data.peak.distance
       : data.equivalent && "About " + data.equivalent.value.toFixed(1) + " times the " + data.equivalent.name + " distance",
     !data.peak && data.trackLaps && data.trackLaps + " laps of a 400 meter track",
   ].filter(Boolean).join(". ");
@@ -245,7 +245,7 @@ function ShareYear({ recap }: { recap: YearInReview }) {
     <div id="yr-studio" hidden={!editing}>
     <div className="yrf-share-copy">
       <h2>Your poster</h2>
-      <p>Totals include synced runs. Detailed highlights and charts use Run Analytics recordings. Routes and start locations stay private.</p>
+      <p>Highlights fill in automatically from {data.includesStrava ? "eligible Strava and Run Analytics runs" : "Run Analytics recordings"}. Edits are optional. Routes and start locations stay private.</p>
       <details className="yrf-entries" data-clarity-mask="true">
         <summary>Add your own highlights</summary>
         <p>Optional. Your entries replace matching stats, appear as self-reported and stay on this device. Clear a field to reset it.</p>

@@ -174,6 +174,9 @@ test('mixed Year in Review keeps private totals but a brief timer cannot shrink 
     assert.equal(data.distanceMeters,5166);
     assert.equal(data.movingSeconds,1844);
     assert.equal(data.story.activity.standouts.biggestClimb.value,68);
+    assert.equal(data.story.posterStats.climbMeters,68);
+    assert.equal(data.story.posterStats.highlights.longestRunMeters,5166);
+    assert.equal(data.story.posterStats.highlights.movingSeconds,1844);
     assert.equal(data.story.weekdays[5].runCount,2);
     assert.equal(data.story.shareableWeeks.longest.length,1);
     // Both optional groups absent selects the full-width artwork in the shipping app.
@@ -209,6 +212,8 @@ test('authenticated recap uses the exact 5K effort from a 5.17K race without exp
     assert.equal(response.status,200);
     assert.equal(recap.runCount,1);
     assert.deepEqual(recap.story.activity.standouts.fastest5k,{date:'2026-11-07',value:1741});
+    assert.equal(recap.story.posterStats.highlights.fastest5kSeconds,1741);
+    assert.doesNotMatch(JSON.stringify(recap.story.posterStats),/2026-11-07|latitude|longitude|route|activityId/i);
     assert.doesNotMatch(body,/9000100|reviewStravaActivityId|5K race/);
     await fetch(url,{headers:{authorization:'Bearer 1'}}).then(r=>r.json());
     assert.equal(reads,1);

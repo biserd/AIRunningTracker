@@ -21,6 +21,7 @@ const owner = { id: 1, firstName:"Sample", subscriptionPlan:"free", subscription
 const synced = Array.from({length:80}, (_,i)=>({
   startDate:new Date(Date.UTC(year,0,1+i%72,i<72?8:13)).toISOString(),
   source:"strava" as const, sources:["strava" as const], movingTime:4020, distance:1609.344*6.75,
+  reviewRecorded5k:i===0?1411:undefined, totalElevationGain:100,
 }));
 const recorded = Array.from({length:48},(_,i)=>({
   startDate:new Date(Date.UTC(year, i%12, 1+Math.floor(i/12)*7, 8)).toISOString(),
@@ -70,7 +71,7 @@ try {
     await page.goto(origin+"/year-in-review",{waitUntil:"domcontentloaded"});
     await page.waitForSelector(".yr-edit");
     await page.click(".yr-edit");
-    async function check(stories=false) {
+    async function check(stories=false, edited=false) {
       await page.waitForSelector(".yrf-share-main:not(:disabled)",{timeout:14000}).catch(async err=>{
         console.error(page.url(), errors, await page.evaluate(()=>document.body.innerText.slice(0,550)));
         throw err;
@@ -90,16 +91,24 @@ try {
       assert.equal(result.w,2160);
       assert.equal(result.h,stories?3840:2700);
       if(mode==="synced"){
-        assert.match(result.alt,/Runs \/ week: 1\.6/);
-        assert.match(result.alt,/2,172\.6 laps/);
-        assert.doesNotMatch(result.alt,/Top month|Earliest start|Favorite day/);
+        assert.match(result.alt,/Top month including Strava/);
+        assert.match(result.alt,/Favorite day/);
+        assert.match(result.alt,edited?/Fastest 5K: 24:05/:/Fastest 5K: 23:31/);
+        assert.match(result.alt,edited?/Elevation gain: 13,562 ft/:/Elevation gain: 26,247 ft/);
+        assert.doesNotMatch(result.alt,/Earliest start/);
       }
       assert.ok(result.fits,"Image overflows "+mode);
       if(mode==="recorded")assert.match(result.alt,/Top month/);
       if(mode==="timer")assert.match(result.alt,/<1m moving/);
-      if(mode==="synced" && stories)assert.match(result.alt,/self-reported/);
+      if(edited)assert.match(result.alt,/self-reported/);
+      else assert.doesNotMatch(result.alt,/self-reported/);
+      const target=edited?join(dir,"edited"):dir;
+      if(edited){
+        await mkdir(target,{recursive:true});
+        await cdp.send("Page.setDownloadBehavior",{behavior:"allow",downloadPath:target});
+      }
       await page.click(".yrf-share-main");
-      const file=join(dir,"run-analytics-"+year+"-year-in-review"+(stories?"-stories":"")+".png");
+      const file=join(target,"run-analytics-"+year+"-year-in-review"+(stories?"-stories":"")+".png");
       let png:Buffer|undefined;
       for(let i=0;i<100 && !png;i++){
         await delay(100);
@@ -111,9 +120,11 @@ try {
         await copyFile(file,"client/public/year-review-sample-feed-v5.png");
       }
       console.log(mode,stories?"Stories":"Feed",result.w,result.h,"preview equals download");
-      await (await page.$(".yrf-share"))!.screenshot({path:join(dir,stories?"story-editor.png":"feed-editor.png")});
+      await (await page.$(".yrf-share"))!.screenshot({path:join(target,stories?"story-editor.png":"feed-editor.png")});
     }
     await check();
+    await page.select(".yrf-size select","stories");
+    await check(true);
     if(mode==="synced"){
       await page.click(".yrf-entries summary");
       await page.type("#yrf-entry-five","no");
@@ -124,9 +135,8 @@ try {
       for(const [key,value] of Object.entries({longest:"18.7",five:"24:05",ten:"53:00",climb:"13562"})){
         await page.type("#yrf-entry-"+key,value);
       }
+      await check(true,true);
     }
-    await page.select(".yrf-size select","stories");
-    await check(true);
     if (mode==="recorded") {
       await page.goto(origin+"/training-recap",{waitUntil:"domcontentloaded"});
       for(const period of ["week","month"]) {

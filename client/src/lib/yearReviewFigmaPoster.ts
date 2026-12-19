@@ -142,7 +142,7 @@ function drawAnnual(ctx: CanvasRenderingContext2D, data: Annual, art: HTMLImageE
 
   const {highlights:list,coverage}=data;
   const recorded=list.some(h=>h.source==="recorded"), entered=list.some(h=>h.source==="entered");
-  const legend=[recorded?"† APP RUNS":"",entered?"* SELF-REPORTED":""].filter(Boolean).join("   ");
+  const legend=[recorded?(data.includesStrava?"† INCL. STRAVA":"† APP RUNS"):"",entered?"* SELF-REPORTED":""].filter(Boolean).join("   ");
   const cols=list.length===4?2:3;
   const rows=Math.ceil(list.length/cols);
   const bottom=story?484:416;
@@ -187,7 +187,7 @@ function drawAnnual(ctx: CanvasRenderingContext2D, data: Annual, art: HTMLImageE
   if(data.peak && data.monthly.length) {
     text("Monthly distance",30,panelTop+16,12,117);
     text(data.peak.month+" · "+data.peak.distance,330,panelTop+16,12,172,rust,"right");
-    text("RUN ANALYTICS RECORDINGS  /  "+data.chartRuns+" RUNS",30,panelTop+28,8.5,296,muted);
+    text((data.includesStrava?"INCLUDING STRAVA":"RUN ANALYTICS RECORDINGS")+"  /  "+data.chartRuns+" RUNS",30,panelTop+28,8.5,296,muted);
     const max=Math.max(...data.monthly),slot=300/data.monthly.length;
     data.monthly.forEach((v,i)=>{
       const x=30+slot*(i+.5), h=(bottom-panelTop-52)*v/max;

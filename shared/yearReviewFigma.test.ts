@@ -47,7 +47,7 @@ test("a recorded 5K inside an oversize run uses its elapsed effort rather than w
   assert.deepEqual(recap.story?.activity?.standouts.fastest5k,{date:"2025-01-01",value:1730});
 });
 
-test("public image allowlist excludes identifying fields, imported weekly patterns and imported elevation",()=>{
+test("Strava adds undated poster records but not personal details, raw dates or imported weekly patterns",()=>{
   const privateRun={...ownRun("2025-01-13"),source:"strava" as const,sources:["strava" as const],
     route:"secret-polyline",startLatitude:40.7845,startLongitude:-73.9746,
     name:"secret workout",totalElevationGain:5000,reviewLocalStart:{date:"2025-01-13",minutes:332}};
@@ -56,17 +56,20 @@ test("public image allowlist excludes identifying fields, imported weekly patter
   assert.equal(recap.story?.activity?.longestWeekly?.length,3);
   assert.equal(data.streakLength,2);
   assert.equal(data.weekMarks.filter(Boolean).length,2);
-  assert.equal(data.elevation,"262 ft");
+  assert.equal(data.elevation,"16,667 ft");
+  assert.equal(data.highlights.find(h=>h.label==="Longest streak")?.value,"3 weeks");
+  assert.equal(figmaReviewShareData(recap,{},false).elevation,"262 ft");
+  assert.equal(recap.story?.posterStats?.highlights.earliestStartMinute,null);
   assert.doesNotMatch(JSON.stringify(data),/secret|40\.7845|-73\.9746|2025-01-13|earliestLocalStart|route|startLatitude/i);
   const imported=figmaReviewShareData(summarizeYear([privateRun],2025,"km",now));
   assert.equal(imported.streakLength,0);
-  assert.equal(imported.elevation,"—");
+  assert.equal(imported.elevation,"5,000 m");
   assert.deepEqual(imported.monthly,[]);
 });
 
-test("synced runs get useful total-based stats, not imported standouts, dates, or a fake chart",()=>{
+test("Garmin and merged runs get totals only, no exported records or invented chart",()=>{
   const rows = (["garmin","strava"] as const).map((source,i) => ({
-    ...ownRun(i ? "2025-01-07" : "2025-01-02", i ? 10100 : 5500), source, sources:[source],
+    ...ownRun(i ? "2025-01-07" : "2025-01-02", i ? 10100 : 5500), source, sources:[source,"garmin" as const].slice(0,i+1),
     movingTime: 2100, totalElevationGain: 287, reviewRecorded5k: 1198,
   }));
   const recap = summarizeYear(rows,2025,"km",now);
@@ -84,6 +87,24 @@ test("synced runs get useful total-based stats, not imported standouts, dates, o
   assert.equal(data.peak,null);
   assert.deepEqual(data.monthly,[]);
   assert.doesNotMatch(JSON.stringify(data), /19:58|10\.1 km|287 m|2025-01-02|2025-01-07/);
+});
+
+test("poster auto-fills from eligible Strava efforts, respects the cutoff, excludes other sources and resets overrides",()=>{
+  const strava = {...ownRun("2025-01-01",48601),source:"strava" as const,sources:["strava" as const],reviewRecorded5k:1411};
+  const rows = [strava,{...strava,startDate:"2025-02-02",distance:10000,movingTime:3596,reviewRecorded5k:undefined},
+    {...strava,source:"garmin" as const,sources:["garmin" as const],distance:75000,reviewRecorded5k:900},
+    {...strava,sources:[],reviewRecorded5k:1},{...strava,startDate:"2025-02-05",reviewRecorded5k:2}];
+  const recap = summarizeYear(rows,2025,"km",new Date("2025-02-03"));
+  const data = figmaReviewShareData(recap);
+  assert.equal(data.includesStrava,true);
+  assert.equal(data.chartRuns,2);
+  assert.deepEqual(data.monthly,[48601,10000]);
+  assert.deepEqual(data.highlights.slice(0,4).map(h=>h.value),["48.6 km","23:31","59:56","80 m"]);
+  assert.equal(figmaReviewShareData(recap,{five:"24:01"}).highlights[1].value,"24:01");
+  assert.equal(figmaReviewShareData(recap,{five:""}).highlights[1].value,"23:31");
+  assert.equal(recap.story?.shareableHighlights,undefined);
+  assert.equal(figmaReviewShareData(recap,{},false).includesStrava,false);
+  assert.equal(summarizeYear([strava],2024,"km",now).story?.posterStats,undefined);
 });
 
 test("mixed years show recorded effort, pace, climb, streak and distance series only for eligible recordings",()=>{
@@ -129,5 +150,6 @@ test("early double-run days do not project the week or expose a private calendar
   assert.equal(data.coverage?.text,"1 of 3 days");
   assert.equal(data.highlights.find(h=>h.label==="Per active day")?.value,"11 km");
   assert.ok(!data.highlights.some(h=>h.label.includes("week")));
-  assert.doesNotMatch(JSON.stringify(data),/2025-01-02|"5 km"|"6 km"/);
+  assert.equal(data.highlights.find(h=>h.label==="Longest run")?.value,"6 km");
+  assert.doesNotMatch(JSON.stringify(data),/2025-01-02|"5 km"/);
 });

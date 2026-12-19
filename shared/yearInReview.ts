@@ -88,6 +88,13 @@ export interface YearReviewStory {
     paceSecondsPerKm: number | null; favoriteWeekday: number | null; earliestStartMinute: number | null;
     movingSeconds: number | null;
   };
+  /** Owner-generated posters only. Never use for reels, AI or public endpoints. */
+  posterStats?: {
+    highlights: NonNullable<YearReviewStory["shareableHighlights"]>;
+    mileage: NonNullable<YearReviewStory["shareableMileage"]>;
+    climbMeters: number | null;
+    streakWeeks: number;
+  };
   activity?: ReviewActivity;
   /** Export-safe weekly pattern. Only runs recorded solely in Run Analytics qualify. */
   shareableWeeks?: { activeWeekStarts: string[]; longest: ReviewStreak };
@@ -119,6 +126,33 @@ function streakOf(values: Iterable<number>, period: number, start: number, end: 
 const inRange = (value: unknown, min: number, max: number): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
 
+function posterHighlights(own: YearInReview, includeStartTime: boolean): YearReviewStory["shareableHighlights"] {
+  const ownStory = own.story;
+  const stats = ownStory?.activity?.standouts;
+  // The installed poster renderer switches from full-width art to a small
+  // thumbnail for even one detail row. A timer alone isn't a running pattern.
+  // Keep the private recap, including every short recording, untouched.
+  const hasPerformance = Boolean(stats?.longestRun || stats?.biggestClimb || stats?.highestPoint);
+  const hasFullMinute = own.movingSeconds >= 60;
+  if (ownStory && stats && (hasPerformance || hasFullMinute)) {
+    const busiest = ownStory.weekdays.reduce((best, day) => day.runCount > best.runCount ? day : best);
+    return {
+      longestRunMeters: stats.longestRun?.value ?? null,
+      fastest5kSeconds: stats.fastest5k?.value ?? null,
+      fastest10kSeconds: stats.fastest10k?.value ?? null,
+      biggestClimbMeters: stats.biggestClimb?.value ?? null,
+      highestPointMeters: stats.highestPoint?.value ?? null,
+      averageRunMeters: ownStory.averageRunMeters,
+      paceSecondsPerKm: ownStory.paceSecondsPerKm,
+      favoriteWeekday: hasPerformance && busiest.runCount > 0 ? busiest.weekday : null,
+      earliestStartMinute: includeStartTime && hasPerformance ? stats.earliestLocalStart?.value ?? null : null,
+      // iOS hides zero, but treats null as permission to fall back to the
+      // raw total when every run is in the chart. Never render "0 min".
+      movingSeconds: hasFullMinute ? own.movingSeconds : 0,
+    };
+  }
+}
+
 /** Owner-only counts and milestones. Never include individual timestamps, routes, coordinates, identifiers or titles. */
 export function summarizeYear(
   rows: readonly ReviewRun[],
@@ -129,29 +163,25 @@ export function summarizeYear(
   const recap = summarizeReviewPeriod(rows, year, units, now);
   const eligible = rows.filter(isOwnReviewRecording);
   if (recap.story && eligible.length) {
-    const own = summarizeReviewPeriod(eligible, year, units, now);
-    const ownStory = own.story;
-    const stats = ownStory?.activity?.standouts;
-    // The installed poster renderer switches from full-width art to a small
-    // thumbnail for even one detail row. A timer alone isn't a running pattern.
-    // Keep the private recap, including every short recording, untouched.
-    const hasPerformance = Boolean(stats?.longestRun || stats?.biggestClimb || stats?.highestPoint);
-    const hasFullMinute = own.movingSeconds >= 60;
-    if (ownStory && stats && (hasPerformance || hasFullMinute)) {
-      const busiest = ownStory.weekdays.reduce((best, day) => day.runCount > best.runCount ? day : best);
-      recap.story.shareableHighlights = {
-        longestRunMeters: stats.longestRun?.value ?? null,
-        fastest5kSeconds: stats.fastest5k?.value ?? null,
-        fastest10kSeconds: stats.fastest10k?.value ?? null,
-        biggestClimbMeters: stats.biggestClimb?.value ?? null,
-        highestPointMeters: stats.highestPoint?.value ?? null,
-        averageRunMeters: ownStory.averageRunMeters,
-        paceSecondsPerKm: ownStory.paceSecondsPerKm,
-        favoriteWeekday: hasPerformance && busiest.runCount > 0 ? busiest.weekday : null,
-        earliestStartMinute: hasPerformance ? stats.earliestLocalStart?.value ?? null : null,
-        // iOS hides zero, but treats null as permission to fall back to the
-        // raw total when every run is in the chart. Never render "0 min".
-        movingSeconds: hasFullMinute ? own.movingSeconds : 0,
+    const highlights = posterHighlights(summarizeReviewPeriod(eligible, year, units, now), true);
+    if (highlights) recap.story.shareableHighlights = highlights;
+  }
+  // Check provenance per run, not per account. Never infer a source for
+  // missing or merged records. Keep legacy exports first-party only.
+  const synced = rows.filter(row => {
+    if (row.source !== "strava" || row.sources?.length !== 1 || row.sources[0] !== "strava") return false;
+    const time = Date.parse(row.startDate);
+    return time >= Date.UTC(year, 0, 1) && time < Date.UTC(year + 1, 0, 1) && time <= now.getTime();
+  });
+  if (recap.story && synced.length) {
+    const poster = summarizeReviewPeriod([...eligible, ...synced], year, units, now);
+    const highlights = posterHighlights(poster, false);
+    if (poster.story && highlights) {
+      recap.story.posterStats = {
+        highlights,
+        mileage: { runCount: poster.runCount, months: poster.months.map(({ month, distanceMeters }) => ({ month, distanceMeters })) },
+        climbMeters: poster.story.elevationGainMeters,
+        streakWeeks: poster.story.longestWeekStreak,
       };
     }
   }
