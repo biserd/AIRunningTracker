@@ -1,0 +1,69 @@
+name: Confirm Run Analytics TestFlight 1.2 (63)
+on:
+  push:
+    tags: ['ios-confirm-internal-1-2-63']
+permissions:
+  contents: read
+concurrency:
+  group: ios-confirm-internal-1-2-63
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a750c937877d11b288d2d06bc5c1a31cbfcbca9f
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test release guards
+        run: node --test apps/ios/scripts/*testflight*.test.mjs
+      - name: Confirm existing build and AITracker Internal membership
+        working-directory: apps/ios/scripts
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {appleAPI} from './prepare-testflight-signing.mjs';
+          import {waitForBuild} from './verify-testflight-build.mjs';
+          import {assignInternalTesters} from './testflight-testers.mjs';
+          import {setTimeout as delay} from 'node:timers/promises';
+          const api = appleAPI(process.env);
+          const result = await waitForBuild(api, '63', '1.2', {attempts: 2});
+          if (result.appID !== '6813680941' || result.buildID !== 'b12c7731-c64f-47a7-b49f-77c57559bcac') throw Error('Unexpected app or delivery');
+          const build = '/v1/builds/' + result.buildID;
+          const details = (await api('GET', build)).data.attributes;
+          if (details.expired !== false || details.processingState !== 'VALID') throw Error('Build unavailable or expired');
+          console.log('TestFlight 1.2 (63):', result.state, 'expires', details.expirationDate);
+          let id, posted = false;
+          async function restricted(method, path, body) {
+            if (method === 'GET') {
+              const response = await api(method, path);
+              if (!path.startsWith('/v1/apps/6813680941/betaGroups?')) return response;
+              const matches = response.data.filter(g => g.attributes.name === 'AITracker Internal' &&
+                g.attributes.isInternalGroup === true && !g.attributes.publicLinkEnabled);
+              if (matches.length !== 1 || response.links?.next || !matches[0].id || (id && matches[0].id !== id)) throw Error('Expected one stable private AITracker Internal group');
+              id = matches[0].id;
+              return {...response, data: matches};
+            }
+            if (method !== 'POST' || !id || path !== '/v1/betaGroups/' + encodeURIComponent(id) + '/relationships/builds' ||
+              body?.data?.length !== 1 || body.data[0].type !== 'builds' || body.data[0].id !== result.buildID) throw Error('Unexpected write');
+            posted = true;
+            console.log('Assigning this existing delivery only to AITracker Internal');
+            return api(method, path, body);
+          }
+          const group = await assignInternalTesters(restricted, result);
+          console.log('TestFlight 1.2 (63) confirmed in', group.groupName, posted ? 'after assignment' : 'already assigned');
+          for (let attempt = 0; attempt < 12; attempt++) {
+            const state = (await api('GET', build + '/buildBetaDetail')).data.attributes.internalBuildState;
+            console.log('Internal testing state:', state);
+            if (state === 'IN_BETA_TESTING') break;
+            if (attempt === 11) throw Error('Apple has not activated internal testing');
+            await delay(5000);
+          }
+          NODE
