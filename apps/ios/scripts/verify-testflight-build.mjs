@@ -15,7 +15,7 @@ export function confirmUploadReceipt(log) {
   }
 }
 
-export async function waitForBuild(api, version, marketingVersion, {attempts = 30, sleep = ms => new Promise(done => setTimeout(done, ms))} = {}) {
+export async function waitForBuild(api, version, marketingVersion, {attempts = 64, sleep = ms => new Promise(done => setTimeout(done, ms))} = {}) {
   if (!/^\d+$/.test(version)) throw new Error('Invalid TestFlight build number');
   compareMarketingVersions(marketingVersion, marketingVersion);
   const appID = await findAppID(api);

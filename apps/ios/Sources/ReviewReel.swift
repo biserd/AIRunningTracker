@@ -60,7 +60,7 @@ struct ReviewReelContent: Sendable {
     let peak: Int?
 
     init(recap: NativeYearInReview) {
-        let poster = ReviewPosterContent(recap: recap)
+        let poster = ReviewPosterContent(recap: recap, includeSynced: false)
         year = recap.year
         period = recap.inProgress ? "\(recap.year) SO FAR" : "\(recap.year) YEAR IN REVIEW"
         let hasDistance = recap.distanceMeters.isFinite && recap.distanceMeters > 0

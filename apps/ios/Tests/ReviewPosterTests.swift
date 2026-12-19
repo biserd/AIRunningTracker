@@ -163,10 +163,38 @@ final class ReviewPosterTests: XCTestCase {
         }
     }
 
+    @MainActor func testAutomaticSyncedPosterAndOverrideReset() throws {
+        let stats = NativeYearInReview.Story.PosterStats(highlights: sampleHighlights,
+            mileage: .init(runCount: 29, months: [.init(month: 1, distanceMeters: 120_000),
+                                                  .init(month: 2, distanceMeters: 80_000)]),
+            climbMeters: 8_002, streakWeeks: 7)
+        let recap = makeRecap(posterStats: stats)
+        var content = ReviewPosterContent(recap: recap)
+        XCTAssertEqual(content.climb, 8_002)
+        XCTAssertEqual(content.mileage.count, 2)
+        XCTAssertTrue(content.accessibilityText.contains("Strava"))
+        XCTAssertTrue(content.highlights.contains { $0.value == "7 weeks" })
+        XCTAssertTrue(content.accessibilityText.contains("23:31"))
+        XCTAssertFalse(content.accessibilityText.contains("2026-01-05"))
+        XCTAssertTrue(ReviewPosterContent(recap: recap, includeSynced: false).mileage.isEmpty)
+        content.entries[.five] = "22:12"
+        XCTAssertTrue(content.accessibilityText.contains("22:12"))
+        content.entries[.five] = ""
+        XCTAssertTrue(content.accessibilityText.contains("23:31"))
+        for format in [ReviewPosterFormat.feed, .stories] {
+            let image = try XCTUnwrap(ReviewPosterRenderer.render(content, artwork: .track, format: format))
+            let attachment = XCTAttachment(image: image)
+            attachment.name = "Auto-filled Strava poster - \(format.title)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+    }
+
     private func makeRecap(
         _ months: [NativeYearInReview.Story.ShareableMileage.MonthDistance]? = nil,
         recordedClimb: Double? = nil,
-        highlights: NativeYearInReview.Story.ShareableHighlights? = nil
+        highlights: NativeYearInReview.Story.ShareableHighlights? = nil,
+        posterStats: NativeYearInReview.Story.PosterStats? = nil
     ) -> NativeYearInReview {
         NativeYearInReview(year: 2026, asOfDate: "2026-03-20", inProgress: true, unitPreference: "miles",
             runCount: 30, activeDays: 27, distanceMeters: 252_000, movingSeconds: 72_000,
@@ -183,7 +211,7 @@ final class ReviewPosterTests: XCTestCase {
                     standouts: .init(longestRun: nil, fastest5k: .init(value: 1200, date: "2026-01-05"),
                         fastest10k: nil, biggestClimb: nil, highestPoint: nil, mostCalories: nil,
                         earliestLocalStart: .init(value: 380, date: "2026-01-05"))),
-                shareableHighlights: highlights))
+                shareableHighlights: highlights, posterStats: posterStats))
     }
 
     private var sampleHighlights: NativeYearInReview.Story.ShareableHighlights {

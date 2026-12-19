@@ -64,10 +64,15 @@ struct ReviewPosterContent {
     let recap: NativeYearInReview
     var enteredClimb: Double? = nil
     var entries = ReviewPosterEntries()
+    var includeSynced = true
+    private var synced: NativeYearInReview.Story.PosterStats? { includeSynced ? recap.story?.posterStats : nil }
+    var includesStrava: Bool { synced != nil }
+    var mileageSource: NativeYearInReview.Story.ShareableMileage? { synced?.mileage ?? recap.story?.shareableMileage }
+    private var source: String { includesStrava ? "including Strava" : "RunAnalytics recordings only" }
 
     var mileage: [NativeYearInReview.Story.ShareableMileage.MonthDistance] {
         // The all-source story months, Garmin calories and cadence never feed the export chart.
-        let months = (recap.story?.shareableMileage?.months ?? []).filter {
+        let months = (mileageSource?.months ?? []).filter {
             (1...recap.monthLimit).contains($0.month) && $0.distanceMeters.isFinite && $0.distanceMeters >= 0
         }.sorted { $0.month < $1.month }
         return Set(months.filter { $0.distanceMeters > 0 }.map(\.month)).count >= 2 ? months : []
@@ -78,12 +83,12 @@ struct ReviewPosterContent {
         return enteredClimb
     }
     var climb: Double? {
-        guard let meters = validEnteredClimb ?? recap.story?.milestones?.ownClimb?.meters,
+        guard let meters = validEnteredClimb ?? synced?.climbMeters ?? recap.story?.milestones?.ownClimb?.meters,
               meters.isFinite, meters > 0 else { return nil }
         return meters
     }
     var climbLabel: String { validEnteredClimb != nil ? "Self-reported climb" : "Recorded climb" }
-    private var eligible: NativeYearInReview.Story.ShareableHighlights? { recap.story?.shareableHighlights }
+    private var eligible: NativeYearInReview.Story.ShareableHighlights? { synced?.highlights ?? recap.story?.shareableHighlights }
 
     private func editable(_ field: ReviewPosterEntries.Field, _ label: String,
                           _ value: Double?, _ format: (Double) -> String) -> Stat? {
@@ -166,7 +171,7 @@ struct ReviewPosterContent {
                           at: min(result.count, 3))
         }
         result += rhythmStats
-        if let weeks = recap.story?.shareableWeeks?.longest.length, (2...54).contains(weeks) {
+        if let weeks = synced?.streakWeeks ?? recap.story?.shareableWeeks?.longest.length, (2...54).contains(weeks) {
             result.append(Stat(label: "Weekly streak", value: "\(weeks) weeks"))
         }
         if eligible?.averageRunMeters == nil, timeOnFeet != nil, recap.runCount > 1, recap.distanceMeters > 0 {
@@ -236,14 +241,14 @@ struct ReviewPosterContent {
                 description += " \(label): \(item.value)."
                 continue
             }
-            let origin = item.entered ? ", self-reported" : (item.overall ? "" : ", RunAnalytics recordings only")
+            let origin = item.entered ? ", self-reported" : (item.overall ? "" : ", \(source)")
             description += " \(item.label): \(item.value)\(origin)."
         }
         if let coverage = dayCoverage {
             description += " Ran on \(coverage.text), \(coverage.percent)."
         }
         if !mileage.isEmpty {
-            description += " Distance by month, RunAnalytics recordings only: " + mileage.filter { $0.distanceMeters > 0 }.map {
+            description += " Distance by month, \(source): " + mileage.filter { $0.distanceMeters > 0 }.map {
                 "\(monthLabel($0.month, full: true)): \(recap.distance($0.distanceMeters))"
             }.joined(separator: ", ") + "."
         } else if let equivalent {
@@ -349,7 +354,7 @@ private actor PosterEncoder {
             let coverage = content.dayCoverage
             let manual = (tiles + stats).contains { $0.entered }
             let recorded = (tiles + stats).contains { !$0.entered && !$0.overall }
-            let legend = [recorded ? "† APP RUNS" : "", manual ? "* SELF-REPORTED" : ""]
+            let legend = [recorded ? (content.includesStrava ? "† INCL. STRAVA" : "† APP RUNS") : "", manual ? "* SELF-REPORTED" : ""]
                 .filter { !$0.isEmpty }.joined(separator: "    ")
             let rowCount = (stats.count + 2) / 3
             let bottom: CGFloat = story ? 484 : 416
@@ -411,8 +416,9 @@ private actor PosterEncoder {
                 text("Monthly distance", 30, panelTop + 16, 117, 12, ink)
                 let best = monthLabel(peak.month, full: true) + " · " + recap.distance(peak.distanceMeters)
                 text(best, 330, panelTop + 16, 172, 12, rust, right: true)
-                let runs = recap.story?.shareableMileage?.runCount ?? 0
-                text("RUN ANALYTICS RECORDINGS  /  \(runs) RUNS", 30, panelTop + 28, 296, 8.5, muted)
+                let runs = content.mileageSource?.runCount ?? 0
+                let sourceLabel = content.includesStrava ? "INCLUDING STRAVA" : "RUN ANALYTICS RECORDINGS"
+                text("\(sourceLabel)  /  \(runs) RUNS", 30, panelTop + 28, 296, 8.5, muted)
                 let slot = 300 / CGFloat(chart.count)
                 for (i, month) in chart.enumerated() {
                     let x = 30 + CGFloat(i) * slot
@@ -532,10 +538,9 @@ struct ReviewPosterView: View {
             Text(verbatim: "\(Int(format.pixels.width)) × \(Int(format.pixels.height)) PNG")
                 .font(.footnote).foregroundStyle(.secondary)
                 .accessibilityIdentifier("review-poster-dimensions")
-            Text(content.mileage.isEmpty ? "Monthly charts need runs recorded in RunAnalytics in two or more months."
-                 : "Monthly chart: runs recorded in RunAnalytics only.")
+            Text(content.includesStrava ? "Highlights include eligible Strava runs." : "Highlights use runs recorded in RunAnalytics.")
                 .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("review-poster-chart-scope")
-            Text("Imported run details stay private. Add your own times, longest run or climb below.")
+            Text("Available stats fill in automatically. Edits are optional. Routes and start locations stay private.")
                 .font(.footnote).foregroundStyle(.secondary)
             DisclosureGroup("Add your own highlights", isExpanded: $editing) {
                 VStack(alignment: .leading, spacing: 12) {

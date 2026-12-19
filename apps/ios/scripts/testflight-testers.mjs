@@ -43,7 +43,17 @@ export async function assignInternalTesters(api, result, {
   const relationship = '/v1/betaGroups/' + encodeURIComponent(group.id) + '/relationships/builds';
   const existing = await hasBuild(api, relationship, result.buildID);
   if (!existing && !group.attributes.hasAccessToAllBuilds) {
-    await api('POST', relationship, {data: [{type: 'builds', id: result.buildID}]});
+    // Apple can list a processed build before the group relationship sees it.
+    for (let retry = 0; ; retry++) {
+      try {
+        await api('POST', relationship, {data: [{type: 'builds', id: result.buildID}]});
+        break;
+      } catch (error) {
+        if (retry >= 5 || !/HTTP 404 \(NOT_FOUND/.test(error.message)) throw error;
+        await sleep(15000);
+        if (await hasBuild(api, relationship, result.buildID)) break;
+      }
+    }
   }
   for (let i = 0; i < attempts; i++) {
     if ((i === 0 && existing) || await hasBuild(api, relationship, result.buildID)) {
