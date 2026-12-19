@@ -48,9 +48,13 @@ The generated Xcode project is ignored; project.yml is the source of truth.
   sizes use a linear story and readable monthly values. Tap Make a poster to pick
   optional city scenery and share a 2160 × 2700 Feed or 2160 × 3840 Stories PNG
   via the system share sheet. No subscription, GPS permission, or upload is
-  required. The export chart needs RunAnalytics-recorded mileage in at least two
-  months; imported monthly mileage and private steps and calories stay in the
-  recap. Poster climb is limited to RunAnalytics-recorded or self-entered totals.
+  required. Both formats use the optional owner-only story.posterStats summary
+  for eligible Strava and RunAnalytics records, including measured efforts,
+  elevation and monthly mileage. Charts require two months with distance.
+  Manual edits override a single value and clearing it restores the original.
+  Garmin, merged and unknown sources cannot populate these additional details.
+  Older APIs fall back to the first-party fields. Steps, calories and routes
+  stay private; the reel does not consume the new poster summary.
 - Native Run, Coach, Plan, Progress and Settings tabs, Dynamic Type, orange primary actions.
 - Plan has its own tab/sidebar destination. Progress and the Run connection card
   open native Garmin sleep/HRV/recovery readings from the existing read-only web
