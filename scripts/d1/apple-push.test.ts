@@ -39,7 +39,7 @@ test('coaching push names the update and carries only its saved briefing referen
     const payload=applePayload({id:'x',token:'secret',generation:'opaque',environment:'production',expires:1,kind:'reminder',reference});
     assert.equal(payload.destination,'coach');
     assert.equal(payload.briefingReference,reference);
-    assert.match(payload.aps.alert.body,new RegExp(body));
+    assert.match(payload.aps.alert['loc-key'],new RegExp(body));
     assert.equal(JSON.stringify(payload).includes('secret'),false);
   }
 });

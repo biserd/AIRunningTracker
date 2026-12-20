@@ -45,7 +45,7 @@ export async function coachExperience(userId: number, now = new Date()) {
         title: d.title, kind: d.workoutType === "rest" ? "rest" : d.workoutType.includes("long") ? "long" :
           ["easy","recovery"].includes(d.workoutType) ? "easy" : "quality",
         minutes: d.plannedDurationMins ?? 0, distanceKm: d.plannedDistanceKm,
-        description:d.description,targetPace:d.targetPace,
+        description:d.description,targetPace:d.targetPace,workoutType:d.workoutType,
         completed: d.status === "completed", status: d.status,
       })),
       activities: activities.filter(a => RUNNING_ACTIVITY_TYPES.includes(a.type) && a.distance > 0)
