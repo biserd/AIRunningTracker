@@ -374,6 +374,7 @@ async function api(request: Request, env: Env, ctx:ExecutionContext): Promise<Re
   return json({ error: "Not found" }, 404);
 }
 export {WhatsAppDispatch} from './whatsapp-dispatch';
+import {storeDestination} from './store-destination';
 export {CoachNotifications} from './notifications';
 export default {
   async fetch(request, env, ctx) {
@@ -381,7 +382,7 @@ export default {
     try {
       response = new URL(request.url).pathname.startsWith("/api/")
         ? await api(request, env, ctx)
-        : await env.ASSETS.fetch(request);
+        : storeDestination(request) ?? await env.ASSETS.fetch(request);
     } catch {
       response = json(
         { error: "We could not save or load your preview. Please try again." },

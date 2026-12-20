@@ -3,7 +3,14 @@
     "details": [
       {
         "appIDs": ["DB5JRGGB6A.run.aitracker.coach"],
-        "components": [{"/": "/auth/magic-link", "comment": "Email sign-in only"}]
+        "components": [
+          {"/": "/auth/magic-link", "comment": "Email sign-in only"},
+          {"/": "/open/run"},
+          {"/": "/open/coach"},
+          {"/": "/open/plan"},
+          {"/": "/open/progress"},
+          {"/": "/open/recap"}
+        ]
       }
     ]
   }
