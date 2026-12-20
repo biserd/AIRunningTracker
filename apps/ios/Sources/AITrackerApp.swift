@@ -25,9 +25,9 @@ import SwiftUI
                 if phase == .active && !store.needsSignIn { Task { await store.push.resume(); await store.refreshRuns(); await store.refreshSchedule() } }
             }
             .tint(RunBrand.orange)
-            .onOpenURL { store.receiveSignInLink($0) }
+            .onOpenURL { store.receiveLink($0) }
             .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
-                if let url = activity.webpageURL { store.receiveSignInLink(url) }
+                if let url = activity.webpageURL { store.receiveLink(url) }
             }
             .onChange(of: store.loading) { _, _ in store.processPendingSignIn() }
             .onChange(of: store.busy) { _, _ in store.processPendingSignIn() }
@@ -137,6 +137,17 @@ struct NativeVisualTestSettings: ViewModifier {
     }
 }
 
+enum StoreDestination: String, CaseIterable {
+    case run, plan, progress, coach, recap
+
+    init?(_ url: URL) {
+        guard let value = Self.allCases.first(where: {
+            url.absoluteString == "https://new.aitracker.run/open/" + $0.rawValue
+        }) else { return nil }
+        self = value
+    }
+}
+
 struct CoachTabs: View {
     @EnvironmentObject var store: CoachStore
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -182,6 +193,20 @@ struct CoachTabs: View {
         #endif
         .onReceive(NotificationCenter.default.publisher(for: .applePushOpen)) { _ in openPush() }
         .onAppear { openPush() }
+        .task(id: store.pendingDestination) {
+            guard let destination = store.pendingDestination, !store.needsSignIn else { return }
+            store.pendingDestination = nil
+            guard store.recorder.draft == nil, !store.voice.active, premiumEntry == nil,
+                  store.settingsSheet == nil, openedBriefing == nil else { return }
+            switch destination {
+            case .run, .recap:
+                runPath = destination == .recap ? [.yearInReview] : []
+                selected = .runs
+            case .plan: selected = .plan
+            case .progress: progressPath = []; selected = .progress
+            case .coach: selected = .coach
+            }
+        }
         .onChange(of: store.requestedCoach) { _, _ in selected = .coach }
         .onChange(of: store.onboarding?.appAccountToken) { _, _ in
             runPath = []

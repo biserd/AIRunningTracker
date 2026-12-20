@@ -36,6 +36,7 @@ import Combine
     @Published var error: String?
     @Published var busy = false
     @Published var requestedCoach = UUID()
+    @Published var pendingDestination: StoreDestination?
     @Published var loading = true
     @Published var needsSignIn = true
     @Published var onboarding:NativeOnboarding?
@@ -58,6 +59,7 @@ import Combine
         if failure is CancellationError { return }
         error = failure.localizedDescription
         if case APIError.server(401, _) = failure {
+            pendingDestination = nil
             Task { await push.detach() }
             recorder.selectAccount(nil); runFeed=nil; runOverview=nil; garminConnection=nil; garminStatusError=nil; setupComplete=false
             snapshot = nil; companion=nil; refreshedAt=nil; reminderClarification=nil; messages = []; reminders = []; whatsapp = nil; review = nil; reminderReview = nil; verifiedEmail = ""; needsSignIn = true
@@ -76,6 +78,13 @@ import Combine
             }
         }
         catch { report(error) }
+    }
+    func receiveLink(_ url: URL) {
+        if let destination = StoreDestination(url) {
+            pendingDestination = destination
+        } else if url.path == "/auth/magic-link" || !url.path.hasPrefix("/open/") {
+            receiveSignInLink(url)
+        }
     }
     func receiveSignInLink(_ url: URL) {
         do {
@@ -351,6 +360,7 @@ import Combine
         }
     }
     func signOut() async {
+        pendingDestination = nil
         recorder.selectAccount(nil); runFeed=nil; runOverview=nil; runFeedError=nil; garminConnection=nil; garminStatusError=nil; setupComplete=false
         if let key=accountCacheKey { UserDefaults.standard.removeObject(forKey:key) }
         let cleanup = api.signOutCleanupClient()

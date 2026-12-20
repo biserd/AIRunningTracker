@@ -168,6 +168,7 @@ struct YearInReviewView: View {
     @State private var artwork: ReviewArtwork = .track
     @State private var posterPresented = false
     @State private var reelPresented = false
+    @State private var completedBy: String?
     @State private var storyPresented = false
     @State private var playing = false
     @Environment(\.scenePhase) private var scenePhase
@@ -216,13 +217,16 @@ struct YearInReviewView: View {
         }
         .sheet(isPresented: $reelPresented) {
             if let recap, recap.year == year, recap.runCount > 0 {
-                ReviewReelView(content: ReviewReelContent(recap: recap), streak: ReviewReelStreak(recap: recap))
+                ReviewReelView(content: ReviewReelContent(recap: recap), streak: ReviewReelStreak(recap: recap)) { [account] in
+                    completedBy = account
+                }
                     .modifier(NativeVisualTestSettings())
             }
         }
         .task(id: "\(account):\(year):\(attempt)") { await load() }
         .onChange(of: year) { resetShareState() }
-        .onChange(of: account) { recap = nil; artwork = .track; resetShareState() }
+        .modifier(MilestoneReview(completedBy: $completedBy, presented: reelPresented || posterPresented || storyPresented))
+        .onChange(of: account) { completedBy = nil; recap = nil; artwork = .track; resetShareState() }
     }
 
     private func resetShareState() {

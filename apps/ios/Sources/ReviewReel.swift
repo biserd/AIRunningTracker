@@ -534,6 +534,7 @@ struct ReviewReelView: View {
     @Environment(\.scenePhase) private var scenePhase
     let content: ReviewReelContent
     let streak: ReviewReelStreak?
+    var onSaved: () -> Void = {}
     @State private var player: AVPlayer?
     @State private var movie: ReviewMovie?
     @State private var progress = 0.0
@@ -770,6 +771,7 @@ struct ReviewReelView: View {
             player?.pause()
             Task {
                 photoResult = await ReviewReelPhotos.save(movie)
+                if case .saved? = photoResult { onSaved() }
                 savingToPhotos = false
             }
         } label: {

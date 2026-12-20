@@ -41,6 +41,7 @@ struct FreeAnalysisEntry: View {
     var requestedID: Int? = nil
     var inlineDetail = false
     @State private var presented = false
+    @State private var completedBy: String?
 
     var body: some View {
         Button { presented = true } label: {
@@ -60,8 +61,9 @@ struct FreeAnalysisEntry: View {
         }
         .accessibilityIdentifier("open-free-analysis")
         .sheet(isPresented: $presented) {
-            FreeAnalysisScreen(account: account, requestedID: requestedID)
+            FreeAnalysisScreen(account: account, requestedID: requestedID, completedBy: $completedBy)
         }
+        .modifier(MilestoneReview(completedBy: $completedBy, presented: presented))
     }
 }
 
@@ -140,6 +142,7 @@ private struct FreeAnalysisScreen: View {
     @Environment(\.dismiss) private var dismiss
     let account: String
     let requestedID: Int?
+    @Binding var completedBy: String?
     @State private var attempt = 0
     @State private var useAssigned = false
     @State private var offer = false
@@ -179,7 +182,10 @@ private struct FreeAnalysisScreen: View {
             }
             .scrollContentBackground(.hidden).background(RunDesign.canvas)
             .navigationTitle("Run analysis").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") {
+                if case .ready = state { completedBy = account }
+                dismiss()
+            } } }
             .modifier(NativeVisualTestSettings())
             .task(id: attempt) { await load() }
             .sheet(isPresented: $offer) {

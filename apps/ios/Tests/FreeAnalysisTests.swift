@@ -2,6 +2,20 @@ import XCTest
 @testable import AITracker
 
 final class FreeAnalysisTests: XCTestCase {
+    @MainActor func testStorePathsAreNavigationOnly() throws {
+        let store = CoachStore()
+        for destination in StoreDestination.allCases {
+            store.receiveLink(try XCTUnwrap(URL(string: "https://new.aitracker.run/open/" + destination.rawValue)))
+            XCTAssertEqual(store.pendingDestination, destination)
+            XCTAssertTrue(store.needsSignIn)
+            XCTAssertNil(store.signInFailure)
+        }
+        for bad in ["http://new.aitracker.run/open/coach", "https://new.aitracker.run/open/coach?token=x",
+                    "https://example.org/open/run", "https://new.aitracker.run/open/buy",
+                    "https://new.aitracker.run/auth/magic-link#token=x"] {
+            XCTAssertNil(StoreDestination(try XCTUnwrap(URL(string: bad))))
+        }
+    }
     func testOnlyOneServerAssignedRunIsPermitted() throws {
         let preview = try XCTUnwrap(FreeAnalysisFixture.preview().selected)
         XCTAssertTrue(preview.allows(try FreeAnalysisFixture.detail()))

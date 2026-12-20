@@ -1,5 +1,34 @@
 import Foundation
 import CryptoKit
+import StoreKit
+import SwiftUI
+
+/// Count a completed action, never a screen impression. Only offer a review
+/// from the underlying view after the action sheet has closed.
+struct MilestoneReview: ViewModifier {
+    @EnvironmentObject private var store: CoachStore
+    @Environment(\.requestReview) private var requestReview
+    @Environment(\.scenePhase) private var scenePhase
+    @Binding var completedBy: String?
+    let presented: Bool
+
+    func body(content: Content) -> some View {
+        content.task(id: presented) {
+            guard !presented, let account = completedBy else { return }
+            completedBy = nil
+            guard store.onboarding?.appAccountToken == account,
+                  !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("--test-") }) else { return }
+            RunReviewPolicy().recordSave(account: account)
+            do { try await Task.sleep(for: .seconds(3)) } catch { return }
+            guard !Task.isCancelled, scenePhase == .active, !store.needsSignIn, !store.busy,
+                  store.onboarding?.appAccountToken == account, store.settingsSheet == nil,
+                  store.recorder.draft == nil, !store.voice.active, store.error == nil,
+                  let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+                  RunReviewPolicy().reserveRequest(account: account, version: version) else { return }
+            requestReview()
+        }
+    }
+}
 
 /// Local counters only. No run contents, user identifiers, or sentiment signals.
 struct RunReviewPolicy {
