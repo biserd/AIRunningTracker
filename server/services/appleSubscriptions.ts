@@ -22,6 +22,29 @@ export class AppleSubscriptionLedger {
       ON CONFLICT(original_transaction_id,environment) DO UPDATE SET product_id=excluded.product_id,transaction_id=excluded.transaction_id,expires_at=excluded.expires_at,revoked_at=excluded.revoked_at,signed_at=excluded.signed_at
       WHERE apple_subscriptions.user_id=excluded.user_id AND apple_subscriptions.signed_at<excluded.signed_at`)
       .bind(transaction.originalTransactionId,transaction.environment!,account.user_id,transaction.productId!,transaction.transactionId,transaction.expiresDate!,transaction.revocationDate??null,transaction.signedDate!).run();
+    // Signed dates order corrections, not purchases. Restores and notification
+    // replays update the same fact; never let analytics block entitlement delivery.
+    if (transaction.environment === 'Production' && transaction.inAppOwnershipType !== 'FAMILY_SHARED'
+        && Number.isSafeInteger(transaction.purchaseDate) && transaction.purchaseDate! > 0) {
+      const kind = transaction.offerDiscountType === 'FREE_TRIAL' && !transaction.price ? 'trial'
+        : Number.isSafeInteger(transaction.price) && transaction.price! > 0 && transaction.offerDiscountType !== 'FREE_TRIAL'
+          ? 'paid' : 'unknown';
+      try {
+        await this.db.prepare(`INSERT INTO apple_conversion_transactions
+          (transaction_id, original_id, user_id, kind, purchased_at, signed_at, revoked)
+          VALUES(?,?,?,?,?,?,?)
+          ON CONFLICT(transaction_id) DO UPDATE SET
+            revoked=excluded.revoked, signed_at=excluded.signed_at,
+            kind=CASE WHEN excluded.kind='unknown' THEN apple_conversion_transactions.kind ELSE excluded.kind END
+          WHERE apple_conversion_transactions.user_id=excluded.user_id
+            AND apple_conversion_transactions.original_id=excluded.original_id
+            AND apple_conversion_transactions.signed_at<excluded.signed_at`)
+          .bind(transaction.transactionId, transaction.originalTransactionId, account.user_id, kind,
+            transaction.purchaseDate!, transaction.signedDate!, transaction.revocationDate != null ? 1 : 0).run();
+      } catch {
+        console.error(JSON.stringify({event:'apple_conversion_write_failed'}));
+      }
+    }
     return account.user_id;
   }
   async access(user:number,environment:'Production'|'Sandbox'='Production'){

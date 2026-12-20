@@ -57,6 +57,10 @@ try {
     const user={id:99,firstName:"Fixture",isAdmin:true,stravaConnected:true,subscriptionStatus:"active"};
     let obj:unknown={};
     if(["/api/auth/user","/api/user","/api/stripe/subscription"].includes(url.pathname))obj=user;
+    if(url.pathname==="/api/admin/apple-conversion"){
+      obj={actions:[{source:"strava",action:"result",runners:13}],
+        confirmed:{trials:7,direct:2,converted:1,paid:3,mature:4,retained:1}};
+    }
     if(url.pathname==="/api/admin/dashboard-conversion"){
       requests.push(url.search);
       obj=await dashboardConversion(adapter,filtersSchema.parse(Object.fromEntries(url.searchParams)),release+4*86400000);
@@ -70,6 +74,10 @@ try {
     catch(e) { console.error(page.url(),requests,errors,await page.evaluate(()=>document.body.innerText.slice(0,600)));throw e; }
   };
   await wait("Where trials came from");
+  await wait("Verified trials");
+  const apple = await page.$eval('[data-testid="apple-conversion"]',section =>
+    Array.from(section.querySelectorAll('dd'),el=>el.textContent));
+  assert.deepEqual(apple.slice(0,5),["7","2","1","3","13"]);
   const capture=async(name:string)=>{
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"overflow: "+name);
     if(process.argv[3])await page.screenshot({fullPage:true,path:resolve(process.argv[3],name+".png") as `${string}.png`});

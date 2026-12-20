@@ -41,7 +41,46 @@ export function DashboardConversion() {
     </div>
     {q.isError ? <p className={card} role="alert">Can’t load conversions. <button className="underline" onClick={()=>q.refetch()}>Retry</button></p>
       : q.data ? <Results data={q.data} filters={filters}/> : <p role="status">Loading conversion data…</p>}
+    <AppleConversions days={filters.days}/>
   </div>;
+}
+
+type AppleReport = {
+  actions: {source:string;action:string;runners:number}[];
+  confirmed: {trials:number;direct:number;converted:number;paid:number;mature:number;retained:number};
+};
+
+function AppleConversions({days}:{days:Filters["days"]}) {
+  const q = useQuery<AppleReport>({queryKey:["/api/admin/apple-conversion?days="+days],staleTime:30000,retry:1});
+  const c = q.data?.confirmed;
+  const count = (source:string,action:string) =>
+    q.data?.actions.find(a=>a.source===source && a.action===action)?.runners ?? 0;
+  return <section className={card} data-testid="apple-conversion">
+    <h3 className="text-xl font-bold">Apple · iPhone and iPad</h3>
+    <p className={note}>Unique non-admin runners · {days==="1"?"Today":"Last "+days+" days"} ET. Only the date filter applies.</p>
+    {q.isError ? <p role="alert">Apple data unavailable. <button className="min-h-11 underline" onClick={()=>q.refetch()}>Retry</button></p>
+      : !c ? <p role="status">Loading Apple conversions…</p> : <>
+      <dl className="my-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {([["Verified trials",c.trials],["Direct paid starts",c.direct],["Trial to paid",c.converted],["New paying runners",c.paid]] as const)
+          .map(([label,value])=><div key={label}><dt className={note}>{label}</dt><dd className="text-2xl font-bold tabular-nums">{value}</dd></div>)}
+      </dl>
+      <p className={note}>Verified production transactions only, by purchase date. Excludes refunds, sandbox activity and repeat renewals. No historical backfill.</p>
+      <p className="my-3 text-sm">Paid within 30 days of starting a trial: <Rate pair={{count:c.retained,total:c.mature}}/> · Only trials with 30 days of follow-up.</p>
+      <h4 className="font-semibold">App activity · version 1.3 onward</h4>
+      <div className="mt-2 grid gap-4 md:grid-cols-3">
+        {([["strava","Strava report"],["garmin","Garmin report"],["plans","Other plan screens"]] as const)
+          .map(([key,title])=><div key={key}>
+            <h5 className="text-sm font-medium">{title}</h5>
+            <dl>{[["result","Saw result"],["offer","Saw offer"],["select","Changed plan selection"],["purchase","Tapped purchase"],["dismiss","Dismissed"]]
+              .filter(([event])=>key!=="plans" || !["result","dismiss"].includes(event))
+              .map(([event,label])=><div key={event} className="flex justify-between gap-2 border-b py-2 text-sm">
+                <dt>{label}</dt><dd className="font-medium tabular-nums">{count(key,event)}</dd>
+              </div>)}</dl>
+          </div>)}
+      </div>
+      <p className={note+" mt-3"}>Actions are not purchases. One runner may use multiple screens. Apple totals include all purchase paths.</p>
+    </>}
+  </section>;
 }
 
 function Results({data:d, filters}:{data:ConversionReport;filters:Filters}) {

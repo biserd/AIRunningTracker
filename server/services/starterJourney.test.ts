@@ -139,6 +139,21 @@ test("Week 1 is saved to the authenticated runner only and admin data is protect
     assert.equal((await request("/api/onboarding/event",1,"POST",{...click,offer:"bad"})).status,400);
     assert.equal((await request("/api/onboarding/event",1,"POST",{...click,source:"fraud",event:"trial_started"})).status,204);
     assert.deepEqual([...events.values()][1].props,click);
+    const ios="/api/native/conversion";
+    const intent={source:"strava",event:"purchase",plan:"monthly"};
+    assert.equal((await request(ios,undefined,"POST",intent)).status,401);
+    assert.equal((await request(ios,1,"POST",{...intent,event:"paid"})).status,400);
+    assert.equal((await request(ios,1,"POST",{...intent,userId:2})).status,400);
+    assert.equal((await request(ios,1,"POST",intent)).status,200);
+    assert.equal((await request(ios,1,"POST",intent)).status,200);
+    assert.equal(events.size,3);
+    assert.equal([...events.values()][2].event,"native_apple_journey");
+    assert.equal((await request("/api/admin/apple-conversion",1)).status,403);
+    assert.equal((await request("/api/admin/apple-conversion?days=365",99)).status,400);
+    db.exec(readFileSync("apps/d1-migration/migrations/0050_apple_conversion.sql","utf8"));
+    const apple=await request("/api/admin/apple-conversion",99);
+    assert.equal(apple.headers.get("Cache-Control"),"private, no-store");
+    assert.equal((await apple.json()).confirmed.paid,0);
     db.exec("DELETE FROM users WHERE id=1");
     assert.equal(db.prepare("SELECT * FROM starter_weeks").get(),undefined);
   } finally { server.close();db.close(); }

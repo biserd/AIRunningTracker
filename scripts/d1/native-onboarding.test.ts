@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {NativeSignup} from '../../server/services/nativeSignup';
 import {NativeStrava} from '../../server/services/nativeStrava';
 import {AppleSubscriptionLedger,APPLE_PRODUCTS} from '../../server/services/appleSubscriptions';
+import {appleConversion} from '../../server/services/appleConversion';
 import type {AtomicSqlDatabase} from '../../server/d1/jobStore';
 import type {SqlStatement} from '../../server/d1/activities';
 function setup(){
@@ -40,6 +41,30 @@ test('Strava state is hashed, single-use, account-bound and replaced on retry',a
  assert.ok(current.url.startsWith('https://www.strava.com/oauth/authorize?'));
  assert.notEqual(db.prepare('SELECT state_hash FROM native_strava_connections').get()?.state_hash,current.state);
  await assert.rejects(service.consume(old.state));assert.equal(await service.consume(current.state),1);await assert.rejects(service.consume(current.state));
+});
+test('Apple conversions: chain identity, production only, replays, refunds and mature cohorts',async()=>{
+ const {port,db}=setup();
+ const sql=readFileSync('apps/d1-migration/migrations/0050_apple_conversion.sql','utf8');
+ db.exec(sql); db.exec(sql);
+ db.exec("ALTER TABLE users ADD COLUMN is_admin INTEGER DEFAULT 0; CREATE TABLE funnel_events(user_id INTEGER, source TEXT, event TEXT, properties TEXT, occurred_at TEXT)");
+ const ledger=new AppleSubscriptionLedger(port);
+ const now=Date.now(), start=now-40*86400000;
+ const trial={bundleId:'run.aitracker.coach',productId:APPLE_PRODUCTS[0],environment:'Production',appAccountToken:await ledger.accountToken(1),originalTransactionId:'a',transactionId:'a',signedDate:start,expiresDate:start+604800000,purchaseDate:start,offerDiscountType:'FREE_TRIAL',price:0};
+ const paid={...trial,transactionId:'b',price:7990,offerDiscountType:undefined,purchaseDate:trial.expiresDate,signedDate:trial.expiresDate,expiresDate:now+5000};
+ await ledger.record(paid); await ledger.record(trial); await ledger.record(paid);
+ await ledger.record({...paid,transactionId:'c',purchaseDate:now-1,signedDate:now});
+ await ledger.record({...trial,environment:'Sandbox',originalTransactionId:'s',transactionId:'s'});
+ await ledger.record({...paid,originalTransactionId:'d',transactionId:'d',price:0});
+ await ledger.record({...paid,originalTransactionId:'old',transactionId:'renewal'});
+ await ledger.record({...paid,originalTransactionId:'e',transactionId:'e',appAccountToken:await ledger.accountToken(2)});
+ assert.equal(db.prepare("SELECT count(*) AS n FROM apple_conversion_transactions").get()?.n,6);
+ assert.deepEqual({...((await appleConversion(port,90,now)).confirmed)},{trials:1,direct:1,converted:1,paid:2,mature:1,retained:1});
+ assert.equal((await appleConversion(port,7,now)).confirmed?.paid,0);
+ await ledger.record({...paid,transactionId:'b',signedDate:now+1,revocationDate:now});
+ await ledger.record(paid);
+ db.exec("UPDATE users SET is_admin=1 WHERE id=2");
+ assert.deepEqual({...((await appleConversion(port,90,now)).confirmed)},{trials:1,direct:0,converted:1,paid:1,mature:1,retained:0});
+ db.close();
 });
 test('Apple ownership, environment isolation, expiry and out-of-order revocation',async()=>{
  const {port}=setup();const ledger=new AppleSubscriptionLedger(port);const token=await ledger.accountToken(1);

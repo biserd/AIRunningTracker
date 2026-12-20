@@ -6,6 +6,7 @@ import { recordFunnelEvent } from "./funnelAnalytics";
 import { starterJourneyReportSql } from "./starterJourneyReport";
 import { devices, providers, filtersSchema } from "@shared/dashboardConversion";
 import { dashboardConversion } from "./dashboardConversion";
+import { appleConversion, appleEvent, appleWindow } from "./appleConversion";
 
 export function registerStarterJourneyRoutes(app: Express, options: {
   authenticate: RequestHandler; admin: RequestHandler; database: () => Promise<AtomicSqlDatabase>;
@@ -52,6 +53,28 @@ export function registerStarterJourneyRoutes(app: Express, options: {
       dedupeKey: `starter-journey:${req.user.id}:${session}:${action}`,
     });
     return res.sendStatus(event.recorded || event.deduped ? 204 : 503);
+  });
+  app.post("/api/native/conversion", options.authenticate, async (req: any, res) => {
+    res.set(noStore);
+    const parsed = appleEvent.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({message:"Invalid app action."});
+    const {event, source, plan} = parsed.data;
+    const saved = await (options.record || recordFunnelEvent)({
+      event:"native_apple_journey", userId:req.user.id,
+      props:{action:event, source, billingPeriod:plan},
+      dedupeKey:["ios13",req.user.id,source,event,plan ?? "-",Math.floor(Date.now()/3600000)].join(":"),
+    });
+    return res.status(saved.recorded || saved.deduped ? 200 : 503).json({ok:!!(saved.recorded || saved.deduped)});
+  });
+  app.get("/api/admin/apple-conversion", options.admin, async (req, res) => {
+    res.set(noStore);
+    const parsed = appleWindow.safeParse(req.query);
+    if (!parsed.success) return res.sendStatus(400);
+    try {
+      return res.json(await appleConversion(await options.database(), Number(parsed.data.days)));
+    } catch {
+      return res.status(503).json({message:"Apple reporting is unavailable."});
+    }
   });
   app.get("/api/admin/dashboard-conversion", options.admin, async (req, res) => {
     res.set(noStore);
