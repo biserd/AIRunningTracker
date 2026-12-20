@@ -1,0 +1,27 @@
+name: Run Analytics store merchandising
+on:
+  push:
+    branches: [codex/store-discovery-dec20]
+    paths: ['apps/ios/store/**', '.github/workflows/ios-discovery.yml']
+permissions:
+  contents: read
+concurrency:
+  group: run-analytics-store
+  cancel-in-progress: false
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Inspect public-facing metadata only
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: node apps/ios/store/audit.mjs
