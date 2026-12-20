@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { AIError, instructions, openai } from "./openai";
-import { VOICE_MODEL } from "../../../shared/aiModels";
+import { VOICE_MODEL, VOICE_FALLBACK_MODEL } from "../../../shared/aiModels";
 import {voiceInstructions} from './coach-instructions';
 import {languageInstructions} from './app-language';
 import type {State} from '../shared/coach';
@@ -83,6 +83,13 @@ export class VoiceLease extends DurableObject<Env> {
           )) as typeof result;
           break;
         } catch(error) {
+          // A model rejection creates no session. Never retry an ambiguous
+          // connection failure on a second model or bypass a billing limit.
+          if (attempt === 0 && error instanceof AIError &&
+              error.upstreamStatus === 404 && error.providerCode === 'model_not_found') {
+            body.session.model = VOICE_FALLBACK_MODEL;
+            continue;
+          }
           const delay = error instanceof AIError ? error.retryAfterMs ?? 600 : 0;
           const transient = error instanceof AIError && error.upstreamStatus===429
             && !NON_RETRYABLE_PROVIDER_CODES.has(error.providerCode || '')
@@ -99,7 +106,7 @@ export class VoiceLease extends DurableObject<Env> {
       // socket here races the phone's WebRTC connection and closing that probe can
       // close an otherwise healthy session. Control is attached only when stopping.
       voiceDiagnostic('ready', started);
-      return { sdp: result.transport.sdp, seconds: VOICE_SESSION_SECONDS };
+      return { sdp: result.transport.sdp, seconds: VOICE_SESSION_SECONDS, model: body.session.model };
     } catch (error) {
       diagnostic.stage=stage;
       voiceDiagnostic(stage, started, error);

@@ -223,7 +223,7 @@ async function runAIRoute(request:Request,env:Env,row:RunnerRow,input:Record<str
         diagnostic.stage=voiceResult.stage;
         throw new AIError(voiceResult.message,voiceResult.status,voiceResult.upstreamStatus,voiceResult.providerCode,voiceResult.retryAfterMs);
       }
-      result={sdp:voiceResult.sdp,seconds:voiceResult.seconds};
+      result={sdp:voiceResult.sdp,seconds:voiceResult.seconds,model:voiceResult.model};
     }
     // A replay cannot bill twice.
     diagnostic.stage='job_complete';
