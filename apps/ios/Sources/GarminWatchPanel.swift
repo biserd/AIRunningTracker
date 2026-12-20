@@ -37,7 +37,6 @@ struct GarminRunReport {
 struct GarminWatchPanel: View {
     @EnvironmentObject private var store: CoachStore
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var showOffer = false
     @State private var exampleDistance = 5
     @State private var manage = false
     let miles: Bool
@@ -76,11 +75,6 @@ struct GarminWatchPanel: View {
         }
         .padding(.vertical, 6)
         .sheet(isPresented: $manage) { NativeOnboardingView(managing: true) }
-        .sheet(isPresented: $showOffer) {
-            if let subscriptions = store.subscriptions {
-                NativePaywallSheet(subscriptions: subscriptions, entry: .plan)
-            }
-        }
     }
 
     private var waiting: some View {
@@ -125,11 +119,7 @@ struct GarminWatchPanel: View {
             .font(.subheadline).foregroundStyle(RunDesign.mutedText)
         Button("Open this run") { open(run) }.buttonStyle(RunActionStyle())
             .accessibilityIdentifier("garmin-open-run")
-        if let status = store.onboarding, !status.hasAccess, status.purchasesAvailable, store.subscriptions != nil {
-            Button("Explore Premium race plans") { showOffer = true }
-                .buttonStyle(RunActionStyle(prominence: .secondary))
-            Text("Plans use the goals you enter. The AI coach doesn’t use Garmin data.")
-                .font(.footnote).foregroundStyle(RunDesign.mutedText)
-        }
+            .conversionVisible("result", source: "garmin")
+        HomeSubscriptionOffer(source: "garmin")
     }
 }

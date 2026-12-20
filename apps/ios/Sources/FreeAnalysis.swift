@@ -39,6 +39,7 @@ extension NativeOnboarding {
 struct FreeAnalysisEntry: View {
     let account: String
     var requestedID: Int? = nil
+    var inlineDetail = false
     @State private var presented = false
 
     var body: some View {
@@ -46,9 +47,9 @@ struct FreeAnalysisEntry: View {
             HStack(spacing: RunDesign.gap) {
                 Image(systemName: "sparkles").foregroundStyle(RunDesign.action).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(requestedID == nil ? "See my free run analysis" : "Analyze this run")
+                    Text(inlineDetail ? "See full breakdown" : (requestedID == nil ? "See my free run analysis" : "Analyze this run"))
                         .font(.headline).foregroundStyle(.primary)
-                    if requestedID == nil {
+                    if requestedID == nil && !inlineDetail {
                         Text("One eligible Strava run. No trial needed.")
                             .font(.subheadline).foregroundStyle(RunDesign.mutedText)
                     }
@@ -60,6 +61,76 @@ struct FreeAnalysisEntry: View {
         .accessibilityIdentifier("open-free-analysis")
         .sheet(isPresented: $presented) {
             FreeAnalysisScreen(account: account, requestedID: requestedID)
+        }
+    }
+}
+
+struct HomeAnalysis: View {
+    @EnvironmentObject private var store: CoachStore
+    let account: String
+    @State private var preview: FreeAnalysis?
+    @State private var message: String?
+    @State private var retry = 0
+
+    var body: some View {
+        Section {
+            if let preview {
+                VStack(alignment: .leading, spacing: RunDesign.gap) {
+                    Label("Your free run analysis", systemImage: "sparkles")
+                        .font(.headline).foregroundStyle(RunDesign.action).accessibilityAddTraits(.isHeader)
+                    Text(preview.sourceData.name ?? "Strava run").font(.title3.bold())
+                    if let finding = preview.findings.first(where: { !$0.isEmpty }) {
+                        Text(finding).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Text("Your next run").font(.headline)
+                    Text(preview.nextAction).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("home-next-step")
+                        .conversionVisible("result", source: "strava")
+                }.padding(.vertical, 6)
+                FreeAnalysisEntry(account: account, inlineDetail: true)
+            } else if let message {
+                Text(message)
+                Button("Check again") { retry += 1 }.frame(minHeight: RunDesign.minimumTarget)
+            } else {
+                ProgressView("Checking your free run analysis…")
+            }
+        }
+        .listRowBackground(RunDesign.recovery)
+        .task(id: retry) { await load() }
+        if preview != nil {
+            Section { HomeSubscriptionOffer(source: "strava") }
+        }
+    }
+
+    @MainActor private func load() async {
+        guard preview == nil else { return }
+        message = nil
+        do {
+            for pass in 0...3 {
+                try Task.checkCancellation()
+                let envelope: FreeAnalysisEnvelope
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("--test-free-analysis") {
+                    envelope = try FreeAnalysisFixture.preview()
+                } else { envelope = try await store.api.freeAnalysis() }
+                #else
+                envelope = try await store.api.freeAnalysis()
+                #endif
+                guard !Task.isCancelled, store.onboarding?.appAccountToken == account,
+                      store.onboarding?.canCheckFreeAnalysis == true, !store.needsSignIn else { return }
+                if let selected = envelope.selected {
+                    preview = selected
+                    return
+                }
+                if envelope.status != "preparing" {
+                    message = "No eligible Strava run yet. Sync a run to see your free analysis."
+                    return
+                }
+                if pass < 3 { try await Task.sleep(for: .seconds(4)) }
+            }
+            message = "Your Strava runs are still syncing."
+        } catch {
+            if !Task.isCancelled { message = "Can’t load your analysis right now. Check your connection." }
         }
     }
 }

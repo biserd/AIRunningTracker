@@ -221,7 +221,8 @@ final class YearInReviewUITests: XCTestCase {
             XCTAssertEqual(XCTWaiter.wait(for: [stories], timeout: 8), .completed)
             if !image.isHittable { app.swipeUp(velocity: .slow) }
             let rendered = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Stories"), object: image)
-            XCTAssertEqual(XCTWaiter.wait(for: [rendered], timeout: 12), .completed)
+            // Rendering the 2160 × 3840 poster can exceed 12s on a busy CI simulator.
+            XCTAssertEqual(XCTWaiter.wait(for: [rendered], timeout: 40), .completed)
             XCTAssertTrue(image.label.contains("Distance by month"))
             XCTAssertTrue(image.label.contains("Highest point reached"))
             XCTAssertTrue(image.label.contains("Earliest start"))

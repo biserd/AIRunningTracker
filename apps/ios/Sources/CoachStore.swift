@@ -240,6 +240,7 @@ import Combine
                 let connection = try await api.garminStatus()
                 guard generation==sessionGeneration,!needsSignIn else { return }
                 garminConnection = connection; garminStatusError = nil
+                if connection.connected && !setupComplete { completeSetup() }
             } catch {
                 guard generation==sessionGeneration,!needsSignIn else { return }
                 garminStatusError = "Garmin status could not refresh. Pull down to retry."

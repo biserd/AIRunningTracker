@@ -164,12 +164,21 @@ struct NativeOnboardingView:View {
     }
     private func connectGarmin() async {
         guard !busy,garminConsent else{return};busy=true;message=nil;defer{busy=false}
-        do { try await strava.connect(store.api.startGarmin(),provider:"garmin"); await reload(); await store.refreshRuns() }
+        do {
+            try await strava.connect(store.api.startGarmin(),provider:"garmin")
+            await reload()
+            await store.refreshRuns()
+            if managing && store.garminConnection?.connected == true { dismiss() }
+        }
         catch { if (error as? ASWebAuthenticationSessionError)?.code != .canceledLogin { message=error.localizedDescription } }
     }
     private func connect() async {
         guard !busy else { return }; busy=true; message=nil; defer{busy=false}
-        do { try await strava.connect(store.api.startStrava()); try await store.refreshOnboarding() }
+        do {
+            try await strava.connect(store.api.startStrava())
+            try await store.refreshOnboarding()
+            if managing && store.onboarding?.stravaConnected == true { dismiss() }
+        }
         catch { if (error as? ASWebAuthenticationSessionError)?.code != .canceledLogin { message=error.localizedDescription } }
     }
     private func delete() async {
@@ -286,12 +295,64 @@ struct NativeOfferPlan: Identifiable, Equatable {
     }
 }
 
+// Only send fixed funnel labels. Count a view when the actual content intersects
+// the scroll viewport, not when List prefetches a row.
+private struct ConversionVisibility: ViewModifier {
+    @EnvironmentObject private var store: CoachStore
+    let event: String
+    let source: String
+    @State private var recorded = false
+
+    func body(content: Content) -> some View {
+        content.onGeometryChange(for: Bool.self) { proxy in
+            guard let bounds = proxy.bounds(of: .scrollView) else { return false }
+            let visible = bounds.intersection(CGRect(origin: .zero, size: proxy.size))
+            return visible.height >= min(44, proxy.size.height) && visible.width > 0
+        } action: { visible in
+            guard visible, !recorded, store.onboarding?.hasAccess == false,
+                  store.onboarding?.sampleData != true else { return }
+            recorded = true
+            Task { await store.api.logConversion(event, source: source) }
+        }
+    }
+}
+
+extension View {
+    func conversionVisible(_ event: String, source: String) -> some View {
+        modifier(ConversionVisibility(event: event, source: source))
+    }
+}
+
+struct HomeSubscriptionOffer: View {
+    @EnvironmentObject private var store: CoachStore
+    let source: String
+    @State private var hidden = false
+
+    var body: some View {
+        if let status = store.onboarding, !status.hasAccess, status.sampleData != true,
+           status.purchasesAvailable, !store.needsSignIn, let subscriptions = store.subscriptions {
+            if hidden {
+                Button("View Premium options") { hidden = false }
+                    .frame(minHeight: RunDesign.minimumTarget).buttonStyle(.borderless)
+            } else {
+                NativePaywall(subscriptions: subscriptions, entry: source == "garmin" ? .plan : .coach,
+                              activated: false, contentWidth: 0, openCoaching: {}, homeSource: source,
+                              hideOffer: { hidden = true })
+                    .padding(.vertical, 6).buttonStyle(.borderless)
+            }
+        }
+    }
+}
+
 struct NativePaywall:View {
+    @EnvironmentObject private var store: CoachStore
     @ObservedObject var subscriptions:AppleSubscriptions
     let entry:NativePaywallEntry
     let activated:Bool
     let contentWidth:CGFloat
     let openCoaching:()->Void
+    var homeSource: String? = nil
+    var hideOffer: (() -> Void)? = nil
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var eligible:Set<String>=[]
     @State private var eligibilityLoaded=false
@@ -299,7 +360,10 @@ struct NativePaywall:View {
     @State private var restoring=false
     @State private var restoreNotice:String?
 
-    private var selected: NativeOfferPlan? { offers.first { $0.id == selectedID } }
+    private var selected: NativeOfferPlan? {
+        offers.first { $0.id == selectedID } ?? (homeSource == nil ? nil : offers.first { $0.id.hasSuffix("monthly") })
+    }
+    private var source: String { homeSource ?? "plans" }
     private var working: Bool { restoring || subscriptions.state == .purchasing }
 
     var body:some View {
@@ -313,11 +377,27 @@ struct NativePaywall:View {
                     ManageAppleSubscription()
                 }
             } else {
-                // Two readable columns and a gutter must fit in the sheet, not merely on the device.
+                if let homeSource {
+                    VStack(alignment: .leading, spacing: RunDesign.gap) {
+                        Text(homeSource == "garmin" ? "Train for your next race" : "Get a next step after every eligible run")
+                            .font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                        Text(homeSource == "garmin"
+                             ? "Your summary stays free. Premium builds a plan from your goals, not your Garmin data."
+                             : "Keep this analysis free. With Premium, compare your Strava runs and ask your coach how to adjust your next session.")
+                            .font(.callout).fixedSize(horizontal: false, vertical: true)
+                        purchase
+                        Button("Not now") {
+                            Task { await store.api.logConversion("dismiss", source: homeSource) }
+                            hideOffer?()
+                        }.frame(maxWidth: .infinity, minHeight: RunDesign.minimumTarget)
+                            .disabled(working).accessibilityIdentifier("dismiss-home-offer")
+                    }
+                } else {
                 let sideBySide = contentWidth >= 596 && !typeSize.isAccessibilitySize
                 let layout = sideBySide ? AnyLayout(HStackLayout(alignment:.top,spacing:20))
                                         : AnyLayout(VStackLayout(alignment:.leading,spacing:20))
                 layout { outcome; purchase }
+                }
             }
         }
         .task(id:subscriptions.products.map(\.id)) {
@@ -366,14 +446,26 @@ struct NativePaywall:View {
                 Text("Apple subscription options are unavailable right now.").foregroundStyle(.secondary)
                 Button("Retry loading plans") { Task { await subscriptions.reloadProducts() } }.buttonStyle(.bordered)
             } else {
-                Text("Choose a plan").font(.headline).accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("premium-sheet-offers-heading")
-                ForEach(offers) { offer in option(offer) }
+                if homeSource == nil {
+                    Text("Choose a plan").font(.headline).accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("premium-sheet-offers-heading")
+                }
+                ViewThatFits(in: .horizontal) {
+                    if homeSource != nil && !typeSize.isAccessibilitySize {
+                        HStack(alignment: .top) {
+                            ForEach(offers) { offer in option(offer).fixedSize(horizontal: true, vertical: true) }
+                        }
+                    }
+                    VStack { ForEach(offers) { offer in option(offer) } }
+                }
                 if !eligibilityLoaded { ProgressView("Checking trial eligibility…").font(.footnote) }
                 Text("Auto-renews unless canceled at least 24 hours before renewal. Manage in Apple subscriptions.")
                     .font(.footnote).foregroundStyle(RunDesign.mutedText)
                 Button {
                     guard let selected, let product=subscriptions.products.first(where:{ $0.id == selected.id }) else { return }
+                    guard store.onboarding?.hasAccess == false, !store.needsSignIn,
+                          store.subscriptions === subscriptions else { return }
+                    Task { await store.api.logConversion("purchase", source: source, plan: selected.name.lowercased()) }
                     Task { await subscriptions.purchase(product) }
                 } label: {
                     if subscriptions.state == .purchasing { ProgressView("Confirming with Apple…") }
@@ -382,6 +474,7 @@ struct NativePaywall:View {
                 .buttonStyle(RunActionStyle())
                 .disabled(selected == nil || !eligibilityLoaded || working || subscriptions.state == .pending || subscriptions.state == .delivered)
                 .accessibilityIdentifier("continue-apple-purchase")
+                .conversionVisible("offer", source: source)
             }
             if subscriptions.state == .pending {
                 Label("Waiting for Apple approval. There’s no need to try buying again.", systemImage: "clock")
@@ -414,9 +507,10 @@ struct NativePaywall:View {
     }
 
     private func option(_ offer: NativeOfferPlan) -> some View {
-        let chosen=selectedID == offer.id
+        let chosen=selected?.id == offer.id
         return Button {
             selectedID=offer.id
+            Task { await store.api.logConversion("select", source: source, plan: offer.name.lowercased()) }
             restoreNotice=nil
         } label: {
             HStack(alignment: .top, spacing: RunDesign.gap) {

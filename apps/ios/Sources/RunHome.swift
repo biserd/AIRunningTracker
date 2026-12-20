@@ -163,7 +163,7 @@ struct RunHome: View {
                         }
                     }
                     if let status = store.onboarding, status.canCheckFreeAnalysis {
-                        Section { FreeAnalysisEntry(account: status.appAccountToken).id(status.appAccountToken) }
+                        HomeAnalysis(account: status.appAccountToken).id(status.appAccountToken)
                     }
                     Section {
                         NavigationLink(value: NativeRunRoute.yearInReview) {
