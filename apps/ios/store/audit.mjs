@@ -19,7 +19,18 @@ for(const version of versions.filter(v=>['1.2','1.3'].includes(v.versionString))
 }
 const infos=await list(app+'/appInfos',['appStoreState','appVersionState']);
 for(const info of infos) await list('/v1/appInfos/'+info.id+'/appInfoLocalizations',['locale','name','subtitle']);
-await list(app+'/appTags',['name','visible','isVisible','state']);
-await list(app+'/appCustomProductPages',['name','url','visible']);
+await list(app+'/appTags',['name','visibleInAppStore']);
+const pages=await list(app+'/appCustomProductPages?limit=70',['name','url','visible']);
+for(const p of pages){
+  const read=async path=>(await api('GET','/v1/'+path)).data;
+  const [v]=await read('appCustomProductPages/'+p.id+'/appCustomProductPageVersions');
+  const [l]=await read('appCustomProductPageVersions/'+v.id+'/appCustomProductPageLocalizations');
+  const sets=await read('appCustomProductPageLocalizations/'+l.id+'/appScreenshotSets');
+  const order=await Promise.all(sets.map(async set=>{
+    const shots=await read('appScreenshotSets/'+set.id+'/appScreenshots');
+    return shots[0]?.attributes.fileName+' '+shots.length;
+  }));
+  console.log('STORE',p.name,p.url,v.attributes.state,order.join(','),l.attributes.promotionalText?.length);
+}
 await list(app+'/appEvents',['referenceName','eventState','badge']);
 await list(app+'/appStoreVersionExperimentsV2',['name','state']);

@@ -19,14 +19,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Manage scoped listing drafts
+      - name: Inspect public-facing metadata only
         env:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
-          ACTION_LABEL: ${{ github.event.head_commit.message }}
-        run: |
-          case "$ACTION_LABEL" in
-            "Stage AI Running Coach page") node apps/ios/store/pilot.mjs ;;
-            *) node apps/ios/store/audit.mjs ;;
-          esac
+        run: node apps/ios/store/audit.mjs
