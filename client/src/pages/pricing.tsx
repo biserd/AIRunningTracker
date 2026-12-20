@@ -15,7 +15,8 @@ import { SEO } from "@/components/SEO";
 import { TrialOfferDetails, formatTrialAmount, useTrialOffer } from "@/components/TrialOfferDetails";
 import { DAY_SEVEN_RACE_SOURCE } from "@shared/dayOneCoach";
 import { DAY_SEVEN_RACE_REVIEW, daySevenPlanGoal, RACE_GOALS } from "@shared/daySevenRace";
-import { APP_STORE_LINK_REL, APP_STORE_URL } from "@shared/iosAppContent";
+import { storeLink } from "@shared/storeLinks";
+import { APP_STORE_LINK_REL } from "@shared/iosAppContent";
 import { useWebIntroOfferWindow } from '@/hooks/useWebIntroOfferWindow';
 
 
@@ -203,7 +204,7 @@ export default function PricingPage() {
           <a className="mt-3 block py-3 text-teal-800 underline" href="/proactive-running-coach" data-testid="pricing-proactive-coach-link">See how WhatsApp coaching works</a>
         </section>
       </div>
-      <p className="mt-6 text-sm"><a className="underline" href={APP_STORE_URL} rel={APP_STORE_LINK_REL}>Record for free on iPhone</a> · App Store pricing and cancellation are managed by Apple. <a className="underline" href="/contact">Ask a pricing question</a></p>
+      <p className="mt-6 text-sm"><a className="underline" href={storeLink('gps')} rel={APP_STORE_LINK_REL}>Record for free on iPhone</a> · App Store pricing and cancellation are managed by Apple. <a className="underline" href="/contact">Ask a pricing question</a></p>
     </main><Footer/>
     </div>
   );

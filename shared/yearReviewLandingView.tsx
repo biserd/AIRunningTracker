@@ -1,4 +1,6 @@
 import React from "react";
+import { storeLink } from "./storeLinks";
+import { APP_STORE_LINK_REL } from "./iosAppContent";
 import { Activity, ArrowRight, ChevronDown } from "lucide-react";
 import { PublicNavigation } from "./publicSiteNavigationView";
 import { yearInReviewLandingPath, yearInReviewPagePath, yearInReviewSignInPath } from "./yearInReview";
@@ -29,6 +31,7 @@ export function YearReviewLandingContent({ siteOrigin = "", signInHref = siteOri
             <a className="yr-sample-link" href="#example">See the sample <ChevronDown size={17} aria-hidden="true"/></a>
           </div>
           <p className="yr-no-charge">Free with your account. No card or trial needed.</p>
+          <a className="yr-sample-link" href={storeLink('recap')} rel={APP_STORE_LINK_REL}>Make a reel on iPhone or iPad <ArrowRight size={17} aria-hidden="true"/></a>
         </div>
         <figure className="yr-example" id="example">
           <figcaption><strong>THE RUNNING EDITION</strong><span>SAMPLE DATA</span></figcaption>

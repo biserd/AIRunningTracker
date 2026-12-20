@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "wouter";
-import { APP_STORE_CTA, APP_STORE_URL } from "@shared/iosAppContent";
+import { storeLink } from "@shared/storeLinks";
+import { APP_STORE_CTA } from "@shared/iosAppContent";
 import { SiTelegram, SiWhatsapp, SiStrava } from "react-icons/si";
 import {
   ArrowRight,
@@ -236,7 +237,7 @@ export default function ProactiveRunningCoachLanding() {
                 <ChannelPill channel="telegram" status="Also supported" />
               </div>
 
-              <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[#c43c00]"><Link href="/ios-app" className="font-semibold underline underline-offset-4">Explore the iPhone &amp; iPad app</Link><a href={APP_STORE_URL} className="font-semibold underline underline-offset-4">{APP_STORE_CTA}</a></p>
+              <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[#c43c00]"><Link href="/ios-app" className="font-semibold underline underline-offset-4">Explore the iPhone &amp; iPad app</Link><a href={storeLink('voice')} className="font-semibold underline underline-offset-4">{APP_STORE_CTA}</a></p>
               <div className="mt-9 flex flex-col gap-3 sm:flex-row">
                 <a href={primaryHref} onClick={trackPrimaryClick}>
                   <Button size="lg" className="h-14 w-full bg-slate-950 px-7 text-base text-white hover:bg-slate-800 sm:w-auto" data-testid="proactive-coach-primary-cta">

@@ -5,7 +5,8 @@ import { runningSources } from '../../shared/runningSources';
 import { blogIndexTitle } from '../../shared/searchPageCopy';
 import { strideReplay, strideReplayLink } from '../../shared/strideReplay';
 import { footerRunningResources } from '../../shared/footerRunningResources';
-import { APP_STORE_CTA, APP_STORE_LINK_REL, APP_STORE_URL } from '../../shared/iosAppContent';
+import {storeLink} from '../../shared/storeLinks';
+import { APP_STORE_CTA, APP_STORE_LINK_REL } from '../../shared/iosAppContent';
 
 const BASE_URL = "https://aitracker.run";
 
@@ -907,7 +908,7 @@ export function renderHomepage(): string {
       <p><strong>${escapeHtml(content.hero.subtitle)}</strong></p>
       <p>${escapeHtml(content.hero.description)}</p>
       <p>Now on iPhone and iPad. Record GPS runs on iPhone and see your progress on both devices.</p>
-      <p><a href="${APP_STORE_URL}" rel="${APP_STORE_LINK_REL}">${APP_STORE_CTA}</a> &bull; <a href="/ios-app">Explore the app</a></p>
+      <p><a href="${storeLink('gps')}" rel="${APP_STORE_LINK_REL}">${APP_STORE_CTA}</a> &bull; <a href="/ios-app">Explore the app</a></p>
       <a href="${content.hero.cta.href}" class="ssg-cta">${escapeHtml(content.hero.cta.text)}</a>
       <div class="ssg-trust">
         ${content.hero.trustIndicators.map(t => `<span>✓ ${escapeHtml(t)}</span>`).join('')}
@@ -1335,7 +1336,7 @@ export function renderPricingPage(): string {
             <li>Form stability analysis (cadence and power stability over time)</li>
           </ul>
           <p><a href="/proactive-running-coach"><strong>See how private Telegram coaching works</strong></a>: available to Premium and trial runners; WhatsApp is coming next.</p>
-          <p><a href="${APP_STORE_URL}" rel="${APP_STORE_LINK_REL}">Download Run Analytics for iPhone and iPad</a>. Basic run recording and history are free; Premium coaching is optional.</p>
+          <p><a href="${storeLink('gps')}" rel="${APP_STORE_LINK_REL}">Download Run Analytics for iPhone and iPad</a>. Basic run recording and history are free; Premium coaching is optional.</p>
         </section>
         <section>
           <h2>Frequently Asked Questions about Pricing</h2>
@@ -1475,7 +1476,7 @@ export function renderProactiveRunningCoachPage(): string {
           <a href="/pricing?source=proactive_coach_landing&amp;capability=ai_coach&amp;benefitKey=coach_chat">Start 7 days free &rarr;</a>
         </div>
         <p style="margin-top:24px;text-align:center;"><a href="/blog/ai-agent-coach-proactive-coaching">Read how proactive AI coaching works</a> &bull; <a href="/ai-agent-coach">Explore AI Agent Coach</a></p>
-        <p style="margin-top:16px;text-align:center;"><a href="/ios-app">Explore Run Analytics for iPhone and iPad</a> &bull; <a href="${APP_STORE_URL}" rel="${APP_STORE_LINK_REL}">${APP_STORE_CTA}</a></p>
+        <p style="margin-top:16px;text-align:center;"><a href="/ios-app">Explore Run Analytics for iPhone and iPad</a> &bull; <a href="${storeLink('voice')}" rel="${APP_STORE_LINK_REL}">${APP_STORE_CTA}</a></p>
       </article>
     </main>
   </div>

@@ -1,11 +1,13 @@
 import { Activity, ExternalLink } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { VERSION } from "@shared/version";
 import { footerRunningResources } from "@shared/footerRunningResources";
-import { APP_STORE_CTA, APP_STORE_LINK_REL, APP_STORE_URL } from "@shared/iosAppContent";
+import { APP_STORE_CTA, APP_STORE_LINK_REL } from "@shared/iosAppContent";
+import { storeLinkForPage } from "@shared/storeLinks";
 import { StravaPoweredBy } from "@/components/StravaConnect";
 
 export default function Footer() {
+  const [path] = useLocation();
   return (
     <footer className="bg-charcoal text-white py-12 px-6">
       <div className="max-w-6xl mx-auto">
@@ -31,7 +33,7 @@ export default function Footer() {
               <li><Link href="/garmin/setup" className="hover:text-white transition-colors">Garmin setup &amp; sync guide</Link></li>
               <li><Link href="/strava" className="hover:text-white transition-colors">Strava analytics</Link></li>
               <li><Link href="/ios-app" className="hover:text-white transition-colors" data-testid="link-ios-app">iPhone &amp; iPad App</Link></li>
-              <li><a href={APP_STORE_URL} rel={APP_STORE_LINK_REL} className="hover:text-white transition-colors">{APP_STORE_CTA}</a></li>
+              <li><a href={storeLinkForPage(path)} rel={APP_STORE_LINK_REL} className="hover:text-white transition-colors">{APP_STORE_CTA}</a></li>
               <li><Link href="/features" className="hover:text-white transition-colors" data-testid="link-features">Features</Link></li>
               <li><Link href="/pricing" className="hover:text-white transition-colors" data-testid="link-pricing">Pricing</Link></li>
               <li><Link href="/tools" className="hover:text-white transition-colors" data-testid="link-tools">Tools</Link></li>

@@ -2,7 +2,8 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { strideReplay, strideReplayLink } from "@shared/strideReplay";
-import { APP_STORE_URL, APP_STORE_LINK_REL } from "@shared/iosAppContent";
+import { storeLink } from "@shared/storeLinks";
+import { APP_STORE_LINK_REL } from "@shared/iosAppContent";
 import { access, positiveTotal } from "@shared/acquisition";
 import { SEO } from "@/components/SEO";
 import Footer from "@/components/Footer";
@@ -27,7 +28,7 @@ export default function LandingPage(){
         <div><h1 className="max-w-xl text-4xl font-bold tracking-tight text-charcoal sm:text-6xl">Know what to run <span className="text-orange-700">tomorrow.</span></h1>
           <p className="mt-4 max-w-lg text-lg leading-relaxed text-slate-700">See what changed on your last run, how it compares with recent efforts and what to try next.</p>
           <a className="my-4 inline-flex min-h-12 items-center gap-3 rounded-lg bg-orange-700 px-5 py-3 font-semibold text-white hover:bg-orange-800" href="/sample-run-analysis">See a sample run analysis <ArrowRight size={18} aria-hidden="true"/></a>
-          <div className="flex flex-wrap gap-x-5"><a href={APP_STORE_URL} rel={APP_STORE_LINK_REL} className={link}>Record for free on iPhone</a><a href="/tools" className={link}>Use free calculators</a></div>
+          <div className="flex flex-wrap gap-x-5"><a href={storeLink('gps')} rel={APP_STORE_LINK_REL} className={link}>Record for free on iPhone</a><a href="/tools" className={link}>Use free calculators</a></div>
         </div>
         <div><RunnerExample/><div className="mt-2 px-1"><AnalyzeLink source="/"/></div></div>
       </div>
