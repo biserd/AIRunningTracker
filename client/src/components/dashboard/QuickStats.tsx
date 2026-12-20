@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { language, summary } from "@shared/webLanguage";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Route, Timer, ArrowUp, ArrowDown, Calendar, Clock } from "lucide-react";
@@ -57,7 +58,7 @@ export default function QuickStats({ stats }: QuickStatsProps) {
   const hasNoRunsInPeriod = getCurrentActivities() === 0;
   const emptyPeriodLabel = comparisonPeriod === 'weekly'
     ? 'No runs yet this week'
-    : `No ${new Date(stats.asOf || Date.now()).toLocaleDateString(undefined, { month: 'long' })} runs yet`;
+    : 'No runs yet this month';
   const formatRunningTime = (minutes: number) => {
     if (minutes < 60) return `${minutes} min`;
     const hours = Math.floor(minutes / 60);
@@ -71,7 +72,7 @@ export default function QuickStats({ stats }: QuickStatsProps) {
     positiveIsGood: boolean = true
   ) => {
     const change = comparisonPeriod === 'weekly' ? weeklyChange : monthlyChange;
-    const period = comparisonPeriod === 'weekly' ? 'last week' : 'same period last month';
+    const period = comparisonPeriod === 'weekly' ? 'vs last week' : 'vs last month to date';
     
     if (change === undefined || change === null) {
       return (
@@ -105,7 +106,7 @@ export default function QuickStats({ stats }: QuickStatsProps) {
         <span className={`font-medium ${isGoodChange ? 'text-achievement-green' : 'text-red-500'}`}>
           {isPositive ? '+' : ''}{change}%
         </span>
-        <span className="text-gray-500 ml-1">vs {period}</span>
+        <span className="text-gray-500 ml-1">{period}</span>
       </div>
     );
   };
@@ -120,10 +121,10 @@ export default function QuickStats({ stats }: QuickStatsProps) {
       );
     }
     const current = getCurrentActivities();
-    const comparisonLabel = comparisonPeriod === 'weekly' ? 'last week' : 'by this date last month';
+    const comparisonLabel = comparisonPeriod === 'weekly' ? '{0} vs {1} last week' : '{0} vs {1} by this date last month';
     return (
       <div className="mt-4 text-sm text-gray-500">
-        <span className="font-medium text-charcoal">{current}</span> vs {previous} {comparisonLabel}
+        {summary(comparisonLabel, current, previous)}
       </div>
     );
   };
@@ -131,12 +132,12 @@ export default function QuickStats({ stats }: QuickStatsProps) {
   return (
     <div className="mb-8">
       {/* Comparison Period Toggle */}
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-wrap gap-2 justify-between items-center mb-6">
         <div>
           <h2 className="text-xl font-bold text-charcoal">{comparisonPeriod === "weekly" ? "This week" : "This month"}</h2>
           <p className="text-xs text-gray-500">
             {stats.asOf
-              ? `Updated ${new Date(stats.asOf).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+              ? summary("Updated {0}", new Date(stats.asOf).toLocaleDateString(language, { month: 'short', day: 'numeric' }))
               : 'Current calendar totals'}
           </p>
         </div>
@@ -207,7 +208,7 @@ export default function QuickStats({ stats }: QuickStatsProps) {
                 <p className="text-3xl font-bold text-charcoal">
                   {hasNoRunsInPeriod ? 'Not available' : formatRunningTime(getCurrentRunningTime())}
                 </p>
-                <p className="text-sm text-gray-500">Recorded {getPeriodLabel()}</p>
+                <p className="text-sm text-gray-500">{comparisonPeriod === "weekly" ? "Logged this week" : "Logged this month"}</p>
               </div>
               <div className="w-12 h-12 bg-achievement-green/10 rounded-full flex items-center justify-center">
                 <Clock className="text-achievement-green" size={20} />
@@ -223,7 +224,7 @@ export default function QuickStats({ stats }: QuickStatsProps) {
               <div>
                 <p className="text-sm font-medium text-gray-600">Runs</p>
                 <p className="text-3xl font-bold text-charcoal">{getCurrentActivities()}</p>
-                <p className="text-sm text-gray-500">Recorded {getPeriodLabel()}</p>
+                <p className="text-sm text-gray-500">{comparisonPeriod === "weekly" ? "Logged this week" : "Logged this month"}</p>
               </div>
               <div className="w-12 h-12 rounded-full flex items-center justify-center bg-purple-100">
                 <Calendar className="text-purple-600" size={20} />

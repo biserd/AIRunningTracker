@@ -6766,5 +6766,21 @@
  "Taper Week": "Nedtrappningsvecka",
  "Race Week": "Tävlingsvecka",
  "Peak Week": "Toppvecka",
- "Race-Specific Week": "Tävlingsspecifik vecka"
+ "Race-Specific Week": "Tävlingsspecifik vecka",
+ "this month": "denna månad",
+ "this week": "denna vecka",
+ "last week": "förra veckan",
+ "last month": "förra månaden",
+ "by this date last month": "på detta datum förra månaden",
+ "vs last week": "jämfört med förra veckan",
+ "vs last month": "jämfört med förra månaden",
+ "vs last month to date": "jämfört med förra månaden hittills",
+ "vs last week to date": "jämfört med förra veckan hittills",
+ "No runs yet this week": "Inga pass ännu denna vecka",
+ "No runs yet this month": "Inga pass ännu denna månad",
+ "Updated {0}": "Uppdaterad {0}",
+ "{0} vs {1} last week": "{0} vs {1} förra veckan",
+ "{0} vs {1} by this date last month": "{0} vs {1} på detta datum förra månaden",
+ "Logged this week": "Loggade denna vecka",
+ "Logged this month": "Loggade denna månad"
 }

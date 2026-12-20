@@ -50,7 +50,7 @@ export default function AppHeader() {
           </div>
 
           {/* Navigation Menu */}
-          <nav aria-label="Runner navigation" className="hidden xl:flex items-center gap-0.5">
+          <nav aria-label="Runner navigation" className="hidden xl:flex min-w-0 flex-wrap justify-center items-center gap-0.5">
             {navigationItems.map((item) => {
               const Icon = item.icon;
               const isActive = location === item.path;
@@ -61,7 +61,7 @@ export default function AppHeader() {
                     key={item.path}
                     asChild
                     variant={isActive ? "default" : "ghost"}
-                    className={`flex items-center gap-1.5 px-2.5 ${
+                    className={`flex items-center gap-1 px-2 ${
                       isActive 
                         ? "bg-strava-orange text-white hover:bg-strava-orange/90"
                         : isReview ? "border border-orange-200 bg-orange-50 font-bold text-orange-900 hover:bg-orange-100"
@@ -106,7 +106,7 @@ export default function AppHeader() {
                       {user?.email?.charAt(0).toUpperCase() || "U"}
                     </AvatarFallback>
                   </Avatar>
-                  <div className="hidden md:flex flex-col items-end">
+                  <div className="sr-only md:not-sr-only md:flex flex-col items-end xl:sr-only">
                     <span className="max-w-32 truncate text-sm text-gray-700">{user?.email}</span>
                   </div>
                 </Button>
