@@ -11,6 +11,10 @@ async function list(endpoint, fields) {
 }
 const versions=await list(app+'/appStoreVersions?filter[platform]=IOS',['versionString','appStoreState','appVersionState']);
 for(const version of versions.filter(v=>['1.2','1.3'].includes(v.versionString))){
+  if (version.versionString === '1.3') {
+    const draft = await api('GET','/v1/appStoreVersions/'+version.id+'/appStoreVersionLocalizations?limit=50');
+    for (const {attributes:a} of draft.data) console.log('DRAFT',a.locale,JSON.stringify([a.description,a.whatsNew,a.promotionalText,a.supportUrl,a.marketingUrl]));
+  }
   const localizations=await list('/v1/appStoreVersions/'+version.id+'/appStoreVersionLocalizations',['locale','promotionalText','keywords']);
   for(const loc of localizations.filter(l=>l.locale==='en-US')){
     const sets=await list('/v1/appStoreVersionLocalizations/'+loc.id+'/appScreenshotSets',['screenshotDisplayType']);
