@@ -80,7 +80,8 @@
   // Larger Feed and Stories exports, running rhythm and updated public sample (2952092).
   // Auto-filled owner poster highlights and mileage for eligible sources (1d240b2).
   // Inline first analysis, email-free dashboard and invoice-confirmed conversions (88585ab).
-  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:c5ebba65dd46355c0875912d82b25b1d216b6df1d379b8319316cd81f30b32aa",
+  // Apple subscription conversions and app activity (cef51cd); D1 0050 applied.
+  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:a081040028d7e687f903a54ab75f2cde673e012af382f56665f67a5a2816d99b",
     "instance_type":"standard-1","max_instances":2 }],
   "durable_objects": { "bindings": [{ "name":"WEB","class_name":"RunAnalyticsProduction" }] },
   "migrations": [{ "tag":"v1","new_sqlite_classes":["RunAnalyticsProduction"] }],
