@@ -13,6 +13,7 @@ for (const [code,expected] of Object.entries({en:'English',es:'Spanish','pt-BR':
     assert.ok((prompt+voiceInstructions(seed())).includes('Delegate detailed training'));
     t.mock.method(globalThis,'fetch',async (_:unknown,options:RequestInit)=>{
       const request=JSON.parse(String(options.body));
+      assert.equal(request.model,'gpt-6-luna');
       assert.ok(request.instructions.includes(prompt));
       return Response.json({status:'completed',output:++round===1?
         [{type:'function_call',name:'get_training_context',arguments:'{}',call_id:'context'}]:

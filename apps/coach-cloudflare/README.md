@@ -26,7 +26,7 @@ This is an AI-enabled UX preview, not a migrated production SaaS. All running da
 
 Email reminder setup, verification, limits and acceptance tests are documented in [EMAIL_REMINDERS.md](EMAIL_REMINDERS.md). The text and voice coach can now prepare one-time reminder and cancellation drafts for a verified inbox. They require on-screen confirmation. Email sending uses the native Cloudflare binding and minute cron, not an SMTP secret.
 
-Add **one encrypted secret**, `OPENAI_API_KEY`, to the `aitracker-coach-preview` Worker in Cloudflare Settings, or use `npx wrangler secret put OPENAI_API_KEY`. Never use a VITE-prefixed variable or commit a key. The OpenAI project must have billing and access to `gpt-6-astra`, `gpt-live-1`, and `gpt-image-2.5-sunburst`. A configured key is not proof of model access. Configure project spend alerts too.
+Add **one encrypted secret**, `OPENAI_API_KEY`, to the `aitracker-coach-preview` Worker in Cloudflare Settings, or use `npx wrangler secret put OPENAI_API_KEY`. Never use a VITE-prefixed variable or commit a key. The OpenAI project must have billing and access to `gpt-6-luna`, `gpt-live-1.2`, and `gpt-image-2.5-sunburst`. A configured key is not proof of model access. Configure project spend alerts too.
 
 Posters use Sunburst at high quality, 1440x1808 WebP, with a full-bleed composition and deterministic statistics overlaid into a 1440x1800 PNG. Generation has a 150-second server timeout and a 165-second browser timeout. No cheaper-model fallback or automatic billable retry is used. The higher quality increases cost and latency compared with the former low-quality Flare setting.
 
@@ -34,7 +34,7 @@ Locally put the key in ignored `.dev.vars`; never copy the production key into t
 
 1. Open the preview and start a browser workspace. On Coach, ask “What does my sample running history show?” Verify the answer is labeled sample and refers to 16 runs / 104 km. Reload and check conversation history persists.
 2. Ask to shorten an eligible upcoming run to 20 minutes. Verify nothing changes until **Review adjustment → Confirm change**. Try Cancel and undo. A stale proposal must return a conflict, not overwrite a newer week.
-3. Choose **Talk to your coach**, grant microphone permission, and ask about the sample week. Hear the AI response and check captions. Test mute/unmute, interruptions, End call, navigating away, and the three-minute server cutoff. Voice plan suggestions appear on screen and never auto-confirm. Listen on an actual mobile device; a successful signaling response alone does not verify audible playback.
+3. Choose **Talk to your coach**, grant microphone permission, and ask about the sample week. Hear the AI response and check captions. Test mute/unmute, interruptions, End call, navigating away, and the five-minute server cutoff. Voice plan suggestions appear on screen and never auto-confirm. Listen on an actual mobile device; a successful signaling response alone does not verify audible playback.
 4. Open Settings to connect WhatsApp. Approve access, open WhatsApp, then send the prepared message.
 5. Try a second browser/private window. It must not see the first session’s conversation or changes. Test an unavailable/revoked key and exhausted budgets on a non-production test Worker. No fallback should pretend success.
 

@@ -13,7 +13,8 @@ test('real voice Durable Object RPC starts with a synthetic provider and runner 
       globalThis.fetch=async (url,options)=>{
         if(String(url).endsWith('/attach'))throw new Error('startup must not attach a control socket');
         const body=JSON.parse(options.body);
-        if(body.session?.model!=='gpt-live-1.1'||body.session?.delegation?.type!=='client'||body.transport?.type!=='webrtc')
+        if(body.session?.model!=='gpt-live-1.2'||body.session?.delegation?.type!=='client'||body.transport?.type!=='webrtc'
+          ||body.session.audio?.output?.voice!=='marin'||body.session.store!==false||body.session.video!=null)
           throw new Error('unexpected voice provider request');
         const offer=body.transport.sdp;
         if(offer.includes('reject'))return new Response('synthetic private provider error',{status:403});
