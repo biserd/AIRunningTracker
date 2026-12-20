@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { getQueryFn } from "@/lib/queryClient";
+import { summary } from "@shared/webLanguage";
 
 interface PlanSummary {
   id: number;
@@ -95,7 +96,7 @@ export default function ThisWeekPlan({ hideEmpty = false, userId }: { hideEmpty?
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-orange-700">This week vs plan</p>
-            <h2 className="mt-1 text-lg font-bold text-charcoal">{completed} of {workouts.length} runs completed</h2>
+            <h2 className="mt-1 text-lg font-bold text-charcoal">{summary("{0} of {1} runs completed", completed, workouts.length)}</h2>
           </div>
           <Button asChild size="sm" variant="ghost"><Link href={`/training-plans/${activePlan.id}`}>View plan <ChevronRight className="ml-1 h-4 w-4" /></Link></Button>
         </div>

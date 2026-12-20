@@ -1,4 +1,5 @@
 import { detect, isLanguage, localizedURL, parsePath, publicPaths, translate, type Dictionary, type Language } from "./webLocale";
+import { summaryMessages } from "./summaryCopy";
 
 export let language:Language="en";
 let strings:Dictionary={};
@@ -19,6 +20,7 @@ const catalogs:Record<Exclude<Language,"en">,()=>Promise<{default:Dictionary}>>=
 export function display<T>(value:T):T {
   return typeof value==="string" && language!=="en" ? translate(value,strings) as T : value;
 }
+export const summary = summaryMessages(display);
 export function webHref<T>(value:T):T {
   return typeof value==="string" && language!=="en" && !coach ? localizedURL(value,language) as T : value;
 }

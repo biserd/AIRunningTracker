@@ -1,3 +1,5 @@
+import { display, language, summary } from "@shared/webLanguage";
+import { previewSentence } from "@shared/summaryCopy";
 import { useEffect } from "react";
 import { useStarterVisibility } from "@/hooks/useStarterVisibility";
 import { trackStarterAction } from "@/lib/starterJourney";
@@ -36,7 +38,7 @@ function PreviewShell({ children, testId }: { children: React.ReactNode; testId:
 }
 
 function runDate(value?: string | null) {
-  return value ? new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : null;
+  return value ? new Date(value).toLocaleDateString(language, { month: "short", day: "numeric" }) : null;
 }
 
 function FollowUp({ userId, run, original }: { userId: number; run: NextRunSummary; original: AssessmentInput }) {
@@ -47,7 +49,7 @@ function FollowUp({ userId, run, original }: { userId: number; run: NextRunSumma
   return <PreviewShell testId="new-run-comparison">
     <div ref={visible}>
       <p className="text-sm font-semibold text-orange-800">New Strava run · {runDate(run.startDate)}</p>
-      <h2 className="mt-2 text-2xl font-bold text-gray-950">{run.change} vs. your first analyzed run</h2>
+      <h2 className="mt-2 text-2xl font-bold text-gray-950">{summary("{0} vs. your first analyzed run", previewSentence(run.change, display))}</h2>
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
         <div className="rounded-xl border border-amber-200 bg-white p-4">
           <p className="text-sm text-gray-600">New run · {run.duration}</p>
@@ -205,7 +207,7 @@ export default function PremiumPreviewTeaser({ userId }: { userId: number }) {
     if (query.data?.nextRun && distanceMeters > 0 && movingTimeSec > 0) {
       return <FollowUp userId={userId} run={query.data.nextRun} original={preview} />;
     }
-    const assessment = runnerAssessment(preview);
+    const assessment = runnerAssessment(preview, summary);
     return <PreviewShell testId="premium-preview-teaser">
       <div ref={visible} data-testid="premium-preview-first-insight">
         <p className="flex items-center gap-2 text-sm font-semibold text-amber-900">
@@ -257,12 +259,12 @@ function InlineReport({userId, preview}: {userId:number; preview:Report}) {
       {findings.length>0 && <div>
         <h3 className="font-bold text-gray-950">What stood out</h3>
         <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed text-gray-800 marker:text-orange-700">
-          {findings.map((finding,index)=><li key={index} ref={index===0?viewed:undefined}>{finding}</li>)}
+          {findings.map((finding,index)=><li key={index} ref={index===0?viewed:undefined}>{previewSentence(finding, display)}</li>)}
         </ul>
       </div>}
       <div className="rounded-xl border border-teal-200 bg-teal-50 p-4" data-testid="free-coaching-tip">
         <h3 className="font-bold text-teal-950">For your next run</h3>
-        <p ref={findings.length?undefined:viewed} className="mt-1 text-sm leading-relaxed text-gray-800">{cue}</p>
+        <p ref={findings.length?undefined:viewed} className="mt-1 text-sm leading-relaxed text-gray-800">{previewSentence(cue, display)}</p>
         {recap?.nextStepRationale && recap.nextStepRationale!==cue && <p className="mt-2 text-sm text-teal-950">{recap.nextStepRationale}</p>}
       </div>
     </div>

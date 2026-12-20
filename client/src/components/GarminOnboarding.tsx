@@ -1,4 +1,6 @@
 import {useEffect, useState} from 'react';
+import {display, language, summary} from '@shared/webLanguage';
+import {previewSentence} from '@shared/summaryCopy';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {Link} from 'wouter';
 import {ArrowRight, HeartPulse, Watch} from 'lucide-react';
@@ -112,7 +114,7 @@ export function GarminOnboardingContent({setup,surface='dashboard',account,email
     </div>
     {preview ? <div className="space-y-4" data-testid="garmin-run-preview">
       <div ref={visible}>
-        <p className="mb-1 text-sm text-gray-600">Latest qualifying Garmin run · {new Date(preview.startDate).toLocaleDateString()}</p>
+        <p className="mb-1 text-sm text-gray-600">Latest qualifying Garmin run · {new Date(preview.startDate).toLocaleDateString(language)}</p>
         <h2 id={'garmin-setup-'+surface} className="break-words text-2xl font-bold text-gray-950">{preview.name}</h2>
         <dl className="mt-4 grid grid-cols-1 gap-2 rounded-xl bg-teal-50 p-4 min-[380px]:grid-cols-3">
           {[['Distance',preview.metrics.distance],['Duration',preview.metrics.time],['Pace',preview.metrics.pace]].map(([label,value])=>
@@ -121,11 +123,11 @@ export function GarminOnboardingContent({setup,surface='dashboard',account,email
         </dl>
       </div>
       {preview.comparison ? <div>
-        <h3 className="text-xl font-bold text-teal-900">{preview.comparison.difference}</h3>
-        <p className="text-sm">Previous run within 20% of this distance: {preview.comparison.priorPace} on {new Date(preview.comparison.priorDate).toLocaleDateString()}. Terrain and effort may differ.</p>
+        <h3 className="text-xl font-bold text-teal-900">{previewSentence(preview.comparison.difference,display)}</h3>
+        <p className="text-sm">{summary("Previous run within 20% of this distance: {0} on {1}. Terrain and effort may differ.", preview.comparison.priorPace, new Date(preview.comparison.priorDate).toLocaleDateString(language))}</p>
       </div> : <p className="font-medium">Your pace benchmark for runs within 20% of this distance.</p>}
-      <p className="text-sm">Last 30 days in this feed: <strong>{preview.recent.distance}</strong> across {preview.recent.count} Garmin {preview.recent.count===1?'run':'runs'}.</p>
-      <p className="text-sm text-gray-700">{preview.findings[1]}</p>
+      <p className="text-sm">{summary("Last 30 days in this feed: {0} · Garmin runs: {1}", preview.recent.distance, preview.recent.count)}</p>
+      <p className="text-sm text-gray-700">{previewSentence(preview.findings[1],display)}</p>
       <Link href={preview.detailUrl} onClick={()=>trackStarterAction(tracked,'garmin_details')} className={primary+' self-start'}>
         Open this run <ArrowRight size={16} aria-hidden="true"/>
       </Link>

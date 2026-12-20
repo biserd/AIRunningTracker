@@ -1,3 +1,4 @@
+import {language} from '@shared/webLanguage';
 import {Link} from 'wouter';
 import {Card,CardContent,CardHeader,CardTitle} from '@/components/ui/card';
 import {sourceLabel,type FeedRun} from '@shared/runningFeed';
@@ -16,7 +17,7 @@ export function SeparateRunCopies({run}:{run:Pick<FeedRun,'sources'|'stravaRecor
   return <div className="flex flex-wrap gap-2">{run.sources.length===2&&run.garminActivityId&&<Link href={'/runs/garmin/'+encodeURIComponent(run.garminActivityId)} className="self-center text-xs text-teal-800 underline">View Garmin details</Link>}{pair&&<Button type="button" variant="outline" size="sm" mutation disabled={mutation.isPending} onClick={()=>mutation.mutate()}>{run.separateMatch?'Check for duplicate again':'Keep as two runs'}</Button>}</div>;
 }
 export function RunFeedNotice(){return <p className="text-sm leading-6 text-gray-600">Runs from your connected services appear together. Clear Garmin and Strava matches count once; possible overlaps stay separate. Durations use each source’s reported time.</p>;}
-const recentRunDate = new Intl.DateTimeFormat(undefined, {month: 'short', day: 'numeric', year: 'numeric'});
+
 
 function recentRunDuration(seconds: number) {
   const total = Math.round(seconds);
@@ -25,6 +26,7 @@ function recentRunDuration(seconds: number) {
 }
 
 export function RecentFeedRuns({runs, units}: {runs: FeedRun[]; units: string}) {
+  const recentRunDate = new Intl.DateTimeFormat(language, {month: 'short', day: 'numeric', year: 'numeric'});
   const {distanceUnit, paceUnit} = runUnitLabels(units);
   return (
     <Card data-testid="combined-recent-runs">
@@ -64,7 +66,7 @@ export function RecentFeedRuns({runs, units}: {runs: FeedRun[]; units: string}) 
                     <div className="min-w-0">
                       <p className="break-words font-semibold text-charcoal group-hover:underline group-hover:underline-offset-2">{run.name}</p>
                       <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-gray-600">
-                        {Number.isFinite(date.getTime()) && <time dateTime={date.toISOString()} title={date.toLocaleString()}>{recentRunDate.format(date)}</time>}
+                        {Number.isFinite(date.getTime()) && <time dateTime={date.toISOString()} title={date.toLocaleString(language)}>{recentRunDate.format(date)}</time>}
                         <RunSourceBadge run={run} />
                       </div>
                     </div>

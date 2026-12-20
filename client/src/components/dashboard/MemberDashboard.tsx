@@ -1,4 +1,4 @@
-import {language} from "@shared/webLanguage";
+import {language, summary} from "@shared/webLanguage";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CalendarDays, Check, ChevronRight, MessageCircle, Sparkles } from "lucide-react";
@@ -74,7 +74,7 @@ function WeekSummary({ weekly, units, plan, days, today }: Pick<Props,"weekly"|"
       <div className="my-2 flex gap-1.5" aria-hidden="true">
         {workouts.map(day => <div key={day.date} className={`flex h-2 flex-1 rounded-full ${day.status === "completed" ? "bg-teal-700" : day.date === today ? "bg-orange-600" : "bg-gray-200"}`}/>)}
       </div>
-      <p className="flex items-center gap-1.5 text-sm text-gray-700"><Check size={16} className="text-teal-700" aria-hidden="true"/>{done} of {workouts.length} planned workouts complete</p>
+      <p className="flex items-center gap-1.5 text-sm text-gray-700"><Check size={16} className="text-teal-700" aria-hidden="true"/>{summary("{0} of {1} planned workouts complete", done, workouts.length)}</p>
     </>}
   </div>;
 }
@@ -86,10 +86,10 @@ export default function MemberDashboard(props: Props) {
     ? currentWeek.days : [];
   const day = days.find(d => d.date.slice(0,10) === today);
   const latest = runs[0];
-  const trialRun = trialFinding(runs,units,strava);
+  const trialRun = trialFinding(runs,units,strava,summary);
   const stravaRuns = strava ? runs.filter(r=>r.source === "strava") : [];
   const loggedToday = runs.some(r=>new Date(r.startDate).toDateString() === new Date().toDateString());
-  const focus = trainingToday(day,availability,stravaRuns,recovery,loggedToday);
+  const focus = trainingToday(day,availability,stravaRuns,recovery,loggedToday,summary);
   const noData = !latest && !day;
   const empty = props.feedFailed ? "We couldn’t load your runs" : props.syncing ? "Your runs are syncing" :
     strava ? "Waiting for your first run" : "Start with a running goal";
@@ -115,7 +115,7 @@ export default function MemberDashboard(props: Props) {
         <p className={`flex items-center gap-2 text-sm font-semibold ${trial ? "text-orange-900" : "text-teal-900"}`}>
           <Sparkles size={16} className="shrink-0" aria-hidden="true"/>
           <span className="min-w-0 break-words">{useReport ? latest.name + " · " + dateLabel(latest.startDate) :
-            day ? "Training plan · Week " + currentWeek?.weekNumber : "Your next step"}</span>
+            day ? summary("Training plan · Week {0}", currentWeek!.weekNumber) : "Your next step"}</span>
         </p>
         <h2 className="mt-2 break-words text-2xl font-bold leading-tight tracking-tight text-gray-950 sm:text-3xl">
           {useReport ? useReport.title : pending && !trial ? "Checking today’s plan…" : noData ? empty : focus.title}

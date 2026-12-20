@@ -20,7 +20,8 @@ import {
   Loader2, CheckCircle, AlertTriangle, TrendingUp, Footprints,
   Sparkles, ArrowRight, RefreshCw, Archive
 } from "lucide-react";
-import { format, parseISO } from "date-fns";
+import { display, language, summary } from "@shared/webLanguage";
+import { parseISO } from "date-fns";
 import { buildUpgradeUrl } from "@shared/upgradeIntent";
 import { getRunFrequencyWarnings, normalizePreferredRunDays } from "@shared/trainingPlanSafety";
 import { STARTER_GOALS, starterWeekWorkouts, type SavedStarterWeek } from "@shared/starterJourney";
@@ -707,7 +708,7 @@ export default function TrainingPlans() {
                           }`}
                           data-testid={`button-day-${day}`}
                         >
-                          {day.slice(0, 3).toUpperCase()}
+                          {display(day.charAt(0).toUpperCase() + day.slice(1, 3)).toLocaleUpperCase(language)}
                         </button>
                       ))}
                     </div>
@@ -912,7 +913,7 @@ export default function TrainingPlans() {
                               )}
                             </div>
                             <span className="text-sm text-gray-500">
-                              Week {plan.currentWeek || 1}/{plan.totalWeeks}
+                              {summary("Week {0} of {1}", plan.currentWeek || 1, plan.totalWeeks)}
                             </span>
                           </div>
                           <CardTitle className="text-lg mt-2">
@@ -922,7 +923,7 @@ export default function TrainingPlans() {
                           {plan.raceDate && (
                             <CardDescription className="flex items-center gap-1">
                               <Calendar className="w-4 h-4" />
-                              {format(parseISO(plan.raceDate), "MMM d, yyyy")}
+                              {parseISO(plan.raceDate).toLocaleDateString(language, {dateStyle:"medium"})}
                             </CardDescription>
                           )}
                         </CardHeader>

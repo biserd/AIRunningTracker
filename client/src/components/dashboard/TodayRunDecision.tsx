@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Footprints, Moon, RotateCcw } from "lucide-react";
+import { language, summary } from "@shared/webLanguage";
 import { getTodayRunDecision } from "@shared/todayRunDecision";
 import { Button } from "@/components/ui/button";
 
@@ -41,7 +42,7 @@ export default function TodayRunDecision({ recoveryData, isStravaConnected, rece
   const Icon = decision.kind === "recovery" ? Moon : decision.kind === "return" ? RotateCcw : Footprints;
 
   const latestLabel = latestRunAt
-    ? new Date(latestRunAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })
+    ? new Date(latestRunAt).toLocaleDateString(language, { month: "short", day: "numeric" })
     : null;
 
   return (
@@ -63,7 +64,7 @@ export default function TodayRunDecision({ recoveryData, isStravaConnected, rece
           </div>
         </div>
         <div className="shrink-0 text-xs text-gray-500 sm:max-w-[220px] sm:text-right">
-          <p>{recentRuns > 0 ? `Based on ${recentRuns} recently imported run${recentRuns === 1 ? "" : "s"}${latestLabel ? ` · latest ${latestLabel}` : ""}.` : "Waiting for your first imported run."}</p>
+          <p>{recentRuns > 0 ? summary("Recently imported runs: {0}", recentRuns) + (latestLabel ? " · " + summary("Latest: {0}", latestLabel) : "") : "Waiting for your first imported run."}</p>
           <p className="mt-1">Not based on sleep, soreness, illness, or injury data.</p>
           {controls && <div className="mt-3">{controls}</div>}
         </div>

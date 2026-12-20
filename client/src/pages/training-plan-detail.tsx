@@ -36,6 +36,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useLocation } from "wouter";
+import { display, language, summary } from "@shared/webLanguage";
 import { format, parseISO, addDays, startOfWeek, isToday, isBefore, isAfter, startOfDay, addWeeks } from "date-fns";
 
 const KM_TO_MILES = 0.621371;
@@ -707,7 +708,7 @@ export default function TrainingPlanDetail() {
               {plan.raceDate && (
                 <span className="flex items-center gap-1">
                   <Calendar className="w-4 h-4" />
-                  {format(parseISO(plan.raceDate), "MMM d, yyyy")}
+                  {parseISO(plan.raceDate).toLocaleDateString(language, { dateStyle: "medium" })}
                 </span>
               )}
               <span className="flex items-center gap-1">
@@ -729,7 +730,7 @@ export default function TrainingPlanDetail() {
                     </span>
                     {g.raceDate && (
                       <span className="text-xs text-gray-400 dark:text-gray-500">
-                        {format(parseISO(g.raceDate), "MMM d")}
+                        {parseISO(g.raceDate).toLocaleDateString(language, {month:"short", day:"numeric"})}
                       </span>
                     )}
                   </div>
@@ -990,7 +991,7 @@ export default function TrainingPlanDetail() {
                   className={`h-6 flex-1 min-w-[24px] rounded-sm transition-all ${
                     phaseColors[week.weekType || ""] || "bg-gray-300"
                   } ${selectedWeek === week.weekNumber ? "ring-2 ring-offset-1 ring-gray-900 dark:ring-white" : "opacity-70 hover:opacity-100"}`}
-                  title={`Week ${week.weekNumber}: ${week.phaseName || week.weekType}`}
+                  title={summary("Week {0}", week.weekNumber) + ": " + display(week.phaseName || week.weekType || "")}
                 />
               ))}
             </div>
@@ -1020,7 +1021,7 @@ export default function TrainingPlanDetail() {
           
           <div className="text-center flex-1 mx-4">
             <h2 className="text-xl font-semibold" data-testid="text-current-week">
-              Week {selectedWeek} of {plan.totalWeeks}
+              {summary("Week {0} of {1}", selectedWeek, plan.totalWeeks)}
             </h2>
             {currentWeekData?.phaseName ? (
               <div className="flex items-center justify-center gap-2 mt-1">
@@ -1031,7 +1032,7 @@ export default function TrainingPlanDetail() {
               </div>
             ) : currentWeekData?.weekType && (
               <p className="text-sm text-gray-500 dark:text-gray-400 capitalize">
-                {currentWeekData.weekType === "build2_specific" ? "Race-Specific" : currentWeekData.weekType} week
+                {display((currentWeekData.weekType === "build2_specific" ? "Race-Specific" : currentWeekData.weekType.charAt(0).toUpperCase() + currentWeekData.weekType.slice(1)) + " Week")}
               </p>
             )}
             {isRecoveryWeek && (
@@ -1080,7 +1081,7 @@ export default function TrainingPlanDetail() {
               {/* Progress bar at top */}
               <div className="mb-4">
                 <div className="flex items-center justify-between text-sm mb-1">
-                  <span className="text-gray-500 dark:text-gray-400">Week {selectedWeek} Progress</span>
+                  <span className="text-gray-500 dark:text-gray-400">{summary("Week {0} Progress", selectedWeek)}</span>
                   <span className="font-semibold text-strava-orange">{Math.round(weekProgress)}%</span>
                 </div>
                 <Progress value={weekProgress} className="h-2" />
@@ -1430,8 +1431,8 @@ export default function TrainingPlanDetail() {
             <CardTitle className="text-lg">Training Timeline</CardTitle>
             <CardDescription>
               {currentPlanWeek && currentPlanWeek > 0 && currentPlanWeek <= plan.totalWeeks 
-                ? `Week ${currentPlanWeek} of ${plan.totalWeeks}` 
-                : `${plan.totalWeeks} weeks total`}
+                ? summary("Week {0} of {1}", currentPlanWeek, plan.totalWeeks)
+                : summary("{0} weeks total", plan.totalWeeks)}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -1480,7 +1481,7 @@ export default function TrainingPlanDetail() {
                       key={week.weekNumber}
                       onClick={() => setSelectedWeek(week.weekNumber)}
                       className={`flex-1 ${phaseColor} ${isSelected ? "ring-2 ring-offset-1 ring-strava-orange" : ""} ${isCurrentWeekInTimeline ? "relative" : ""} hover:opacity-80 transition-opacity border-r border-white/20 last:border-r-0`}
-                      title={`Week ${week.weekNumber} - ${week.weekType || "base"}`}
+                      title={summary("Week {0}", week.weekNumber) + " - " + display(week.weekType || "Base")}
                       data-testid={`timeline-week-${week.weekNumber}`}
                     >
                       {isCurrentWeekInTimeline && (
@@ -1771,7 +1772,7 @@ export default function TrainingPlanDetail() {
                   {plan?.targetTime && `: ${plan.targetTime}`}
                 </p>
                 <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
-                  {plan?.totalWeeks} weeks · Created {plan?.createdAt ? format(parseISO(plan.createdAt), "MMM d, yyyy") : ""}
+                  {plan && (plan.createdAt ? summary("{0} weeks · Created {1}", plan.totalWeeks, parseISO(plan.createdAt).toLocaleDateString(language, {dateStyle:"medium"})) : summary("{0} weeks total", plan.totalWeeks))}
                 </p>
               </div>
             </div>
