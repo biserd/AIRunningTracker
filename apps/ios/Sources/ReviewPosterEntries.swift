@@ -8,20 +8,20 @@ struct ReviewPosterEntries: Equatable {
 
         func title(_ recap: NativeYearInReview) -> String {
             switch self {
-            case .longest: "Longest run (\(recap.unit))"
-            case .five: "5K time (m:ss)"
-            case .ten: "10K time (m:ss)"
-            case .climb: "Elevation gain (\(recap.miles ? "ft" : "m"))"
-            case .pace: "Average pace (m:ss/\(recap.unit))"
-            case .time: "Time on feet (hours:minutes)"
+            case .longest: RunCopy.t("Longest run ({0})", "\(recap.unit)")
+            case .five: RunCopy.t("5K time (m:ss)")
+            case .ten: RunCopy.t("10K time (m:ss)")
+            case .climb: RunCopy.t("Elevation gain ({0})", "\(recap.miles ? "ft" : "m")")
+            case .pace: RunCopy.t("Average pace (m:ss/{0})", "\(recap.unit)")
+            case .time: RunCopy.t("Time on feet (hours:minutes)")
             }
         }
         var validation: String {
             switch self {
-            case .climb: "Enter a positive number without thousands separators."
-            case .longest: "Enter a positive distance within your total."
-            case .time: "Use hours:minutes, such as 98:06."
-            default: "Use m:ss or h:mm:ss, such as 25:10."
+            case .climb: RunCopy.t("Enter a positive number without thousands separators.")
+            case .longest: RunCopy.t("Enter a positive distance within your total.")
+            case .time: RunCopy.t("Use hours:minutes, such as 98:06.")
+            default: RunCopy.t("Use m:ss or h:mm:ss, such as 25:10.")
             }
         }
     }

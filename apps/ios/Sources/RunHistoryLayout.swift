@@ -101,7 +101,7 @@ struct RunHistoryRow: View {
 
 struct RunHistoryPlaceholder: View {
     var body: some View {
-        ContentUnavailableView("Select a run", systemImage: "figure.run",
+        ContentUnavailableView(RunCopy.t("Select a run"), systemImage: "figure.run",
                                description: Text("Choose a run to see its details."))
     }
 }

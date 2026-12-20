@@ -48,7 +48,7 @@ struct FreeAnalysisEntry: View {
             HStack(spacing: RunDesign.gap) {
                 Image(systemName: "sparkles").foregroundStyle(RunDesign.action).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(inlineDetail ? "See full breakdown" : (requestedID == nil ? "See my free run analysis" : "Analyze this run"))
+                    Text(inlineDetail ? RunCopy.t("See full breakdown") : (requestedID == nil ? RunCopy.t("See my free run analysis") : RunCopy.t("Analyze this run")))
                         .font(.headline).foregroundStyle(.primary)
                     if requestedID == nil && !inlineDetail {
                         Text("One eligible Strava run. No trial needed.")
@@ -80,7 +80,7 @@ struct HomeAnalysis: View {
                 VStack(alignment: .leading, spacing: RunDesign.gap) {
                     Label("Your free run analysis", systemImage: "sparkles")
                         .font(.headline).foregroundStyle(RunDesign.action).accessibilityAddTraits(.isHeader)
-                    Text(preview.sourceData.name ?? "Strava run").font(.title3.bold())
+                    Text(preview.sourceData.name ?? RunCopy.t("Strava run")).font(.title3.bold())
                     if let finding = preview.findings.first(where: { !$0.isEmpty }) {
                         Text(finding).fixedSize(horizontal: false, vertical: true)
                     }
@@ -125,14 +125,14 @@ struct HomeAnalysis: View {
                     return
                 }
                 if envelope.status != "preparing" {
-                    message = "No eligible Strava run yet. Sync a run to see your free analysis."
+                    message = RunCopy.t("No eligible Strava run yet. Sync a run to see your free analysis.")
                     return
                 }
                 if pass < 3 { try await Task.sleep(for: .seconds(4)) }
             }
-            message = "Your Strava runs are still syncing."
+            message = RunCopy.t("Your Strava runs are still syncing.")
         } catch {
-            if !Task.isCancelled { message = "Can’t load your analysis right now. Check your connection." }
+            if !Task.isCancelled { message = RunCopy.t("Can’t load your analysis right now. Check your connection.") }
         }
     }
 }
@@ -167,7 +167,7 @@ private struct FreeAnalysisScreen: View {
                         Text(message)
                         Button("Try again") { attempt += 1 }
                     case .different(let preview):
-                        Text("Your free analysis is for \(preview.sourceData.name ?? "another Strava run"). You can revisit it any time while connected.")
+                        Text(RunCopy.t("Your free analysis is for {0}. You can revisit it any time while connected.", "\(preview.sourceData.name ?? "another Strava run")"))
                         Button("Open my free analysis") { useAssigned = true; attempt += 1 }
                             .buttonStyle(RunActionStyle())
                         if store.subscriptions != nil && store.onboarding?.purchasesAvailable == true {
@@ -201,9 +201,9 @@ private struct FreeAnalysisScreen: View {
             VStack(alignment: .leading, spacing: RunDesign.gap) {
                 Label("Free analysis", systemImage: "sparkles")
                     .font(.subheadline.bold()).foregroundStyle(RunDesign.action)
-                Text(preview.sourceData.name ?? "Strava run").font(.title2.bold())
+                Text(preview.sourceData.name ?? RunCopy.t("Strava run")).font(.title2.bold())
                 if let date = preview.sourceData.startDate {
-                    Text("Strava · \(String(date.prefix(10)))").font(.subheadline).foregroundStyle(.secondary)
+                    Text(RunCopy.t("Strava · {0}", "\(String(date.prefix(10)))")).font(.subheadline).foregroundStyle(.secondary)
                 }
                 ForEach(Array(preview.findings.prefix(3).enumerated()), id: \.offset) { _, finding in
                     Text(finding).fixedSize(horizontal: false, vertical: true)
@@ -219,7 +219,7 @@ private struct FreeAnalysisScreen: View {
             if let distance = detail.formattedDistance { LabeledContent("Distance", value: [distance, detail.distanceUnit].compactMap { $0 }.joined(separator: " ")) }
             if let duration = detail.formattedDuration { LabeledContent("Moving time", value: duration) }
             if let pace = detail.formattedPace { LabeledContent("Average pace", value: pace + " " + (detail.paceUnit ?? "")) }
-            if let hr = detail.averageHeartrate { LabeledContent("Average heart rate", value: "\(Int(hr.rounded())) bpm") }
+            if let hr = detail.averageHeartrate { LabeledContent("Average heart rate", value: RunCopy.t("{0} bpm", "\(Int(hr.rounded()))")) }
         }
         if let saved {
             Section("Coach insights") {
@@ -232,7 +232,7 @@ private struct FreeAnalysisScreen: View {
             Section("Recorded laps") {
                 ForEach(Array(detail.laps.enumerated()), id: \.offset) { index, lap in
                     if let meters = lap.distance, let seconds = lap.moving_time, meters > 0, seconds > 0 {
-                        LabeledContent("Lap \(index + 1)", value: runPace(minutes: seconds / 60, km: meters / 1000, miles: detail.distanceUnit == "mi"))
+                        LabeledContent(RunCopy.t("Lap {0}", "\(index + 1)"), value: runPace(minutes: seconds / 60, km: meters / 1000, miles: detail.distanceUnit == "mi"))
                     }
                 }
             }
@@ -255,8 +255,8 @@ private struct FreeAnalysisScreen: View {
             guard !Task.isCancelled, current else { return }
             guard let preview = response.selected else {
                 state = .unavailable(response.status == "preparing" ?
-                    "Your runs are still importing. Check back when sync finishes." :
-                    "No eligible Strava run yet. Check your Strava connection and recent running activities.")
+                    RunCopy.t("Your runs are still importing. Check back when sync finishes.") :
+                    RunCopy.t("No eligible Strava run yet. Check your Strava connection and recent running activities."))
                 return
             }
             let result: RunDetailResponse
@@ -268,7 +268,7 @@ private struct FreeAnalysisScreen: View {
             #endif
             guard !Task.isCancelled, current else { return }
             guard preview.allows(result) else {
-                state = .unavailable("This analysis isn’t available for your current account. Refresh your runs and try again.")
+                state = .unavailable(RunCopy.t("This analysis isn’t available for your current account. Refresh your runs and try again."))
                 return
             }
             if let requestedID, requestedID != preview.id, !useAssigned {
@@ -303,7 +303,7 @@ private struct FreeAnalysisScreen: View {
             }
         } catch {
             guard !Task.isCancelled, current else { return }
-            state = .unavailable("Couldn’t load your analysis. Check your connection and try again.")
+            state = .unavailable(RunCopy.t("Couldn’t load your analysis. Check your connection and try again."))
         }
     }
 }

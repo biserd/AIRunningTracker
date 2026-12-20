@@ -26,7 +26,7 @@ struct PhoneRecording: Codable, Identifiable {
     var distance: Double = 0
     var segment = 0
     var fixes: [RunFix] = []
-    var name = "Phone run"
+    var name = RunCopy.t("Phone run")
     var synced = false
     var endedAt: Date?
     // Optional fields preserve compatibility with recordings saved by earlier builds.
@@ -149,11 +149,11 @@ struct PhoneRecording: Codable, Identifiable {
                 try FileManager.default.removeItem(at:root.appendingPathComponent("draft.json"));draft=nil
             }
             // Recover at the last durable checkpoint; never invent time or distance while terminated.
-            if draft != nil { draft?.running = false; draft?.segment += 1; message = "Recovered your unfinished run. Resume or save it when you’re ready." }
+            if draft != nil { draft?.running = false; draft?.segment += 1; message = RunCopy.t("Recovered your unfinished run. Resume or save it when you’re ready.") }
             saved.sort { $0.startedAt > $1.startedAt }
             if let feed = cachedFeed() { applyProfileUnits(feed.unitPreference) }
             storageReady = true
-        } catch { message = "Saved runs could not be opened. Please restart the app before recording. Your files have been kept." }
+        } catch { message = RunCopy.t("Saved runs could not be opened. Please restart the app before recording. Your files have been kept.") }
     }
     func startOrResume() {
         guard account != nil, storageReady, (draft != nil || profileUnitsReady), draft?.running != true else { return }
@@ -162,15 +162,15 @@ struct PhoneRecording: Codable, Identifiable {
             awaitingPermission = true; location.requestWhenInUseAuthorization()
         case .authorizedAlways, .authorizedWhenInUse:
             guard location.accuracyAuthorization == .fullAccuracy else {
-                permissionDenied = true; message = "Enable Precise Location in Settings to record a GPS run."; return
+                permissionDenied = true; message = RunCopy.t("Enable Precise Location in Settings to record a GPS run."); return
             }
             permissionDenied = false
             if draft == nil { draft = PhoneRecording(); draft?.unitMiles = usesMiles } else { draft?.resume(at: Date()) }
             announcedDistance = Int((draft?.distance ?? 0) / ((draft?.unitMiles ?? usesMiles) ? 1609.344 : 1000))
             if let draft { live.update(draft, miles: draft.unitMiles ?? usesMiles, force: true); liveActivityMessage = live.status }
-            feedback.announce("Run started", audio: audioAnnouncements)
+            feedback.announce(RunCopy.t("Run started"), audio: audioAnnouncements)
             guard persistDraft() else { draft?.running = false; return }
-            message = "Finding GPS. Distance begins when a reliable location is available."
+            message = RunCopy.t("Finding GPS. Distance begins when a reliable location is available.")
             location.allowsBackgroundLocationUpdates = true
             location.showsBackgroundLocationIndicator = true
             location.startUpdatingLocation()
@@ -182,7 +182,7 @@ struct PhoneRecording: Codable, Identifiable {
                 if now.timeIntervalSince(self.savedCheckpoint) >= 5 { _ = self.persistDraft() }
             }
         default:
-            permissionDenied = true; message = "Allow location access in Settings to record with your phone. Garmin and Strava still work without it."
+            permissionDenied = true; message = RunCopy.t("Allow location access in Settings to record with your phone. Garmin and Strava still work without it.")
         }
     }
     func pause() {
@@ -190,11 +190,11 @@ struct PhoneRecording: Codable, Identifiable {
         draft?.pause(at: Date()); location.stopUpdatingLocation(); timer = nil
         _ = persistDraft()
         if let draft { live.update(draft, miles: draft.unitMiles ?? usesMiles, force: true) }
-        feedback.stop(); feedback.announce("Run paused", audio: false)
+        feedback.stop(); feedback.announce(RunCopy.t("Run paused"), audio: false)
     }
     var gpsStatus: String {
-        guard let fix = draft?.fixes.last else { return "Finding a reliable GPS signal…" }
-        return Date().timeIntervalSince(fix.timestamp) > 30 ? "GPS signal is weak · distance may be incomplete" : "GPS recording · accuracy ±\(Int(fix.accuracy)) m"
+        guard let fix = draft?.fixes.last else { return RunCopy.t("Finding a reliable GPS signal…") }
+        return Date().timeIntervalSince(fix.timestamp) > 30 ? RunCopy.t("GPS signal is weak · distance may be incomplete") : RunCopy.t("GPS recording · accuracy ±{0} m", "\(Int(fix.accuracy))")
     }
     func markLap() {
         guard draft?.running == true else { return }
@@ -202,14 +202,14 @@ struct PhoneRecording: Codable, Identifiable {
         if draft?.lapMarks == nil { draft?.lapMarks = [] }
         let mark = RunProgress(distance: draft?.distance ?? 0, seconds: draft?.seconds ?? 0)
         draft?.lapMarks?.append(mark)
-        _ = persistDraft(); feedback.announce("Lap \(draft?.lapMarks?.count ?? 0)", audio: audioAnnouncements)
+        _ = persistDraft(); feedback.announce(RunCopy.t("Lap {0}", "\(draft?.lapMarks?.count ?? 0)"), audio: audioAnnouncements)
     }
     func finish(name: String, effort: Int? = nil, notes: String = "") {
         pause()
         guard var run = draft, let directory else { return }
-        guard run.seconds >= 1 else { message = "Record at least one second before saving."; return }
+        guard run.seconds >= 1 else { message = RunCopy.t("Record at least one second before saving."); return }
         run.name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120))
-        if run.name.isEmpty { run.name = "Phone run" }
+        if run.name.isEmpty { run.name = RunCopy.t("Phone run") }
         run.effort = effort.flatMap { (1...10).contains($0) ? $0 : nil }
         run.notes = String(notes.prefix(2000))
         run.endedAt = run.checkpoint
@@ -218,8 +218,8 @@ struct PhoneRecording: Codable, Identifiable {
             // If removing the draft fails, keep it for recovery and do not claim success.
             try FileManager.default.removeItem(at: directory.appendingPathComponent("draft.json"))
             saved.removeAll { $0.id == run.id }; saved.insert(run, at: 0); draft = nil; live.end(); heartRate.disconnect(); feedback.stop()
-            message = "Saved on this iPhone. Your run summary will sync to your account."
-        } catch { message = "Could not finish saving. Your recording is still here; please try again." }
+            message = RunCopy.t("Saved on this iPhone. Your run summary will sync to your account.")
+        } catch { message = RunCopy.t("Could not finish saving. Your recording is still here; please try again.") }
     }
     func discard() {
         pause()
@@ -228,7 +228,7 @@ struct PhoneRecording: Codable, Identifiable {
                 try FileManager.default.removeItem(at: directory.appendingPathComponent("draft.json"))
             }
             draft = nil; message = nil; live.end(); heartRate.disconnect(); feedback.stop()
-        } catch { message = "Could not discard the recording. Please try again." }
+        } catch { message = RunCopy.t("Could not discard the recording. Please try again.") }
     }
     func sync(api: CoachAPI) async {
         guard !syncing, let directory, let owner = account, storageReady else { return }
@@ -242,7 +242,7 @@ struct PhoneRecording: Codable, Identifiable {
                 if let i = saved.firstIndex(where: { $0.id == run.id }) { saved[i] = run }
             } catch {
                 guard owner == account else { return }
-                message = "Saved on this iPhone. Couldn’t sync yet; use Retry sync when you’re online."
+                message = RunCopy.t("Saved on this iPhone. Couldn’t sync yet; use Retry sync when you’re online.")
                 return
             }
         }
@@ -258,7 +258,7 @@ struct PhoneRecording: Codable, Identifiable {
         guard let directory else { return }
         applyProfileUnits(feed.unitPreference)
         do { try JSONEncoder().encode(feed).write(to: directory.appendingPathComponent("feed.json"), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) }
-        catch { message = "Runs loaded, but the offline history could not be saved." }
+        catch { message = RunCopy.t("Runs loaded, but the offline history could not be saved.") }
     }
     func cachedFeed() -> NativeRunFeed? {
         guard let directory else { return nil }
@@ -273,7 +273,7 @@ struct PhoneRecording: Codable, Identifiable {
         catch {
             self.draft?.running = false; location.stopUpdatingLocation(); timer = nil
             if let draft = self.draft { live.update(draft, miles: draft.unitMiles ?? usesMiles, force: true) }
-            message = "Recording paused because this iPhone could not save it. Free some storage and try again."
+            message = RunCopy.t("Recording paused because this iPhone could not save it. Free some storage and try again.")
             return false
         }
     }
@@ -304,12 +304,12 @@ struct PhoneRecording: Codable, Identifiable {
                 let completed = Int(draft.distance / (miles ? 1609.344 : 1000))
                 if completed > announcedDistance {
                     announcedDistance = completed
-                    feedback.announce("\(completed) \(miles ? "miles" : "kilometres"). Average pace \(runPace(distance: draft.distance, seconds: draft.seconds, miles: miles)).", audio: audioAnnouncements)
+                    feedback.announce(RunCopy.t("{0} {1}. Average pace {2}.", "\(completed)", "\(miles ? RunCopy.t("miles") : RunCopy.t("kilometres"))", "\(runPace(distance: draft.distance, seconds: draft.seconds, miles: miles))"), audio: audioAnnouncements)
                 }
             }
         }
     }
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        message = "GPS is unavailable. Time continues; distance resumes when a reliable signal returns."
+        message = RunCopy.t("GPS is unavailable. Time continues; distance resumes when a reliable signal returns.")
     }
 }

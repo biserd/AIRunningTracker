@@ -76,6 +76,7 @@ jobs:
           echo "RECAP_SIMULATOR_ID=$DEVICE_ID" >> "$GITHUB_ENV"
           TEST_SCOPE=()
           if [[ "$GITHUB_REF" == refs/heads/codex/store-discovery-dec20 ]]; then
+            TEST_SCOPE+=("-only-testing:AITrackerTests/LocalizationTests" "-only-testing:AITrackerUITests/LocalizationUITests" "-only-testing:AITrackerTests/NativeOfferPresentationTests")
             TEST_SCOPE+=("-only-testing:AITrackerTests/FreeAnalysisTests" "-only-testing:AITrackerTests/ContractTests" "-only-testing:AITrackerUITests/FreeAnalysisUITests" "-only-testing:AITrackerUITests/ProductJourneyUITests" "-only-testing:AITrackerUITests/YearInReviewUITests")
           elif [[ "$GITHUB_REF" == refs/heads/codex/ios-13-conversion ]]; then
             TEST_SCOPE+=("-only-testing:AITrackerTests/FreeAnalysisTests" "-only-testing:AITrackerTests/NativeOfferPresentationTests" "-only-testing:AITrackerTests/NativeGarminTests" "-only-testing:AITrackerUITests/FreeAnalysisUITests" "-only-testing:AITrackerUITests/ProductJourneyUITests" "-only-testing:AITrackerUITests/StandaloneTests/testGarminReportOpensSourceRunWithoutStrava")

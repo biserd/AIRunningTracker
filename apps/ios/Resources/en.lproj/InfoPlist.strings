@@ -1,0 +1,7 @@
+"NSMicrophoneUsageDescription" = "Speak with your running coach when you start a voice conversation.";
+"NSCameraUsageDescription" = "Run Analytics does not use your camera. Its calling library includes camera support, but coaching uses only your microphone.";
+"NSLocationWhenInUseUsageDescription" = "Record your route, distance and pace when you start a run.";
+"NSBluetoothAlwaysUsageDescription" = "Connect a heart-rate sensor you select to record heart rate during your runs.";
+"NSHealthShareUsageDescription" = "Access workout information when you choose Apple Health integration.";
+"NSHealthUpdateUsageDescription" = "Save your recorded runs and optional routes and sensor heart rate to Apple Health when you choose Export.";
+"NSPhotoLibraryAddUsageDescription" = "Save your Year in Review reel when you choose Save to Photos. Run Analytics does not read your photo library.";

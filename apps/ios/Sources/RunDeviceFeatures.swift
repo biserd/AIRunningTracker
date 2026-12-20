@@ -29,7 +29,7 @@ import ActivityKit
 
 @MainActor final class RunHeartRate: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     @Published private(set) var devices: [CBPeripheral] = []
-    @Published private(set) var status = "No heart-rate sensor connected"
+    @Published private(set) var status = RunCopy.t("No heart-rate sensor connected")
     @Published private(set) var bpm: Int?
     @Published private(set) var scanning = false
     var onPulse: ((Int) -> Void)?
@@ -54,48 +54,48 @@ import ActivityKit
         pendingScan = true
         if central == nil { central = CBCentralManager(delegate: self, queue: .main) }
         else if central?.state == .poweredOn { beginScan() }
-        else { status = "Enable Bluetooth and allow access in iPhone Settings." }
+        else { status = RunCopy.t("Enable Bluetooth and allow access in iPhone Settings.") }
     }
     private func beginScan() {
-        pendingScan = false; devices = []; scanning = true; status = "Looking for Bluetooth heart-rate sensors…"
+        pendingScan = false; devices = []; scanning = true; status = RunCopy.t("Looking for Bluetooth heart-rate sensors…")
         central?.scanForPeripherals(withServices: [service])
         scanTimeout?.cancel()
         scanTimeout = Task { [weak self] in
             try? await Task.sleep(for: .seconds(15))
             guard !Task.isCancelled, let self else { return }
             self.stopScan()
-            if self.peripheral == nil { self.status = self.devices.isEmpty ? "No sensors found. Wear and wake your sensor, then retry." : "Choose a sensor below." }
+            if self.peripheral == nil { self.status = self.devices.isEmpty ? RunCopy.t("No sensors found. Wear and wake your sensor, then retry.") : RunCopy.t("Choose a sensor below.") }
         }
     }
     func stopScan() { central?.stopScan(); scanning = false; pendingScan = false }
     func connect(_ device: CBPeripheral) {
-        disconnect(); peripheral = device; device.delegate = self; status = "Connecting to \(device.name ?? "sensor")…"; central?.connect(device)
+        disconnect(); peripheral = device; device.delegate = self; status = RunCopy.t("Connecting to {0}…", "\(device.name ?? "sensor")"); central?.connect(device)
     }
     func disconnect() {
         stopScan(); scanTimeout?.cancel()
         if let peripheral { central?.cancelPeripheralConnection(peripheral) }
-        peripheral = nil; devices = []; bpm = nil; lastPulse = nil; status = "No heart-rate sensor connected"
+        peripheral = nil; devices = []; bpm = nil; lastPulse = nil; status = RunCopy.t("No heart-rate sensor connected")
     }
-    func expire() { if let lastPulse, Date().timeIntervalSince(lastPulse) > 15 { bpm = nil; status = "Waiting for fresh heart-rate data" } }
+    func expire() { if let lastPulse, Date().timeIntervalSince(lastPulse) > 15 { bpm = nil; status = RunCopy.t("Waiting for fresh heart-rate data") } }
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         if central.state == .poweredOn && pendingScan { beginScan() }
-        else if central.state != .poweredOn { stopScan(); bpm = nil; status = "Bluetooth is unavailable. Check permission and Bluetooth in Settings." }
+        else if central.state != .poweredOn { stopScan(); bpm = nil; status = RunCopy.t("Bluetooth is unavailable. Check permission and Bluetooth in Settings.") }
     }
     func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral, advertisementData: [String: Any], rssi RSSI: NSNumber) {
         if !devices.contains(where: { $0.identifier == peripheral.identifier }) { devices.append(peripheral) }
     }
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) { peripheral.discoverServices([service]) }
-    func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) { status = "Couldn’t connect. Retry pairing your sensor." }
+    func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) { status = RunCopy.t("Couldn’t connect. Retry pairing your sensor.") }
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
         guard self.peripheral?.identifier == peripheral.identifier else { return }
-        bpm = nil; status = "Sensor disconnected. Reconnect to resume heart-rate recording."
+        bpm = nil; status = RunCopy.t("Sensor disconnected. Reconnect to resume heart-rate recording.")
     }
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         for service in peripheral.services ?? [] { peripheral.discoverCharacteristics([measurement], for: service) }
     }
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         for characteristic in service.characteristics ?? [] where characteristic.uuid == measurement { peripheral.setNotifyValue(true, for: characteristic) }
-        status = "Connected to \(peripheral.name ?? "heart-rate sensor")"
+        status = RunCopy.t("Connected to {0}", "\(peripheral.name ?? "heart-rate sensor")")
     }
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
         guard self.peripheral?.identifier == peripheral.identifier else { return }
@@ -110,14 +110,14 @@ import ActivityKit
     private let health = HKHealthStore()
     func save(_ run: PhoneRecording, includeRoute: Bool) async {
         guard !busy else { return }; busy = true; defer { busy = false }
-        guard HKHealthStore.isHealthDataAvailable(), let end = run.endedAt else { status = "Apple Health is unavailable on this device."; return }
+        guard HKHealthStore.isHealthDataAvailable(), let end = run.endedAt else { status = RunCopy.t("Apple Health is unavailable on this device."); return }
         let workoutType = HKObjectType.workoutType(), routeType = HKSeriesType.workoutRoute()
         let heart = HKQuantityType.quantityType(forIdentifier: .heartRate)!
         var share: Set<HKSampleType> = [workoutType, heart]
         if includeRoute { share.insert(routeType) }
         do {
             try await health.requestAuthorization(toShare: share, read: [])
-            guard health.authorizationStatus(for: workoutType) == .sharingAuthorized else { status = "Allow workout saving in Apple Health settings, then retry."; return }
+            guard health.authorizationStatus(for: workoutType) == .sharingAuthorized else { status = RunCopy.t("Allow workout saving in Apple Health settings, then retry."); return }
             // Stable sync metadata prevents repeated exports from creating duplicate workouts.
             let workout = HKWorkout(activityType: .running, start: run.startedAt, end: end, duration: run.seconds, totalEnergyBurned: nil, totalDistance: HKQuantity(unit: .meter(), doubleValue: run.distance), metadata: [HKMetadataKeySyncIdentifier: "runanalytics:" + run.id.uuidString, HKMetadataKeySyncVersion: 1, HKMetadataKeyIndoorWorkout: false])
             try await health.save(workout)
@@ -130,13 +130,13 @@ import ActivityKit
                         health.add(samples, to: workout) { success, error in
                             if let error { continuation.resume(throwing: error) }
                             else if success { continuation.resume() }
-                            else { continuation.resume(throwing: NSError(domain: "RunAnalyticsHealth", code: 1, userInfo: [NSLocalizedDescriptionKey: "Heart-rate samples could not be added to the workout."])) }
+                            else { continuation.resume(throwing: NSError(domain: "RunAnalyticsHealth", code: 1, userInfo: [NSLocalizedDescriptionKey: RunCopy.t("Heart-rate samples could not be added to the workout.")])) }
                         }
                     }
                 }
             }
             if includeRoute, !run.fixes.isEmpty {
-                guard health.authorizationStatus(for: routeType) == .sharingAuthorized else { status = "Workout saved. Route permission was declined."; return }
+                guard health.authorizationStatus(for: routeType) == .sharingAuthorized else { status = RunCopy.t("Workout saved. Route permission was declined."); return }
                 // Separate route segments are inserted in timestamp order; no synthetic locations.
                 for (segment, fixes) in Dictionary(grouping: run.fixes, by: \.segment).sorted(by: { $0.key < $1.key }) {
                     let builder = HKWorkoutRouteBuilder(healthStore: health, device: .local())
@@ -145,8 +145,8 @@ import ActivityKit
                     _ = try await builder.finishRoute(with: workout, metadata: [HKMetadataKeySyncIdentifier: "runanalytics:route:\(run.id.uuidString):\(segment)", HKMetadataKeySyncVersion: 1])
                 }
             }
-            status = includeRoute ? "Workout and route saved to Apple Health." : "Workout saved to Apple Health."
-        } catch { status = "Apple Health saving did not finish. Check permissions and retry. Your RunAnalytics recording is safe." }
+            status = includeRoute ? RunCopy.t("Workout and route saved to Apple Health.") : RunCopy.t("Workout saved to Apple Health.")
+        } catch { status = RunCopy.t("Apple Health saving did not finish. Check permissions and retry. Your RunAnalytics recording is safe.") }
     }
 }
 
@@ -160,9 +160,9 @@ import ActivityKit
         let state = RunActivityAttributes.ContentState(distance: run.distance, seconds: run.seconds, running: run.running, miles: miles)
         let content = ActivityContent(state: state, staleDate: Date().addingTimeInterval(30))
         if activity == nil {
-            guard ActivityAuthorizationInfo().areActivitiesEnabled else { status = "Live Activities are disabled in iPhone Settings."; return }
+            guard ActivityAuthorizationInfo().areActivitiesEnabled else { status = RunCopy.t("Live Activities are disabled in iPhone Settings."); return }
             do { activity = try Activity.request(attributes: RunActivityAttributes(runID: run.id.uuidString), content: content, pushType: nil) }
-            catch { status = "Lock Screen statistics could not start. Recording continues in the app." }
+            catch { status = RunCopy.t("Lock Screen statistics could not start. Recording continues in the app.") }
         } else if let activity { Task { await activity.update(content) } }
     }
     func end() {

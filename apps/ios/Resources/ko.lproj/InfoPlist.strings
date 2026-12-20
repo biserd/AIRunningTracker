@@ -1,0 +1,7 @@
+"NSMicrophoneUsageDescription" = "음성 대화를 시작하면 코치와 대화하세요.";
+"NSCameraUsageDescription" = "Run Analytics는 카메라를 사용하지 않습니다. 통화 라이브러리에 카메라 지원이 있지만 코칭은 마이크만 사용합니다.";
+"NSLocationWhenInUseUsageDescription" = "달리기를 시작하면 경로·거리·페이스를 기록합니다.";
+"NSBluetoothAlwaysUsageDescription" = "선택한 심박 센서를 연결해 달리기 중 심박수를 기록합니다.";
+"NSHealthShareUsageDescription" = "Apple Health 연동을 선택하면 운동 정보를 확인합니다.";
+"NSHealthUpdateUsageDescription" = "내보내기를 선택하면 기록된 달리기와 경로·심박 데이터를 Apple Health에 저장합니다.";
+"NSPhotoLibraryAddUsageDescription" = "‘사진에 저장’ 선택 시 연간 리뷰 영상을 저장합니다. Run Analytics는 사진 라이브러리를 읽지 않습니다.";

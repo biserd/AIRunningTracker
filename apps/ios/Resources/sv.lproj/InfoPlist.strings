@@ -1,0 +1,7 @@
+"NSMicrophoneUsageDescription" = "Prata med din löpcoach när du startar ett röst samtal.";
+"NSCameraUsageDescription" = "Run Analytics använder inte din kamera. Biblioteket har kamerastöd, men coachning använder bara mikrofonen.";
+"NSLocationWhenInUseUsageDescription" = "Spela in rutt, distans och tempo när du startar ett pass.";
+"NSBluetoothAlwaysUsageDescription" = "Anslut en pulssensor du väljer för att registrera puls under dina pass.";
+"NSHealthShareUsageDescription" = "Få åtkomst till träningsinfo när du väljer Apple Health‑integration.";
+"NSHealthUpdateUsageDescription" = "Spara inspelade pass, rutter och pulsmätning till Apple Health när du väljer Export.";
+"NSPhotoLibraryAddUsageDescription" = "Spara ditt Årsöversikt‑klipp när du väljer Spara till bilder. Run Analytics läser inte ditt bildbibliotek.";

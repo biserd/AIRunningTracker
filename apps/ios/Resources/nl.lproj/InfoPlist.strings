@@ -1,0 +1,7 @@
+"NSMicrophoneUsageDescription" = "Praat met je loopcoach bij het starten van een spraakgesprek.";
+"NSCameraUsageDescription" = "Run Analytics gebruikt je camera niet. De belbibliotheek ondersteunt camera, maar coaching gebruikt alleen je microfoon.";
+"NSLocationWhenInUseUsageDescription" = "Registreer je route, afstand en tempo bij het starten van een run.";
+"NSBluetoothAlwaysUsageDescription" = "Verbind een door jou gekozen hartslagmeter om je hartslag tijdens runs te registreren.";
+"NSHealthShareUsageDescription" = "Bekijk trainingsinfo bij inschakeling van Apple Health.";
+"NSHealthUpdateUsageDescription" = "Exporteer je opnames, routes en hartslag naar Apple Health.";
+"NSPhotoLibraryAddUsageDescription" = "Sla je Jaaroverzicht op als je 'Opslaan naar Foto's' kiest. Run Analytics leest je fotobibliotheek niet.";

@@ -19,9 +19,9 @@ struct MileageProgressCard: View {
     private var selectedIndex: Int { min(max(selection ?? (buckets.count - 1), 0), max(buckets.count - 1, 0)) }
 
     var body: some View {
-        InsightCard(title: "Running distance", symbol: "chart.bar.xaxis", color: RunBrand.orange) {
+        InsightCard(title: RunCopy.t("Running distance"), symbol: "chart.bar.xaxis", color: RunBrand.orange) {
             Picker("Distance period", selection: $period) {
-                ForEach(MileagePeriod.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(MileagePeriod.allCases) { Text(RunCopy.t($0.rawValue)).tag($0) }
             }.pickerStyle(.segmented).accessibilityIdentifier("mileage-period")
             if buckets.isEmpty {
                 Text("Your weekly and monthly distance will appear after your runs sync.")
@@ -39,9 +39,9 @@ struct MileageProgressCard: View {
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 chart
-                Text(period == .weekly ? "Tap a week · Monday–Sunday" : "Tap a month to see its total")
+                Text(period == .weekly ? RunCopy.t("Tap a week · Monday–Sunday") : RunCopy.t("Tap a month to see its total"))
                     .font(.caption).foregroundStyle(.secondary)
-                Text("Eligible synced runs · \(unit) · UTC dates")
+                Text(RunCopy.t("Eligible synced runs · {0} · UTC dates", "\(unit)"))
                     .font(.caption2).foregroundStyle(.secondary)
             }
         }.onChange(of: period) { _, _ in selection = nil }
@@ -50,7 +50,7 @@ struct MileageProgressCard: View {
 
     private var chart: some View {
         Chart(Array(buckets.enumerated()), id: \.element.id) { index, bucket in
-            BarMark(x: .value("Period", index), y: .value("Distance", bucket.distance(units: calendar.unitPreference)))
+            BarMark(x: .value(RunCopy.t("Period"), index), y: .value(RunCopy.t("Distance"), bucket.distance(units: calendar.unitPreference)))
                 .foregroundStyle(index == selectedIndex ? RunDesign.action : RunDesign.trend)
                 .cornerRadius(4)
                 .accessibilityLabel(detail(bucket))
@@ -82,10 +82,10 @@ struct MileageProgressCard: View {
     private func detail(_ bucket: MileageBucket) -> String {
         let title: String
         if bucket.isCurrent {
-            title = period == .weekly ? "This week so far" : "This month so far"
+            title = period == .weekly ? RunCopy.t("This week so far") : RunCopy.t("This month so far")
         } else {
             title = period == .weekly
-                ? "Week of \(MileageHistory.label(bucket.start, template: "MMMdyyyy"))"
+                ? RunCopy.t("Week of {0}", "\(MileageHistory.label(bucket.start, template: "MMMdyyyy"))")
                 : MileageHistory.label(bucket.start, template: "MMMMyyyy")
         }
         return "\(title) · \(bucket.runs) \(bucket.runs == 1 ? "run" : "runs")"

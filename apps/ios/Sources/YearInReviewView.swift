@@ -90,7 +90,7 @@ struct NativeYearInReview: Decodable {
     }
     func pace(_ seconds: Double) -> String {
         let scaled = seconds * (miles ? 1.609344 : 1)
-        guard scaled.isFinite, scaled >= 0, scaled < Double(Int.max) else { return "Not recorded" }
+        guard scaled.isFinite, scaled >= 0, scaled < Double(Int.max) else { return RunCopy.t("Not recorded") }
         let value = Int(scaled.rounded())
         return "\(value / 60):\(String(format: "%02d", value % 60)) /\(unit)"
     }
@@ -98,9 +98,9 @@ struct NativeYearInReview: Decodable {
         guard inProgress else { return String(year) }
         let parts = asOfDate.split(separator: "-")
         guard parts.count == 3, let month = Int(parts[1]), let day = Int(parts[2]), (1...12).contains(month) else {
-            return "\(year) so far"
+            return RunCopy.t("{0} so far", "\(year)")
         }
-        return "\(year) so far · through \(monthLabel(month)) \(day) UTC"
+        return RunCopy.t("{0} so far · through {1} {2} UTC", "\(year)", "\(monthLabel(month))", "\(day)")
     }
     var overviewHeadline: String {
         if (story?.longestWeekStreak ?? 0) >= 6 { return "You kept showing up." }
@@ -108,16 +108,16 @@ struct NativeYearInReview: Decodable {
             return "You went farther."
         }
         if longestRunMeters >= 21_097.5 { return "You went the distance." }
-        return runCount == 1 ? "One run. Yours." : "The runs that made your year."
+        return runCount == 1 ? "One run. Yours." : RunCopy.t("The runs that made your year.")
     }
     func climbDistance(_ meters: Double) -> String {
-        (meters * (miles ? 3.28084 : 1)).formatted(.number.precision(.fractionLength(0))) + (miles ? " ft" : " m")
+        (meters * (miles ? 3.28084 : 1)).formatted(.number.precision(.fractionLength(0))) + (miles ? RunCopy.t(" ft") : RunCopy.t(" m"))
     }
     // Cumulative ascent compared to the official summit elevation, not a summit claim.
     func everest(_ meters: Double) -> String? {
         let height = 8_848.86
         guard meters.isFinite, meters >= height / 4 else { return nil }
-        return (meters / height).formatted(.number.precision(.fractionLength(0...1))) + "× Everest"
+        return (meters / height).formatted(.number.precision(.fractionLength(0...1))) + RunCopy.t("× Everest")
     }
     static var utc: Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -136,13 +136,13 @@ private enum ReviewChapter: Int, CaseIterable, Identifiable {
     var id: Int { rawValue }
     var label: String {
         switch self {
-        case .overview: "Overview"
-        case .momentum: "By month"
-        case .rhythm: "Running rhythm"
-        case .distance: "Distance mix"
-        case .effort: "Pace & effort"
-        case .comparison: "Year over year"
-        case .closing: "Closing"
+        case .overview: RunCopy.t("Overview")
+        case .momentum: RunCopy.t("By month")
+        case .rhythm: RunCopy.t("Running rhythm")
+        case .distance: RunCopy.t("Distance mix")
+        case .effort: RunCopy.t("Pace & effort")
+        case .comparison: RunCopy.t("Year over year")
+        case .closing: RunCopy.t("Closing")
         }
     }
     var icon: String {
@@ -186,7 +186,7 @@ struct YearInReviewView: View {
                     .id(recap.year).refreshable { await load() }
             } else if let recap, recap.year == year {
                 ScrollView {
-                    ContentUnavailableView("No saved runs for \(year)", systemImage: "figure.run",
+                    ContentUnavailableView(RunCopy.t("No saved runs for {0}", "\(year)"), systemImage: "figure.run",
                         description: Text("Record or sync a run. Once it’s saved to your account, it will count here."))
                 }
             } else if failed {
@@ -296,7 +296,7 @@ struct YearInReviewView: View {
                         if !playing && current == chapters.last { chapter = .overview }
                         playing.toggle()
                     } label: {
-                        Label(playing ? "Pause my year" : "Play my year", systemImage: playing ? "pause.fill" : "play.fill")
+                        Label(playing ? RunCopy.t("Pause my year") : RunCopy.t("Play my year"), systemImage: playing ? "pause.fill" : "play.fill")
                     }
                     .accessibilityIdentifier("review-play-year")
                 }
@@ -337,7 +337,7 @@ struct YearInReviewView: View {
                 }.frame(minHeight: 44)
             }
             .accessibilityLabel("Chapters")
-            .accessibilityValue("\(current.label), \(index + 1) of \(chapters.count)")
+            .accessibilityValue(RunCopy.t("{0}, {1} of {2}", "\(current.label)", "\(index + 1)", "\(chapters.count)"))
             .accessibilityIdentifier("year-in-review-chapters")
             Spacer(minLength: 0)
             Button {
@@ -347,7 +347,7 @@ struct YearInReviewView: View {
                 Image(systemName: last ? "square.and.arrow.up" : "chevron.right").frame(width: 44, height: 44)
             }
             .buttonStyle(.borderedProminent)
-            .accessibilityLabel(last ? "Make a poster" : "Next chapter")
+            .accessibilityLabel(last ? RunCopy.t("Make a poster") : RunCopy.t("Next chapter"))
             .accessibilityIdentifier(last ? "year-in-review-finish-poster" : "year-in-review-next")
         }
         .padding(.horizontal, 20).padding(.vertical, 5)
@@ -410,47 +410,47 @@ struct YearInReviewView: View {
 
     private func chapterTitle(_ item: ReviewChapter, _ data: NativeYearInReview) -> String {
         switch item {
-        case .overview: data.overviewHeadline
-        case .momentum: data.biggestMonth.map { "\(monthLabel($0, full: true)) stood out." } ?? "Run by run."
-        case .rhythm: (data.story?.longestWeekStreak ?? 0) >= 6 ? "\(data.story?.longestWeekStreak ?? 0) weeks in a row." : "Making time to run."
-        case .distance: "Your longest distance."
-        case .effort: data.everest(data.story?.elevationGainMeters ?? 0) != nil ? "The climb adds up." : "The effort adds up."
-        case .comparison: "Two years, side by side."
-        case .closing: data.inProgress ? "The year isn’t over." : "That was your year on the run."
+        case .overview: RunCopy.t(data.overviewHeadline)
+        case .momentum: data.biggestMonth.map { RunCopy.t("{0} stood out.", "\(monthLabel($0, full: true))") } ?? RunCopy.t("Run by run.")
+        case .rhythm: (data.story?.longestWeekStreak ?? 0) >= 6 ? RunCopy.t("{0} weeks in a row.", "\(data.story?.longestWeekStreak ?? 0)") : RunCopy.t("Making time to run.")
+        case .distance: RunCopy.t("Your longest distance.")
+        case .effort: data.everest(data.story?.elevationGainMeters ?? 0) != nil ? RunCopy.t("The climb adds up.") : RunCopy.t("The effort adds up.")
+        case .comparison: RunCopy.t("Two years, side by side.")
+        case .closing: data.inProgress ? RunCopy.t("The year isn’t over.") : RunCopy.t("That was your year on the run.")
         }
     }
 
     private func chapterCaption(_ item: ReviewChapter, _ data: NativeYearInReview) -> String {
         switch item {
-        case .overview: "Here’s what stood out in the runs you logged."
-        case .momentum: "See how your runs and distance added up across the months."
-        case .rhythm: "The weeks and days you made time to get out."
-        case .distance: "The farthest you went in one outing, alongside the rest of your runs."
-        case .effort: "What your devices captured on the runs with enough data."
-        case .comparison: data.inProgress ? "Compare through the same point last year." : "Compare two full calendar years."
-        case .closing: "The numbers tell you how far you went. Only you know which run meant the most."
+        case .overview: RunCopy.t("Here’s what stood out in the runs you logged.")
+        case .momentum: RunCopy.t("See how your runs and distance added up across the months.")
+        case .rhythm: RunCopy.t("The weeks and days you made time to get out.")
+        case .distance: RunCopy.t("The farthest you went in one outing, alongside the rest of your runs.")
+        case .effort: RunCopy.t("What your devices captured on the runs with enough data.")
+        case .comparison: data.inProgress ? RunCopy.t("Compare through the same point last year.") : RunCopy.t("Compare two full calendar years.")
+        case .closing: RunCopy.t("The numbers tell you how far you went. Only you know which run meant the most.")
         }
     }
 
     private func cover(_ item: ReviewChapter, _ data: NativeYearInReview) -> some View {
         VStack(alignment: .leading, spacing: 13) {
-            Text(item == .overview ? data.period : "The closing frame").font(.subheadline.weight(.semibold))
+            Text(item == .overview ? data.period : RunCopy.t("The closing frame")).font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color(uiColor: artwork.tint))
             Text(chapterTitle(item, data)).font(.largeTitle.weight(.heavy)).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("year-in-review-chapter-\(item.rawValue)")
             Text(chapterCaption(item, data)).foregroundStyle(.white.opacity(0.86))
             if item == .overview {
-                Text(data.distanceMeters > 0 ? data.distance(data.distanceMeters) : "\(data.runCount) runs")
+                Text(data.distanceMeters > 0 ? data.distance(data.distanceMeters) : RunCopy.t("{0} runs", "\(data.runCount)"))
                     .font(.system(.largeTitle, design: .rounded).weight(.heavy)).monospacedDigit()
                     .accessibilityIdentifier("year-in-review-total")
-                Text("\(data.runCount.formatted()) runs · \(data.activeDays.formatted()) active days")
+                Text(RunCopy.t("{0} runs · {1} active days", "\(data.runCount.formatted())", "\(data.activeDays.formatted())"))
                     .font(.subheadline.weight(.medium))
                 if data.movingSeconds > 0 {
-                    Text(Duration.seconds(data.movingSeconds).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)) + " moving time")
+                    Text(Duration.seconds(data.movingSeconds).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)) + RunCopy.t(" moving time"))
                         .font(.subheadline)
                 }
                 if data.runCount == 1, let pace = data.story?.paceSecondsPerKm {
-                    Text("Moving pace: \(data.pace(pace))").font(.subheadline)
+                    Text(RunCopy.t("Moving pace: {0}", "\(data.pace(pace))")).font(.subheadline)
                 }
             }
         }
@@ -473,7 +473,7 @@ struct YearInReviewView: View {
 
     private func rhythm(_ story: NativeYearInReview.Story, _ data: NativeYearInReview) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            metrics([("Active weeks", story.activeWeeks.formatted()), ("Longest weekly streak", "\(story.longestWeekStreak) wk")])
+            metrics([(RunCopy.t("Active weeks"), story.activeWeeks.formatted()), (RunCopy.t("Longest weekly streak"), RunCopy.t("{0} wk", "\(story.longestWeekStreak)"))])
             Text("Runs by weekday").font(.headline).accessibilityAddTraits(.isHeader)
             ReviewBars(items: story.weekdays.map { .init(label: reviewWeekday($0.weekday), value: $0.runCount) })
             Text("Weeks start Monday. Weekdays use UTC.").font(.footnote).foregroundStyle(.secondary)
@@ -482,9 +482,9 @@ struct YearInReviewView: View {
 
     private func distances(_ story: NativeYearInReview.Story, _ data: NativeYearInReview) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            metrics([("Longest run", data.longestRunMeters > 0 ? data.distance(data.longestRunMeters) : "Not recorded"),
-                     ("Average run", story.averageRunMeters.map(data.distance) ?? "Not recorded"),
-                     ("Biggest week", story.biggestWeekMeters > 0 ? data.distance(story.biggestWeekMeters) : "Not recorded")])
+            metrics([(RunCopy.t("Longest run"), data.longestRunMeters > 0 ? data.distance(data.longestRunMeters) : RunCopy.t("Not recorded")),
+                     (RunCopy.t("Average run"), story.averageRunMeters.map(data.distance) ?? RunCopy.t("Not recorded")),
+                     (RunCopy.t("Biggest week"), story.biggestWeekMeters > 0 ? data.distance(story.biggestWeekMeters) : RunCopy.t("Not recorded"))])
             Text("Runs by distance").font(.headline).accessibilityAddTraits(.isHeader)
             ReviewBars(items: story.distanceBands.map { .init(label: bandLabel($0.band), value: $0.runCount) })
             Text("Only runs with recorded distance are counted here.").font(.footnote).foregroundStyle(.secondary)
@@ -494,24 +494,24 @@ struct YearInReviewView: View {
     private func effort(_ story: NativeYearInReview.Story, _ data: NativeYearInReview) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             if let pace = story.paceSecondsPerKm {
-                effortMetric("Average moving pace", data.pace(pace),
-                    "Based on \(story.paceRunCount.formatted()) of \(data.runCount.formatted()) runs with distance and moving time.")
+                effortMetric(RunCopy.t("Average moving pace"), data.pace(pace),
+                    RunCopy.t("Based on {0} of {1} runs with distance and moving time.", "\(story.paceRunCount.formatted())", "\(data.runCount.formatted())"))
             }
             if let ascent = story.elevationGainMeters, ascent > 0 {
                 if story.paceSecondsPerKm != nil { Divider() }
                 let milestone = data.everest(ascent)
-                effortMetric("Recorded elevation gain", milestone ?? data.climbDistance(ascent),
-                    "\(milestone == nil ? "" : data.climbDistance(ascent) + " of total ascent. ")Elevation recorded on \(story.elevationRunCount.formatted()) of \(data.runCount.formatted()) runs.")
+                effortMetric(RunCopy.t("Recorded elevation gain"), milestone ?? data.climbDistance(ascent),
+                    RunCopy.t("{0}Elevation recorded on {1} of {2} runs.", "\(milestone == nil ? "" : data.climbDistance(ascent) + " of total ascent. ")", "\(story.elevationRunCount.formatted())", "\(data.runCount.formatted())"))
             }
             if let steps = story.milestones?.steps {
                 Divider()
-                effortMetric("Steps on your runs", steps.total.formatted(),
-                    "\(steps.recordedRuns.formatted()) runs with recorded steps; \(steps.estimatedRuns.formatted()) estimated from cadence. Not included in your poster.")
+                effortMetric(RunCopy.t("Steps on your runs"), steps.total.formatted(),
+                    RunCopy.t("{0} runs with recorded steps; {1} estimated from cadence. Not included in your poster.", "\(steps.recordedRuns.formatted())", "\(steps.estimatedRuns.formatted())"))
             }
             if let energy = story.milestones?.energy {
                 Divider()
-                effortMetric("Device-reported energy", "\(energy.kilocalories.formatted()) kcal",
-                    "From \(energy.runCount.formatted()) runs. Not included in your poster.")
+                effortMetric(RunCopy.t("Device-reported energy"), RunCopy.t("{0} kcal", "\(energy.kilocalories.formatted())"),
+                    RunCopy.t("From {0} runs. Not included in your poster.", "\(energy.runCount.formatted())"))
             }
         }.recapPanel()
     }
@@ -527,18 +527,18 @@ struct YearInReviewView: View {
     @ViewBuilder private func comparison(_ story: NativeYearInReview.Story, _ data: NativeYearInReview) -> some View {
         if let previous = story.previous {
             VStack(alignment: .leading, spacing: 12) {
-                Text(data.inProgress ? "Comparing the same point in each year. UTC dates." : "Comparing two complete calendar years.")
+                Text(data.inProgress ? RunCopy.t("Comparing the same point in each year. UTC dates.") : RunCopy.t("Comparing two complete calendar years."))
                     .font(.subheadline).foregroundStyle(.secondary)
-                metrics([("\(data.year) distance", data.distance(data.distanceMeters)),
-                         ("\(previous.year) distance", data.distance(previous.distanceMeters)),
-                         ("Runs", "\(data.runCount.formatted()) vs \(previous.runCount.formatted())")])
+                metrics([(RunCopy.t("{0} distance", "\(data.year)"), data.distance(data.distanceMeters)),
+                         (RunCopy.t("{0} distance", "\(previous.year)"), data.distance(previous.distanceMeters)),
+                         (RunCopy.t("Runs"), RunCopy.t("{0} vs {1}", "\(data.runCount.formatted())", "\(previous.runCount.formatted())"))])
                 Text("Cumulative distance").font(.headline).accessibilityAddTraits(.isHeader)
                 ReviewComparisonChart(data: data, previous: previous)
             }.recapPanel()
         } else {
             VStack(alignment: .leading, spacing: 9) {
                 Text("No earlier runs in this period").font(.title2.bold())
-                Text("There’s nothing to compare yet. The other chapters show what you logged in \(data.year).")
+                Text(RunCopy.t("There’s nothing to compare yet. The other chapters show what you logged in {0}.", "\(data.year)"))
                     .foregroundStyle(.secondary)
             }.recapPanel()
         }
@@ -637,10 +637,10 @@ func reviewWeekday(_ weekday: Int) -> String {
 }
 func bandLabel(_ band: String) -> String {
     switch band {
-    case "under5k": "Under 5K"
-    case "fiveTo10k": "5K to under 10K"
-    case "tenToHalf": "10K to under half"
-    default: "Half marathon or longer"
+    case "under5k": RunCopy.t("Under 5K")
+    case "fiveTo10k": RunCopy.t("5K to under 10K")
+    case "tenToHalf": RunCopy.t("10K to under half")
+    default: RunCopy.t("Half marathon or longer")
     }
 }
 
@@ -660,7 +660,7 @@ struct ReviewBars: View {
                 ProgressView(value: Double(item.value), total: peak).tint(RunDesign.action).accessibilityHidden(true)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(item.label).accessibilityValue("\(item.value.formatted()) runs")
+            .accessibilityLabel(item.label).accessibilityValue(RunCopy.t("{0} runs", "\(item.value.formatted())"))
         }
     }
 }
@@ -676,9 +676,9 @@ struct ReviewMomentum: View {
     private var mode: Metric { data.distanceMeters > 0 ? metric : .runs }
     private var title: String {
         switch mode {
-        case .runs: "Runs by month"
-        case .distance: "Distance by month"
-        case .total: "Running total"
+        case .runs: RunCopy.t("Runs by month")
+        case .distance: RunCopy.t("Distance by month")
+        case .total: RunCopy.t("Running total")
         }
     }
     private var rows: [NativeYearInReview.Month] { data.visibleMonths.sorted { $0.month < $1.month } }
@@ -707,7 +707,7 @@ struct ReviewMomentum: View {
     }
     private func scaled(_ n: Double) -> Double { mode == .runs ? n : data.scaledDistance(n) }
     private func summary(_ item: NativeYearInReview.Month) -> String {
-        let prefix = mode == .total ? "Through " : ""
+        let prefix = mode == .total ? RunCopy.t("Through ") : ""
         let text = "\(prefix)\(monthLabel(item.month, full: true)): \(label(value(item)))"
         guard let last = data.story?.previous, let old = prior(item.month) else { return text }
         return text + " · \(last.year): \(label(old))"
@@ -721,7 +721,7 @@ struct ReviewMomentum: View {
                 if data.distanceMeters > 0 {
                     Picker("Chart measure", selection: $metric) {
                         ForEach(Metric.allCases, id: \.self) { option in
-                            Text(option.rawValue).tag(option)
+                            Text(RunCopy.t(option.rawValue)).tag(option)
                         }
                     }
                     .pickerStyle(.segmented).frame(minHeight: 44)
@@ -737,10 +737,10 @@ struct ReviewMomentum: View {
                 } else {
                     chart
                     if let previous = data.story?.previous {
-                        Text("Bars: \(data.year.formatted(.number.grouping(.never))) · Dashes: \(String(previous.year))")
+                        Text(RunCopy.t("Bars: {0} · Dashes: {1}", "\(data.year.formatted(.number.grouping(.never)))", "\(String(previous.year))"))
                             .font(.caption).foregroundStyle(.secondary)
                     }
-                    DisclosureGroup("Monthly values") { monthDetails.padding(.top, 8) }.frame(minHeight: 44)
+                    DisclosureGroup(RunCopy.t("Monthly values")) { monthDetails.padding(.top, 8) }.frame(minHeight: 44)
                 }
             }.recapPanel()
         }
@@ -749,19 +749,19 @@ struct ReviewMomentum: View {
     private var chart: some View {
         Chart(rows) { item in
             let x = Double(item.month)
-            BarMark(x: .value("Month", x), y: .value(mode == .runs ? "Runs" : data.unit, scaled(value(item))))
+            BarMark(x: .value(RunCopy.t("Month"), x), y: .value(mode == .runs ? RunCopy.t("Runs") : data.unit, scaled(value(item))))
                 .foregroundStyle(item.month == current ? RunDesign.action : RunDesign.trend)
                 .cornerRadius(3)
                 .accessibilityLabel(summary(item))
             if let old = prior(item.month) {
-                RuleMark(xStart: .value("Start", x - 0.37), xEnd: .value("End", x + 0.37),
-                         y: .value("Last year", scaled(old)))
+                RuleMark(xStart: .value(RunCopy.t("Start"), x - 0.37), xEnd: .value(RunCopy.t("End"), x + 0.37),
+                         y: .value(RunCopy.t("Last year"), scaled(old)))
                     .foregroundStyle(Color.primary)
                     .lineStyle(StrokeStyle(lineWidth: 2, dash: [4, 2]))
                     .accessibilityHidden(true)
             }
             if item.month == current {
-                RuleMark(x: .value("Selected", x)).foregroundStyle(Color.primary.opacity(0.35))
+                RuleMark(x: .value(RunCopy.t("Selected"), x)).foregroundStyle(Color.primary.opacity(0.35))
                     .accessibilityHidden(true)
             }
         }
@@ -800,13 +800,13 @@ private struct ReviewComparisonChart: View {
         let prior = points(previous.months.filter { $0.month <= data.monthLimit }, year: previous.year)
         if !typeSize.isAccessibilitySize {
             Chart(current + prior) { p in
-                LineMark(x: .value("Month", Double(p.month)), y: .value(data.unit, data.scaledDistance(p.meters)), series: .value("Year", p.year))
+                LineMark(x: .value(RunCopy.t("Month"), Double(p.month)), y: .value(data.unit, data.scaledDistance(p.meters)), series: .value(RunCopy.t("Year"), p.year))
                     .foregroundStyle(p.year == data.year ? RunDesign.action : Color.secondary)
                     .lineStyle(StrokeStyle(lineWidth: 2, dash: p.year == data.year ? [] : [4, 4]))
                     .accessibilityLabel("\(p.year), \(monthLabel(p.month, full: true))")
                     .accessibilityValue(data.distance(p.meters))
                 if current.count == 1 {
-                    PointMark(x: .value("Month", Double(p.month)), y: .value(data.unit, data.scaledDistance(p.meters)))
+                    PointMark(x: .value(RunCopy.t("Month"), Double(p.month)), y: .value(data.unit, data.scaledDistance(p.meters)))
                         .foregroundStyle(p.year == data.year ? RunDesign.action : Color.secondary).accessibilityHidden(true)
                 }
             }
@@ -818,9 +818,9 @@ private struct ReviewComparisonChart: View {
                 }
             }
             .frame(height: 175)
-            Text("\(data.year): solid line. \(previous.year): dashed line.").font(.footnote).foregroundStyle(.secondary)
+            Text(RunCopy.t("{0}: solid line. {1}: dashed line.", "\(data.year)", "\(previous.year)")).font(.footnote).foregroundStyle(.secondary)
         }
-        DisclosureGroup("Compare monthly totals") {
+        DisclosureGroup(RunCopy.t("Compare monthly totals")) {
             ForEach(current) { point in
                 VStack(alignment: .leading, spacing: 3) {
                     Text(monthLabel(point.month, full: true)).fontWeight(.semibold)

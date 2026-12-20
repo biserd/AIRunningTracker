@@ -76,9 +76,9 @@ enum APIError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .server(_, let message): return message
-        case .invalidResponse: return "The server returned an unexpected response. Please retry."
-        case .missingSession: return "Please sign in again."
-        case .keychain: return "Your sign-in could not be stored securely. Please retry."
+        case .invalidResponse: return RunCopy.t("The server returned an unexpected response. Please retry.")
+        case .missingSession: return RunCopy.t("Please sign in again.")
+        case .keychain: return RunCopy.t("Your sign-in could not be stored securely. Please retry.")
         }
     }
 }
@@ -88,13 +88,13 @@ enum SignInLink {
         guard let url = URLComponents(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
               url.scheme == "https", url.host == "new.aitracker.run", url.port == nil,
               url.user == nil, url.password == nil, url.path == "/auth/magic-link" else {
-            throw APIError.server(400, "Paste the AITracker coach sign-in link from your email.")
+            throw APIError.server(400, RunCopy.t("Paste the AITracker coach sign-in link from your email."))
         }
         let items = (url.fragment.flatMap { URLComponents(string: "?" + $0)?.queryItems } ?? []) + (url.queryItems ?? [])
         let tokens = items.filter { $0.name == "token" }
         guard tokens.count == 1, let token = tokens.first?.value,
               !token.isEmpty, token.count <= 4000 else {
-            throw APIError.server(400, "Paste the AITracker coach sign-in link from your email.")
+            throw APIError.server(400, RunCopy.t("Paste the AITracker coach sign-in link from your email."))
         }
         return token
     }
@@ -105,7 +105,7 @@ enum SignInEmail {
         let email = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard email.count <= 254,
               email.range(of: #"^[^\s@]+@[^\s@]+\.[^\s@]+$"#, options: .regularExpression) != nil else {
-            throw APIError.server(400, "Enter a valid email address to receive your sign-in link.")
+            throw APIError.server(400, RunCopy.t("Enter a valid email address to receive your sign-in link."))
         }
         return email
     }

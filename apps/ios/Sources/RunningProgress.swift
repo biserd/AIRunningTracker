@@ -48,10 +48,10 @@ struct RunAnalysisView:View {
             } else if let recap {
                 Label("Focus for your next run",systemImage:"scope").font(.headline).foregroundStyle(RunBrand.orange)
                 Text(recap.coachingCue)
-                DisclosureGroup("Full run analysis") {
+                DisclosureGroup(RunCopy.t("Full run analysis")) {
                     VStack(alignment:.leading,spacing:12) {
                         ForEach(Array(recap.recapBullets.enumerated()),id:\.offset) { _,bullet in Text(bullet) }
-                        Text("Next: \(recap.nextStep.replacingOccurrences(of:"_",with:" ").capitalized)").font(.headline).foregroundStyle(RunBrand.teal)
+                        Text(RunCopy.t("Next: {0}", "\(recap.nextStep.replacingOccurrences(of:"_",with:" ").capitalized)")).font(.headline).foregroundStyle(RunBrand.teal)
                         Text(recap.nextStepRationale)
                         ForEach(recap.confidenceFlags ?? [],id:\.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
                     }.padding(.vertical,8)
@@ -83,8 +83,8 @@ struct RunAnalysisView:View {
                 guard !Task.isCancelled else { return }
                 loading=false; preparing=false
                 if case APIError.server(let status,_)=error, status==402 || status==403 {
-                    failure="Coach analysis requires access through your current plan."
-                } else { failure="Coach analysis could not load. Your run details are still available." }
+                    failure=RunCopy.t("Coach analysis requires access through your current plan.")
+                } else { failure=RunCopy.t("Coach analysis could not load. Your run details are still available.") }
                 return
             }
             if attempt<14 {
@@ -106,14 +106,14 @@ struct RunningProgressView:View {
         ScrollView {
             VStack(spacing:20) {
                 VStack(spacing: 0) {
-                    NavigationLink(value: ProgressRoute.history) { progressLink("Run history", symbol: "figure.run") }
+                    NavigationLink(value: ProgressRoute.history) { progressLink(RunCopy.t("Run history"), symbol: "figure.run") }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("open-coaching-run-history")
                     Divider()
-                    NavigationLink { CoachInsightsView().id(store.snapshot?.runner.id) } label: { progressLink("Coach insights", symbol: "sparkles") }.buttonStyle(.plain)
+                    NavigationLink { CoachInsightsView().id(store.snapshot?.runner.id) } label: { progressLink(RunCopy.t("Coach insights"), symbol: "sparkles") }.buttonStyle(.plain)
                 }.padding(.horizontal).background(RunBrand.surface, in: RoundedRectangle(cornerRadius: 18))
                 if store.snapshot == nil && score == nil && calendar == nil && !loading {
-                    ContentUnavailableView("Progress not loaded", systemImage: "chart.bar.xaxis", description: Text("Pull down to refresh your running data."))
+                    ContentUnavailableView(RunCopy.t("Progress not loaded"), systemImage: "chart.bar.xaxis", description: Text("Pull down to refresh your running data."))
                 }
                 if loading { ProgressView("Reading your progress…") }
                 if !failures.isEmpty {
@@ -124,17 +124,17 @@ struct RunningProgressView:View {
                     MileageProgressCard(calendar: calendar)
                 }
                 if let score {
-                    InsightCard(title:"Runner Score",symbol:"trophy",color:RunBrand.orange) {
+                    InsightCard(title:RunCopy.t("Runner Score"),symbol:"trophy",color:RunBrand.orange) {
                         Text("\(Int(score.totalScore.rounded())) / 100").font(.largeTitle.bold()).foregroundStyle(RunBrand.orange)
-                        Text("Strava · Last 30 days · \(score.recentRunCount) runs").font(.caption).foregroundStyle(.secondary)
+                        Text(RunCopy.t("Strava · Last 30 days · {0} runs", "\(score.recentRunCount)")).font(.caption).foregroundStyle(.secondary)
                         if score.isProvisional { Text("Early estimate. More runs will build a clearer picture.").font(.callout) }
                         Text(String(format:"%+.0f runs versus the previous 30 days",score.trends.monthlyChange)).font(.callout)
-                        DisclosureGroup("Score breakdown") {
+                        DisclosureGroup(RunCopy.t("Score breakdown")) {
                             VStack(spacing:12) {
-                                component("Consistency",score.components.consistency)
-                                component("Performance",score.components.performance)
-                                component("Volume",score.components.volume)
-                                component("Improvement",score.components.improvement)
+                                component(RunCopy.t("Consistency"),score.components.consistency)
+                                component(RunCopy.t("Performance"),score.components.performance)
+                                component(RunCopy.t("Volume"),score.components.volume)
+                                component(RunCopy.t("Improvement"),score.components.improvement)
                             }.padding(.top,12)
                         }
                     }
@@ -188,11 +188,11 @@ struct RunningProgressView:View {
         guard !Task.isCancelled,store.snapshot?.runner.id==id,!store.needsSignIn else { return }
         switch results.0 {
         case .success(let value): score=value
-        case .failure: failures.append(score == nil ? "Runner Score could not load." : "Runner Score could not refresh. Showing the previous score.")
+        case .failure: failures.append(score == nil ? RunCopy.t("Runner Score could not load.") : RunCopy.t("Runner Score could not refresh. Showing the previous score."))
         }
         switch results.1 {
         case .success(let value): calendar=value
-        case .failure: failures.append(calendar == nil ? "Running distance and activity calendar could not load." : "Mileage and activity calendar could not refresh. Showing the previous data.")
+        case .failure: failures.append(calendar == nil ? RunCopy.t("Running distance and activity calendar could not load.") : RunCopy.t("Mileage and activity calendar could not refresh. Showing the previous data."))
         }
     }
     @MainActor private func fetch<T>(_ action:() async throws -> T) async -> Result<T,Error> { do { return .success(try await action()) } catch { return .failure(error) } }

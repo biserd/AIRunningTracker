@@ -33,7 +33,7 @@ struct CoachMessageContent: View {
                 Text("Sources").font(.caption).foregroundStyle(.secondary)
                 ForEach(message.urls, id: \.absoluteString) { url in
                     Link(destination: url) {
-                        Label(url.host ?? "View source", systemImage: "arrow.up.right.square")
+                        Label(url.host ?? RunCopy.t("View source"), systemImage: "arrow.up.right.square")
                             .font(.callout)
                     }
                     .tint(RunBrand.orange)

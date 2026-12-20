@@ -1,0 +1,7 @@
+"NSMicrophoneUsageDescription" = "Sprich mit deinem Laufcoach, wenn du ein Sprachgespräch startest.";
+"NSCameraUsageDescription" = "Run Analytics nutzt deine Kamera nicht. Die Anrufbibliothek unterstützt die Kamera, aber das Coaching verwendet nur dein Mikrofon.";
+"NSLocationWhenInUseUsageDescription" = "Nimm Route, Distanz und Tempo auf, wenn du einen Lauf startest.";
+"NSBluetoothAlwaysUsageDescription" = "Verbinde einen ausgewählten Herzfrequenzsensor, um die Herzfrequenz während deiner Läufe aufzuzeichnen.";
+"NSHealthShareUsageDescription" = "Greife auf Trainingsdaten zu, wenn du die Apple‑Health‑Integration wählst.";
+"NSHealthUpdateUsageDescription" = "Speichere deine aufgezeichneten Läufe, optional Routen und Herzfrequenz in Apple Health, wenn du Export wählst.";
+"NSPhotoLibraryAddUsageDescription" = "Speichere dein Jahresrückblick‑Video, wenn du „In Fotos speichern“ wählst. Run Analytics liest deine Fotobibliothek nicht.";

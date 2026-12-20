@@ -27,7 +27,7 @@ import StoreKit
             for await result in Transaction.updates {
                 guard !Task.isCancelled,let self else { return }
                 do { try await self.accept(result) }
-                catch { self.error="Your purchase needs to finish syncing. Please restore purchases." }
+                catch { self.error=RunCopy.t("Your purchase needs to finish syncing. Please restore purchases.") }
             }
         }
         await reloadProducts()
@@ -39,7 +39,7 @@ import StoreKit
         defer { loadingProducts=false }
         error=nil
         do { products=try await Product.products(for:Self.productIDs).sorted { $0.price < $1.price } }
-        catch { self.error="Apple subscription options could not load. Please retry." }
+        catch { self.error=RunCopy.t("Apple subscription options could not load. Please retry.") }
     }
     func stop() { updates?.cancel(); updates=nil; products=[]; pendingProductID=nil; state = .idle; error=nil }
     deinit { updates?.cancel() }
@@ -53,17 +53,17 @@ import StoreKit
             case .userCancelled:state = .cancelled
             @unknown default:state = .idle
             }
-        } catch { state = .idle; self.error="We could not confirm your subscription. Restore purchases before trying to buy again." }
+        } catch { state = .idle; self.error=RunCopy.t("We could not confirm your subscription. Restore purchases before trying to buy again.") }
     }
     func restore() async {
         error=nil
         do { try await AppStore.sync(); await reconcile() }
-        catch { self.error="Purchases could not be restored. Please retry." }
+        catch { self.error=RunCopy.t("Purchases could not be restored. Please retry.") }
     }
     private func reconcile() async {
         for await result in Transaction.currentEntitlements {
             do { try await accept(result) }
-            catch { self.error="A purchase could not be linked to this account. Please contact support." }
+            catch { self.error=RunCopy.t("A purchase could not be linked to this account. Please contact support.") }
         }
     }
     private func accept(_ result:VerificationResult<Transaction>) async throws {

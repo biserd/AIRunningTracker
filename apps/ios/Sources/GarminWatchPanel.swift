@@ -29,8 +29,8 @@ struct GarminRunReport {
         let unit = miles ? 1609.344 : 1000
         let delta = Int((latest.movingTime / latest.distance * unit).rounded())
                   - Int((prior.movingTime / prior.distance * unit).rounded())
-        let pace = delta == 0 ? "Same pace" : "\(abs(delta)) sec/\(miles ? "mi" : "km") \(delta < 0 ? "faster" : "slower")"
-        return pace + " than your previous similar-distance run. Terrain and effort may differ."
+        let pace = delta == 0 ? RunCopy.t("Same pace") : RunCopy.t("{0} sec/{1} {2}", "\(abs(delta))", "\(miles ? "mi" : "km")", "\(delta < 0 ? RunCopy.t("faster") : RunCopy.t("slower"))")
+        return pace + RunCopy.t(" than your previous similar-distance run. Terrain and effort may differ.")
     }
 }
 
@@ -84,15 +84,15 @@ struct GarminWatchPanel: View {
             } else {
                 Text("Your runs are below. A new Garmin run of at least 1 km in the last 30 days unlocks a free summary.")
             }
-            DisclosureGroup("Explore a sample run") {
+            DisclosureGroup(RunCopy.t("Explore a sample run")) {
                 VStack(alignment: .leading, spacing: 8) {
                     Picker("Example distance", selection: $exampleDistance) {
                         Text("5 km").tag(5)
                         Text("10 km").tag(10)
                     }.pickerStyle(.segmented)
-                    Text(exampleDistance == 5 ? "Sample · 27:30 · 5:30/km" : "Sample · 58:00 · 5:48/km")
+                    Text(exampleDistance == 5 ? RunCopy.t("Sample · 27:30 · 5:30/km") : RunCopy.t("Sample · 58:00 · 5:48/km"))
                         .font(.headline)
-                    Text(exampleDistance == 5 ? "6 sec/km faster than the previous example 5K." : "12 sec/km slower than the previous example 10K.")
+                    Text(exampleDistance == 5 ? RunCopy.t("6 sec/km faster than the previous example 5K.") : RunCopy.t("12 sec/km slower than the previous example 10K."))
                     Text("Example only. Not your data.").font(.footnote)
                 }.padding(.vertical, 8)
             }.frame(minHeight: RunDesign.minimumTarget)
@@ -107,15 +107,15 @@ struct GarminWatchPanel: View {
         if let date = run.date { Text(date, style: .date).font(.subheadline).foregroundStyle(.secondary) }
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(alignment: .top))
         layout {
-            RunMetricTile(title: "Distance", value: distance(run.distance))
-            RunMetricTile(title: "Pace", value: runPace(distance: run.distance, seconds: run.movingTime, miles: miles), detail: "min / \(unit)")
+            RunMetricTile(title: RunCopy.t("Distance"), value: distance(run.distance))
+            RunMetricTile(title: RunCopy.t("Pace"), value: runPace(distance: run.distance, seconds: run.movingTime, miles: miles), detail: RunCopy.t("min / {0}", "\(unit)"))
         }
         if let change = report.difference(miles: miles) {
             Text(change).font(.headline)
         } else {
             Text("Your benchmark for runs within 20% of this distance.")
         }
-        Text("Last 30 days in this feed: \(distance(report.meters)) across \(report.count) Garmin \(report.count == 1 ? "run" : "runs").")
+        Text(RunCopy.t("Last 30 days in this feed: {0} across {1} Garmin {2}.", "\(distance(report.meters))", "\(report.count)", "\(report.count == 1 ? RunCopy.t("run") : RunCopy.t("runs"))"))
             .font(.subheadline).foregroundStyle(RunDesign.mutedText)
         Button("Open this run") { open(run) }.buttonStyle(RunActionStyle())
             .accessibilityIdentifier("garmin-open-run")

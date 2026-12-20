@@ -50,7 +50,7 @@ struct ActivityContributionCard: View {
     private var maximum: Double { max(1, calendar.days.map(\.totalDistanceKm).filter(\.isFinite).max() ?? 0) }
 
     var body: some View {
-        InsightCard(title: "Activity calendar", symbol: "calendar", color: RunDesign.trend) {
+        InsightCard(title: RunCopy.t("Activity calendar"), symbol: "calendar", color: RunDesign.trend) {
             if weeks.isEmpty { Text("Your activity grid will appear when your runs sync.").foregroundStyle(.secondary) }
             else {
                 Picker("Activity history", selection: $showAll) {
@@ -61,7 +61,7 @@ struct ActivityContributionCard: View {
                 HStack(alignment: .top, spacing: 6) {
                     VStack(spacing: 4) {
                         Color.clear.frame(height: 24)
-                        ForEach(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], id: \.self) { day in
+                        ForEach([RunCopy.t("Sun"), RunCopy.t("Mon"), RunCopy.t("Tue"), RunCopy.t("Wed"), RunCopy.t("Thu"), RunCopy.t("Fri"), RunCopy.t("Sat")], id: \.self) { day in
                             Text(day).font(.caption2).foregroundStyle(.secondary).frame(width: 32, height: cell)
                         }
                     }.frame(width: 32).accessibilityHidden(true)

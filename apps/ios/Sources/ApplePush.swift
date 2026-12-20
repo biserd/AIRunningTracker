@@ -76,7 +76,7 @@ struct AppleReminder: Decodable, Identifiable {
     @Published var enabled = false
     @Published var reminders = true
     @Published var runs = true
-    @Published var status = "Off"
+    @Published var status = RunCopy.t("Off")
     @Published var items: [AppleReminder] = []
     @Published var busy = false
     private var token: String?
@@ -96,7 +96,7 @@ struct AppleReminder: Decodable, Identifiable {
         enabled = UserDefaults.standard.bool(forKey: key("enabled"))
         reminders = UserDefaults.standard.object(forKey: key("reminders")) as? Bool ?? true
         runs = UserDefaults.standard.object(forKey: key("runs")) as? Bool ?? true
-        status = enabled ? "Connecting…" : "Off"
+        status = enabled ? RunCopy.t("Connecting…") : RunCopy.t("Off")
         if enabled { await resume() }
     }
     func resume() async {
@@ -108,7 +108,7 @@ struct AppleReminder: Decodable, Identifiable {
         } else {
             if let api { let _: OK? = try? await api.applePush("unregister", body: ["installation": installation]) }
             clearLocalDelivery()
-            status = "Notifications are off in iOS Settings"
+            status = RunCopy.t("Notifications are off in iOS Settings")
         }
     }
     func enable() async throws {
@@ -116,8 +116,8 @@ struct AppleReminder: Decodable, Identifiable {
         let current = epoch
         let allowed = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
         guard current == epoch else { return }
-        guard allowed else { status = "Allow notifications in iOS Settings"; return }
-        enabled = true; UserDefaults.standard.set(true, forKey: key("enabled")); status = "Connecting…"
+        guard allowed else { status = RunCopy.t("Allow notifications in iOS Settings"); return }
+        enabled = true; UserDefaults.standard.set(true, forKey: key("enabled")); status = RunCopy.t("Connecting…")
         UIApplication.shared.registerForRemoteNotifications()
     }
     func received(token: String) async throws {
@@ -154,7 +154,7 @@ struct AppleReminder: Decodable, Identifiable {
     func disable() async throws {
         guard let api else { return }
         let _: OK = try await api.applePush("unregister", body: ["installation": installation])
-        UserDefaults.standard.set(false, forKey: key("enabled")); enabled = false; status = "Off"
+        UserDefaults.standard.set(false, forKey: key("enabled")); enabled = false; status = RunCopy.t("Off")
         UIApplication.shared.unregisterForRemoteNotifications()
         clearLocalDelivery()
     }
@@ -164,7 +164,7 @@ struct AppleReminder: Decodable, Identifiable {
         // Disable OS delivery immediately, including when logout is offline.
         UIApplication.shared.unregisterForRemoteNotifications()
         clearLocalDelivery()
-        runner = nil; api = nil; token = nil; enabled = false; status = "Off"; items = []
+        runner = nil; api = nil; token = nil; enabled = false; status = RunCopy.t("Off"); items = []
         if let oldAPI { let _: OK? = try? await oldAPI.applePush("unregister", body: ["installation": installation]) }
     }
     private func clearLocalDelivery() {
@@ -196,14 +196,14 @@ struct NativePushSettings: View {
     @ObservedObject var push: ApplePush
     var reminderOnly = false
     @Environment(\.openURL) private var openURL
-    @State private var title = "Time for your run"
+    @State private var title = RunCopy.t("Time for your run")
     @State private var date = Date().addingTimeInterval(3600)
     @State private var saved = false
     @State private var recurrence = "none"
     var body: some View {
         Form {
             if !reminderOnly || !push.enabled || !push.reminders { Section {
-                LabeledContent("Notifications", value: push.status)
+                LabeledContent("Notifications", value: RunCopy.t(push.status))
                 if push.enabled {
                     if push.status != "Connected" { Button("Retry connection") { Task { await push.resume() } } }
                     Toggle("Running reminders", isOn: $push.reminders).onChange(of: push.reminders) { _, _ in perform { try await push.save() } }
@@ -222,7 +222,7 @@ struct NativePushSettings: View {
                     Picker("Repeat",selection:$recurrence) { Text("Once").tag("none");Text("Daily").tag("daily");Text("Weekly").tag("weekly") }
                 }
             }
-        }.navigationTitle(reminderOnly ? "Apple reminder" : "Notifications").disabled(push.busy)
+        }.navigationTitle(reminderOnly ? RunCopy.t("Apple reminder") : RunCopy.t("Notifications")).disabled(push.busy)
             .toolbar {
                 if reminderOnly && push.enabled && push.reminders {
                     ToolbarItem(placement:.confirmationAction) {

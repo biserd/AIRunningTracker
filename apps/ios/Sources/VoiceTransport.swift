@@ -61,7 +61,7 @@ import WebRTC
         configuration.sdpSemantics = .unifiedPlan
         let constraints = RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
         guard let peer = Self.factory.peerConnection(with: configuration, constraints: constraints, delegate: self) else {
-            throw APIError.server(503, "Could not start native audio.")
+            throw APIError.server(503, RunCopy.t("Could not start native audio."))
         }
         self.peer = peer
         let source = Self.factory.audioSource(with: constraints)
@@ -69,7 +69,7 @@ import WebRTC
         self.track = track
         peer.add(track, streamIds: ["coach-audio"])
         guard let channel = peer.dataChannel(forLabel: "oai-events", configuration: RTCDataChannelConfiguration()) else {
-            throw APIError.server(503, "Could not start voice controls.")
+            throw APIError.server(503, RunCopy.t("Could not start voice controls."))
         }
         self.channel = channel
         channel.delegate = self
@@ -89,7 +89,7 @@ import WebRTC
         while peer.iceGatheringState != .complete {
             try Task.checkCancellation()
             guard self.peer === peer, Date() < deadline else {
-                throw APIError.server(503, "Voice networking could not connect. Please try again.")
+                throw APIError.server(503, RunCopy.t("Voice networking could not connect. Please try again."))
             }
             try await Task.sleep(nanoseconds: 100_000_000)
         }

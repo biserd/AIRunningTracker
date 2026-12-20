@@ -71,7 +71,7 @@ enum VoiceEvent {
             Swift.withUnsafeBytes(of: &little) { wav.append(contentsOf: $0) }
         }
         wav.append(contentsOf: "RIFF".utf8); append(UInt32(36 + samples.count))
-        wav.append(contentsOf: "WAVEfmt ".utf8); append(UInt32(16)); append(UInt16(1)); append(UInt16(1))
+        wav.append(contentsOf: RunCopy.t("WAVEfmt ").utf8); append(UInt32(16)); append(UInt16(1)); append(UInt16(1))
         append(UInt32(sampleRate)); append(UInt32(sampleRate * 2)); append(UInt16(2)); append(UInt16(16))
         wav.append(contentsOf: "data".utf8); append(UInt32(samples.count)); wav.append(samples)
         return wav
@@ -104,13 +104,13 @@ enum VoiceEvent {
             do {
                 let allowed = await AVAudioApplication.requestRecordPermission()
                 guard call == generation, phase == .connecting else { return }
-                guard allowed else { throw APIError.server(403, "Allow microphone access in iPhone Settings to talk with your coach.") }
+                guard allowed else { throw APIError.server(403, RunCopy.t("Allow microphone access in iPhone Settings to talk with your coach.")) }
                 let transport = VoiceTransport()
                 self.transport = transport
                 transport.onEvent = { [weak self] data in self?.receive(data, call: call) }
                 transport.onFailure = { [weak self] in
                     guard let self, self.generation == call else { return }
-                    self.error = "Voice connection interrupted. Please try again."
+                    self.error = RunCopy.t("Voice connection interrupted. Please try again.")
                     Task { await self.end() }
                 }
                 let sdp = try await transport.offer()
@@ -136,7 +136,7 @@ enum VoiceEvent {
                         guard !Task.isCancelled, call == generation else { return }
                     }
                     guard phase == .live else {
-                        error = "Your coach could not connect. Please try again."
+                        error = RunCopy.t("Your coach could not connect. Please try again.")
                         Task { await self.end() }; return
                     }
                     while remaining > 0 {
@@ -148,7 +148,7 @@ enum VoiceEvent {
                 }
             } catch {
                 guard call == generation else { return }
-                self.error = error is CancellationError ? "Voice stopped." : error.localizedDescription
+                self.error = error is CancellationError ? RunCopy.t("Voice stopped.") : error.localizedDescription
                 // Run outside startup: end waits for a possibly in-flight provider request.
                 Task { await self.end() }
             }
@@ -173,7 +173,7 @@ enum VoiceEvent {
         startup = nil
         if providerRequested, let store {
             do { let _: OK = try await (cleanupAPI ?? store.api).request("/api/ai/voice/stop", body: [:]) }
-            catch { self.error = "Microphone off. The server is finishing the call; wait a moment before trying again." }
+            catch { self.error = RunCopy.t("Microphone off. The server is finishing the call; wait a moment before trying again.") }
         }
         providerRequested = false
         phase = .off
@@ -190,7 +190,7 @@ enum VoiceEvent {
     private func audioRouteChanged() {
         guard phase == .live, let transport else { return }
         do { try transport.observeOutput() }
-        catch { outputError = "Couldn’t switch to speaker. You can keep talking or try again." }
+        catch { outputError = RunCopy.t("Couldn’t switch to speaker. You can keep talking or try again.") }
         publishOutput(transport)
     }
     func toggleSpeaker() {
@@ -199,7 +199,7 @@ enum VoiceEvent {
             try transport.toggleSpeaker(hasReceiver: hasReceiver)
             outputError = nil
         } catch {
-            outputError = "Couldn’t switch audio output. Your call is still connected."
+            outputError = RunCopy.t("Couldn’t switch audio output. Your call is still connected.")
         }
         publishOutput(transport)
     }
@@ -220,19 +220,19 @@ enum VoiceEvent {
             }
         case .closed: Task { await end() }
         case .failure:
-            error = "Voice encountered a problem. Please try again."
+            error = RunCopy.t("Voice encountered a problem. Please try again.")
             Task { await end() }
         case .transcript(let delta):
             transcript = String((transcript + delta).suffix(1800)); caption = transcript
         case .delegation(let id):
             guard seen.insert(id).inserted else { return }
             guard !checking else {
-                commentary("I am still checking your previous question. Please wait.", id: id, call: call); return
+                commentary(RunCopy.t("I am still checking your previous question. Please wait."), id: id, call: call); return
             }
             let message = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
             transcript = ""
             guard !message.isEmpty, let store else {
-                commentary("I did not catch that. Please repeat your question.", id: id, call: call); return
+                commentary(RunCopy.t("I did not catch that. Please repeat your question."), id: id, call: call); return
             }
             checking = true
             delegation = Task { [weak self, weak store] in
@@ -243,9 +243,9 @@ enum VoiceEvent {
                     guard !Task.isCancelled, call == generation else { return }
                     store.receiveVoiceAnswer(answer)
                     let review = answer.planReview != nil || answer.reminderProposal != nil
-                    commentary(answer.message + (review ? " Review the change on screen and confirm to save it. Nothing has been saved yet." : ""), id: id, call: call)
+                    commentary(answer.message + (review ? RunCopy.t(" Review the change on screen and confirm to save it. Nothing has been saved yet.") : ""), id: id, call: call)
                 } catch {
-                    commentary("I could not check your data just now. No changes were made.", id: id, call: call)
+                    commentary(RunCopy.t("I could not check your data just now. No changes were made."), id: id, call: call)
                 }
             }
         }
@@ -258,7 +258,7 @@ struct NativeVoiceControls: View {
     @ObservedObject var voice: NativeVoiceCoach
     let store: CoachStore
     @ViewBuilder private var callActions: some View {
-        Button { voice.toggleMute() } label: { Label(voice.muted ? "Unmute" : "Mute", systemImage: voice.muted ? "mic.fill" : "mic.slash.fill") }
+        Button { voice.toggleMute() } label: { Label(voice.muted ? RunCopy.t("Unmute") : RunCopy.t("Mute"), systemImage: voice.muted ? "mic.fill" : "mic.slash.fill") }
             .runSecondaryActionStyle().disabled(voice.phase != .live)
         Button { voice.toggleSpeaker() } label: {
             Label("Speaker", systemImage: voice.output == .speaker ? "speaker.wave.3.fill" : "speaker")
@@ -280,10 +280,10 @@ struct NativeVoiceControls: View {
                         .font(.largeTitle).foregroundStyle(RunBrand.orange)
                         .symbolEffect(.variableColor, isActive: voice.phase == .live && !voice.muted)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(voice.phase == .connecting ? "Connecting…" : voice.phase == .ending ? "Ending call…" : voice.checking ? "Checking with your coach…" : voice.muted ? "Microphone muted" : "Connected to your coach")
+                        Text(voice.phase == .connecting ? RunCopy.t("Connecting…") : voice.phase == .ending ? RunCopy.t("Ending call…") : voice.checking ? RunCopy.t("Checking with your coach…") : voice.muted ? RunCopy.t("Microphone muted") : RunCopy.t("Connected to your coach"))
                             .font(.headline).accessibilityAddTraits(.updatesFrequently)
                         if voice.phase == .live {
-                            Text("\(voice.remaining / 60):\(String(format: "%02d", voice.remaining % 60)) remaining · Audio: \(voice.output.name)")
+                            Text(RunCopy.t("{0}:{1} remaining · Audio: {2}", "\(voice.remaining / 60)", "\(String(format: "%02d", voice.remaining % 60))", "\(voice.output.name)"))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }

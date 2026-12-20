@@ -160,8 +160,8 @@ import Combine
             canRetrySignIn = SignInRecovery.canRetry(error)
             retrySignInLink = canRetrySignIn ? link : nil
             signInFailure = canRetrySignIn
-                ? "We couldn’t finish signing you in. Check your connection and try again. If the link has already been used, request a new one."
-                : "This link couldn’t sign you in. Send a new link to continue."
+                ? RunCopy.t("We couldn’t finish signing you in. Check your connection and try again. If the link has already been used, request a new one.")
+                : RunCopy.t("This link couldn’t sign you in. Send a new link to continue.")
             if !needsSignIn { self.error = signInFailure }
         }
     }
@@ -241,7 +241,7 @@ import Combine
                 runOverview=overview
             }catch {
                 guard generation==sessionGeneration else { return }
-                runFeedError="Couldn’t refresh. Showing saved runs; pull down to retry."
+                runFeedError=RunCopy.t("Couldn’t refresh. Showing saved runs; pull down to retry.")
                 if case APIError.server(401,_)=error { report(error) }
             }
             guard generation==sessionGeneration,!needsSignIn else { return }
@@ -252,7 +252,7 @@ import Combine
                 if connection.connected && !setupComplete { completeSetup() }
             } catch {
                 guard generation==sessionGeneration,!needsSignIn else { return }
-                garminStatusError = "Garmin status could not refresh. Pull down to retry."
+                garminStatusError = RunCopy.t("Garmin status could not refresh. Pull down to retry.")
             }
         }
     }
@@ -269,7 +269,7 @@ import Combine
                 next.fetchedAt=current.fetchedAt
                 next.activities=current.activities+next.activities.filter{!ids.contains($0.id)}
                 runFeed=next;recorder.cacheFeed(next);runFeedError=nil
-            }catch { if generation==sessionGeneration { runFeedError="Couldn’t load older runs. Please retry." } }
+            }catch { if generation==sessionGeneration { runFeedError=RunCopy.t("Couldn’t load older runs. Please retry.") } }
         }
     }
     func refreshSchedule(force:Bool = false) async {
@@ -285,7 +285,7 @@ import Combine
             guard generation==sessionGeneration, !needsSignIn else { return }
             snapshot=next; scheduleError=nil; refreshedAt=Date()
             await push.attach(api:api,runner:next.runner.id)
-        } catch { if generation==sessionGeneration { scheduleError="Could not refresh. Showing the last loaded schedule."; report(error) } }
+        } catch { if generation==sessionGeneration { scheduleError=RunCopy.t("Could not refresh. Showing the last loaded schedule."); report(error) } }
         await refreshCompanion()
         try? await push.refresh()
     }
@@ -295,7 +295,7 @@ import Combine
             let next:CompanionData=try await api.companion("read")
             guard generation==sessionGeneration, !needsSignIn else { return }
             companion=next; companionError=nil
-        } catch { if generation==sessionGeneration { companionError="Could not refresh coaching details. Pull down to retry." } }
+        } catch { if generation==sessionGeneration { companionError=RunCopy.t("Could not refresh coaching details. Pull down to retry.") } }
     }
     func checkIn(_ feeling:String,activity:Int=0) async {
         guard !savingCheckIn, !busy, !voice.active else { return }
@@ -306,7 +306,7 @@ import Combine
             guard generation==sessionGeneration,!needsSignIn else { return }
             await refreshSchedule(force:true)
             guard generation==sessionGeneration,!needsSignIn else { return }
-            await send("I feel \(feeling.replacingOccurrences(of: "_", with: " "))\(activity>0 ? " after run ID \(activity)" : " today"). Use my saved check-in and actual plan. Suggest one next step; do not change my plan without confirmation.")
+            await send(RunCopy.t("I feel {0}{1}. Use my saved check-in and actual plan. Suggest one next step; do not change my plan without confirmation.", "\(feeling.replacingOccurrences(of: "_", with: " "))", "\(activity>0 ? " after run ID \(activity)" : " today")"))
         } catch { report(error) }
     }
     func send(_ text: String) async {
@@ -394,13 +394,13 @@ import Combine
                     try await push.schedule(title: reminderReview.title, date: date, id: reminderReview.id, recurrence:reminderReview.recurrence ?? "none", timezone:reminderReview.timezone)
                 }
                 self.reminderReview = nil
-                messages.append(Message(role: "assistant", content: reminderReview.kind == "cancel" ? "Apple reminder cancelled." : "Apple notification scheduled. You can manage it in Notifications."))
+                messages.append(Message(role: "assistant", content: reminderReview.kind == "cancel" ? RunCopy.t("Apple reminder cancelled.") : RunCopy.t("Apple notification scheduled. You can manage it in Notifications.")))
                 return
             }
             let _: OK = try await api.request("/api/reminders/confirm", body: ["id":reminderReview.id,"kind":reminderReview.kind,"confirm":true,"channel":channel])
             self.reminderReview = nil
             await refresh()
-            messages.append(Message(role: "assistant", content: reminderReview.kind == "cancel" ? "Reminder cancelled." : "Reminder scheduled."))
+            messages.append(Message(role: "assistant", content: reminderReview.kind == "cancel" ? RunCopy.t("Reminder cancelled.") : RunCopy.t("Reminder scheduled.")))
         } catch { report(error) }
     }
 }

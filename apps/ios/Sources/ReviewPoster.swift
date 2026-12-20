@@ -8,12 +8,12 @@ enum ReviewArtwork: String, CaseIterable, Identifiable {
     var id: Self { self }
     var title: String {
         switch self {
-        case .track: "Orange track"
-        case .mountain: "Mountain sunset"
-        case .newYork: "New York"
-        case .london: "London"
-        case .sanFrancisco: "San Francisco"
-        case .tokyo: "Tokyo"
+        case .track: RunCopy.t("Orange track")
+        case .mountain: RunCopy.t("Mountain sunset")
+        case .newYork: RunCopy.t("New York")
+        case .london: RunCopy.t("London")
+        case .sanFrancisco: RunCopy.t("San Francisco")
+        case .tokyo: RunCopy.t("Tokyo")
         }
     }
     var file: String {
@@ -49,7 +49,7 @@ enum ReviewArtwork: String, CaseIterable, Identifiable {
 enum ReviewPosterFormat: String, CaseIterable, Identifiable {
     case feed, stories
     var id: Self { self }
-    var title: String { self == .feed ? "Feed" : "Stories" }
+    var title: String { self == .feed ? RunCopy.t("Feed") : RunCopy.t("Stories") }
     var pixels: CGSize { CGSize(width: 2160, height: self == .feed ? 2700 : 3840) }
 }
 
@@ -68,7 +68,7 @@ struct ReviewPosterContent {
     private var synced: NativeYearInReview.Story.PosterStats? { includeSynced ? recap.story?.posterStats : nil }
     var includesStrava: Bool { synced != nil }
     var mileageSource: NativeYearInReview.Story.ShareableMileage? { synced?.mileage ?? recap.story?.shareableMileage }
-    private var source: String { includesStrava ? "including Strava" : "RunAnalytics recordings only" }
+    private var source: String { includesStrava ? RunCopy.t("including Strava") : RunCopy.t("RunAnalytics recordings only") }
 
     var mileage: [NativeYearInReview.Story.ShareableMileage.MonthDistance] {
         // The all-source story months, Garmin calories and cadence never feed the export chart.
@@ -87,7 +87,7 @@ struct ReviewPosterContent {
               meters.isFinite, meters > 0 else { return nil }
         return meters
     }
-    var climbLabel: String { validEnteredClimb != nil ? "Self-reported climb" : "Recorded climb" }
+    var climbLabel: String { validEnteredClimb != nil ? RunCopy.t("Self-reported climb") : RunCopy.t("Recorded climb") }
     private var eligible: NativeYearInReview.Story.ShareableHighlights? { synced?.highlights ?? recap.story?.shareableHighlights }
 
     private func editable(_ field: ReviewPosterEntries.Field, _ label: String,
@@ -100,28 +100,28 @@ struct ReviewPosterContent {
 
     var standoutStats: [Stat] {
         [
-            editable(.longest, "Longest run", eligible?.longestRunMeters, recap.distance),
-            editable(.five, "Fastest recorded 5K", eligible?.fastest5kSeconds, ReviewDates.effort),
-            editable(.ten, "Fastest logged 10K", eligible?.fastest10kSeconds, ReviewDates.effort),
-            stat("Most elevation gained", eligible?.biggestClimbMeters, recap.climbDistance),
-            stat("Highest point reached", eligible?.highestPointMeters, recap.climbDistance, permitsNonpositive: true)
+            editable(.longest, RunCopy.t("Longest run"), eligible?.longestRunMeters, recap.distance),
+            editable(.five, RunCopy.t("Fastest recorded 5K"), eligible?.fastest5kSeconds, ReviewDates.effort),
+            editable(.ten, RunCopy.t("Fastest logged 10K"), eligible?.fastest10kSeconds, ReviewDates.effort),
+            stat(RunCopy.t("Most elevation gained"), eligible?.biggestClimbMeters, recap.climbDistance),
+            stat(RunCopy.t("Highest point reached"), eligible?.highestPointMeters, recap.climbDistance, permitsNonpositive: true)
         ].compactMap { $0 }
     }
 
     var rhythmStats: [Stat] {
         let busiest = eligible?.favoriteWeekday.flatMap { day in
-            (1...7).contains(day) ? Stat(label: "Favorite day to run", value: NativeYearInReview.utc.weekdaySymbols[day % 7]) : nil
+            (1...7).contains(day) ? Stat(label: RunCopy.t("Favorite day to run"), value: NativeYearInReview.utc.weekdaySymbols[day % 7]) : nil
         }
         let early = eligible?.earliestStartMinute.flatMap { minute in
-            (0..<1440).contains(minute) ? Stat(label: "Earliest start", value: ReviewDates.localTime(minute)) : nil
+            (0..<1440).contains(minute) ? Stat(label: RunCopy.t("Earliest start"), value: ReviewDates.localTime(minute)) : nil
         }
         let pace: Stat?
         if let seconds = entries.value(.pace, recap) {
-            pace = Stat(label: "Average pace", value: ReviewDates.effort(seconds) + " /" + recap.unit, entered: true)
+            pace = Stat(label: RunCopy.t("Average pace"), value: ReviewDates.effort(seconds) + " /" + recap.unit, entered: true)
         } else {
-            pace = stat("Average pace", eligible?.paceSecondsPerKm, recap.pace)
+            pace = stat(RunCopy.t("Average pace"), eligible?.paceSecondsPerKm, recap.pace)
         }
-        return [stat("Average run", eligible?.averageRunMeters, recap.distance), pace, busiest, early].compactMap { $0 }
+        return [stat(RunCopy.t("Average run"), eligible?.averageRunMeters, recap.distance), pace, busiest, early].compactMap { $0 }
     }
 
     var timeOnFeet: String? {
@@ -129,19 +129,19 @@ struct ReviewPosterContent {
         let allRecorded = recap.runCount > 0 && recap.story?.shareableMileage?.runCount == recap.runCount
         guard let seconds = entries.value(.time, recap) ?? eligible?.movingSeconds ?? (allRecorded ? recap.movingSeconds : nil),
               seconds.isFinite, seconds > 0, seconds < Double(Int.max) else { return nil }
-        return seconds < 60 ? "<1 min" : ReviewDates.duration(seconds)
+        return seconds < 60 ? RunCopy.t("<1 min") : ReviewDates.duration(seconds)
     }
 
     var tiles: [Stat] {
-        var items = [Stat(label: "Active days", value: recap.activeDays.formatted(), overall: true)]
+        var items = [Stat(label: RunCopy.t("Active days"), value: recap.activeDays.formatted(), overall: true)]
         if recap.distanceMeters > 0 {
-            items.insert(Stat(label: "Runs", value: recap.runCount.formatted(), overall: true), at: 0)
+            items.insert(Stat(label: RunCopy.t("Runs"), value: recap.runCount.formatted(), overall: true), at: 0)
         }
         if let timeOnFeet {
             let manual = entries.value(.time, recap) != nil
-            items.append(Stat(label: "Time on feet", value: timeOnFeet, entered: manual))
+            items.append(Stat(label: RunCopy.t("Time on feet"), value: timeOnFeet, entered: manual))
         } else if recap.distanceMeters > 0 && recap.runCount > 1 {
-            items.append(Stat(label: "Distance / run", value: recap.distance(recap.distanceMeters / Double(recap.runCount)), overall: true))
+            items.append(Stat(label: RunCopy.t("Distance / run"), value: recap.distance(recap.distanceMeters / Double(recap.runCount)), overall: true))
         }
         return items
     }
@@ -160,34 +160,34 @@ struct ReviewPosterContent {
     var secondaryDistance: String? {
         guard recap.distanceMeters.isFinite, recap.distanceMeters >= 100 else { return nil }
         let converted = recap.distanceMeters / (recap.miles ? 1000 : 1609.344)
-        return converted.formatted(.number.precision(.fractionLength(0...1))) + (recap.miles ? " km" : " mi")
+        return converted.formatted(.number.precision(.fractionLength(0...1))) + (recap.miles ? RunCopy.t(" km") : RunCopy.t(" mi"))
     }
 
     var highlights: [Stat] {
         var result = standoutStats
         if let climb {
-            result.insert(Stat(label: "Elevation gain", value: recap.climbDistance(climb), entered: validEnteredClimb != nil,
+            result.insert(Stat(label: RunCopy.t("Elevation gain"), value: recap.climbDistance(climb), entered: validEnteredClimb != nil,
                                spokenLabelWithSource: validEnteredClimb != nil ? climbLabel : nil),
                           at: min(result.count, 3))
         }
         result += rhythmStats
         if let weeks = synced?.streakWeeks ?? recap.story?.shareableWeeks?.longest.length, (2...54).contains(weeks) {
-            result.append(Stat(label: "Weekly streak", value: "\(weeks) weeks"))
+            result.append(Stat(label: RunCopy.t("Weekly streak"), value: RunCopy.t("{0} weeks", "\(weeks)")))
         }
         if eligible?.averageRunMeters == nil, timeOnFeet != nil, recap.runCount > 1, recap.distanceMeters > 0 {
-            result.append(Stat(label: "Distance / run", value: recap.distance(recap.distanceMeters / Double(recap.runCount)), overall: true))
+            result.append(Stat(label: RunCopy.t("Distance / run"), value: recap.distance(recap.distanceMeters / Double(recap.runCount)), overall: true))
         }
         if let days = elapsedDays, days >= 7, recap.runCount > 1 {
             let weeks = Double(days) / 7
             if recap.distanceMeters.isFinite && recap.distanceMeters > 0 {
-                result.append(Stat(label: "Distance / week", value: recap.distance(recap.distanceMeters / weeks), overall: true))
+                result.append(Stat(label: RunCopy.t("Distance / week"), value: recap.distance(recap.distanceMeters / weeks), overall: true))
             }
             let frequency = Double(recap.runCount) / weeks
             let value = frequency.formatted(.number.precision(.fractionLength(frequency < 0.1 ? 2 : 1)))
-            result.append(Stat(label: "Runs / week", value: value, overall: true))
+            result.append(Stat(label: RunCopy.t("Runs / week"), value: value, overall: true))
         }
         if recap.activeDays > 0, recap.activeDays < recap.runCount, recap.distanceMeters > 0 {
-            result.append(Stat(label: "Per active day", value: recap.distance(recap.distanceMeters / Double(recap.activeDays)), overall: true))
+            result.append(Stat(label: RunCopy.t("Per active day"), value: recap.distance(recap.distanceMeters / Double(recap.activeDays)), overall: true))
         }
         // Prioritize actual records. Only use derived ratios to fill the remaining slots.
         return Array(result.prefix(12))
@@ -196,16 +196,16 @@ struct ReviewPosterContent {
     var dayCoverage: (text: String, fraction: Double, percent: String)? {
         guard let days = elapsedDays else { return nil }
         let fraction = Double(recap.activeDays) / Double(days)
-        return ("\(recap.activeDays) of \(days) days", fraction,
+        return (RunCopy.t("{0} of {1} days", "\(recap.activeDays)", "\(days)"), fraction,
                 fraction.formatted(.percent.precision(.fractionLength(0...1))))
     }
 
     var equivalent: (value: Double, label: String)? {
         let meters = recap.distanceMeters
         guard meters.isFinite && meters >= 400 else { return nil }
-        if meters >= 42_195 { return (meters / 42_195, "the marathon distance") }
-        if meters >= 5_000 { return (meters / 5_000, "the 5K distance") }
-        return (meters / 400, "a 400 m lap")
+        if meters >= 42_195 { return (meters / 42_195, RunCopy.t("the marathon distance")) }
+        if meters >= 5_000 { return (meters / 5_000, RunCopy.t("the 5K distance")) }
+        return (meters / 400, RunCopy.t("a 400 m lap"))
     }
 
     var trackLaps: String? {
@@ -217,43 +217,43 @@ struct ReviewPosterContent {
                       permitsNonpositive: Bool = false) -> Stat? {
         guard let value, value.isFinite, permitsNonpositive || value > 0 else { return nil }
         let formatted = format(value)
-        return formatted == "Not recorded" ? nil : Stat(label: label, value: formatted)
+        return formatted == RunCopy.t("Not recorded") ? nil : Stat(label: label, value: formatted)
     }
     var headline: String {
         switch recap.overviewHeadline {
-        case "You kept showing up.": "I kept showing up."
-        case "You went farther.": "I went farther."
-        case "You went the distance.": "I went the distance."
-        case "One run. Yours.": "One run. Mine."
-        default: recap.overviewHeadline
+        case "You kept showing up.": RunCopy.t("I kept showing up.")
+        case "You went farther.": RunCopy.t("I went farther.")
+        case "You went the distance.": RunCopy.t("I went the distance.")
+        case "One run. Yours.": RunCopy.t("One run. Mine.")
+        default: RunCopy.t(recap.overviewHeadline)
         }
     }
     var accessibilityText: String {
         var description = "\(recap.period)."
         if recap.distanceMeters > 0 {
-            description += " \(recap.distance(recap.distanceMeters)) total."
+            description += RunCopy.t(" {0} total.", "\(recap.distance(recap.distanceMeters))")
             if let secondaryDistance { description += " \(secondaryDistance)." }
         } else {
-            description += " \(recap.runCount) runs."
+            description += RunCopy.t(" {0} runs.", "\(recap.runCount)")
         }
         for item in tiles + highlights {
             if let label = item.spokenLabelWithSource {
                 description += " \(label): \(item.value)."
                 continue
             }
-            let origin = item.entered ? ", self-reported" : (item.overall ? "" : ", \(source)")
+            let origin = item.entered ? RunCopy.t(", self-reported") : (item.overall ? "" : ", \(source)")
             description += " \(item.label): \(item.value)\(origin)."
         }
         if let coverage = dayCoverage {
-            description += " Ran on \(coverage.text), \(coverage.percent)."
+            description += RunCopy.t(" Ran on {0}, {1}.", "\(coverage.text)", "\(coverage.percent)")
         }
         if !mileage.isEmpty {
-            description += " Distance by month, \(source): " + mileage.filter { $0.distanceMeters > 0 }.map {
+            description += RunCopy.t(" Distance by month, {0}: ", "\(source)") + mileage.filter { $0.distanceMeters > 0 }.map {
                 "\(monthLabel($0.month, full: true)): \(recap.distance($0.distanceMeters))"
             }.joined(separator: ", ") + "."
         } else if let equivalent {
-            description += " Total distance equivalent to \(equivalent.value.formatted(.number.precision(.fractionLength(0...1)))) times \(equivalent.label)."
-            if let trackLaps { description += " Equivalent to \(trackLaps) laps of a 400 meter track." }
+            description += RunCopy.t(" Total distance equivalent to {0} times {1}.", "\(equivalent.value.formatted(.number.precision(.fractionLength(0...1))))", "\(equivalent.label)")
+            if let trackLaps { description += RunCopy.t(" Equivalent to {0} laps of a 400 meter track.", "\(trackLaps)") }
         }
         return description
     }
@@ -319,12 +319,12 @@ private actor PosterEncoder {
             cg.concatenate(CGAffineTransform(a: 1, b: 0, c: -0.36, d: 1, tx: 0, ty: 0))
             for i in 0..<3 { box(CGFloat(i) * 5, 0, 3.5, 12, rust) }
             cg.restoreGState()
-            text("RUN ANALYTICS", 42, 27, 138, 12, ink)
-            text("\(recap.year)  /  YEAR IN REVIEW", 340, 26, 154, 9, rust, right: true)
+            text(RunCopy.t("RUN ANALYTICS"), 42, 27, 138, 12, ink)
+            text(RunCopy.t("{0}  /  YEAR IN REVIEW", "\(recap.year)"), 340, 26, 154, 9, rust, right: true)
             box(20, 38, 320, 0.8, line)
             let distance = recap.distanceMeters > 0 && recap.distanceMeters.isFinite
             let number = distance ? recap.scaledDistance(recap.distanceMeters).formatted(.number.precision(.fractionLength(0...1))) : recap.runCount.formatted()
-            let unit = distance ? (recap.miles ? "MILES RUN" : "KILOMETERS RUN") : (recap.runCount == 1 ? "RUN LOGGED" : "RUNS LOGGED")
+            let unit = distance ? (recap.miles ? RunCopy.t("MILES RUN") : RunCopy.t("KILOMETERS RUN")) : (recap.runCount == 1 ? RunCopy.t("RUN LOGGED") : RunCopy.t("RUNS LOGGED"))
             let artWidth: CGFloat = number.count > 6 ? 92 : 108
             let scale = min(artWidth / image.size.width, 80 / image.size.height)
             let w = image.size.width * scale, h = image.size.height * scale
@@ -347,14 +347,14 @@ private actor PosterEncoder {
                 let x = 20 + CGFloat(i) * cell
                 if i > 0 { box(x - 8, bandTop + 10, 0.6, bandHeight - 20, UIColor(cgColor: ReviewFilmPalette.apricot)) }
                 let mark = item.entered ? " *" : item.overall ? "" : " †"
-                let label = item.label == "Distance / run" ? "Avg. run" : item.label
+                let label = item.label == RunCopy.t("Distance / run") ? RunCopy.t("Avg. run") : item.label
                 text(label.uppercased() + mark, x, bandTop + bandHeight * 0.31, cell - 12, 10, tint)
                 text(item.value, x, bandEnd - 10, cell - 11, story ? 34 : 29, .white)
             }
             let coverage = content.dayCoverage
             let manual = (tiles + stats).contains { $0.entered }
             let recorded = (tiles + stats).contains { !$0.entered && !$0.overall }
-            let legend = [recorded ? (content.includesStrava ? "† INCL. STRAVA" : "† APP RUNS") : "", manual ? "* SELF-REPORTED" : ""]
+            let legend = [recorded ? (content.includesStrava ? RunCopy.t("† INCL. STRAVA") : RunCopy.t("† APP RUNS")) : "", manual ? RunCopy.t("* SELF-REPORTED") : ""]
                 .filter { !$0.isEmpty }.joined(separator: "    ")
             let rowCount = (stats.count + 2) / 3
             let bottom: CGFloat = story ? 484 : 416
@@ -371,16 +371,16 @@ private actor PosterEncoder {
             if let coverage, !roomy {
                 heading = "\(coverage.text) · \(coverage.percent)"
             } else {
-                heading = recorded || manual ? "My highlights" : "My running rhythm"
+                heading = recorded || manual ? RunCopy.t("My highlights") : RunCopy.t("My running rhythm")
             }
             text(heading, 20, gridStart - 7, legend.isEmpty ? 320 : 158, 15, ink)
             text(legend, 340, gridStart - 8, 156, 9, muted, right: true)
 
             let columns = stats.count == 4 ? 2 : 3
-            let names = ["Fastest recorded 5K": "Fastest 5K", "Fastest logged 10K": "Fastest 10K",
-                         "Highest point reached": "Highest point", "Most elevation gained": "Biggest climb",
-                         "Average pace": "Avg. pace", "Favorite day to run": "Favorite day",
-                         "Distance / week": "Dist. / week"]
+            let names = Dictionary([(RunCopy.t("Fastest recorded 5K"), RunCopy.t("Fastest 5K")), (RunCopy.t("Fastest logged 10K"), RunCopy.t("Fastest 10K")),
+                         (RunCopy.t("Highest point reached"), RunCopy.t("Highest point")), (RunCopy.t("Most elevation gained"), RunCopy.t("Biggest climb")),
+                         (RunCopy.t("Average pace"), RunCopy.t("Avg. pace")), (RunCopy.t("Favorite day to run"), RunCopy.t("Favorite day")),
+                         (RunCopy.t("Distance / week"), RunCopy.t("Dist. / week"))], uniquingKeysWith: { first, _ in first })
             for (i, item) in stats.enumerated() {
                 let row = i / columns
                 let count = min(columns, stats.count - row * columns)
@@ -399,7 +399,7 @@ private actor PosterEncoder {
                 let compact = panelTop - gridEnd < 90
                 if rowCount > 0 { box(20, gridEnd, 320, 0.7, line) }
                 let baseline = center + (compact ? 0 : -6)
-                text("Ran on \(coverage.text)", 20, baseline, 229, compact ? 17 : 21, ink)
+                text(RunCopy.t("Ran on {0}", "\(coverage.text)"), 20, baseline, 229, compact ? 17 : 21, ink)
                 text(coverage.percent, 340, baseline, 86, compact ? 21 : 26, rust, right: true)
                 // A proportion, not a heatmap: the dates of imported runs remain private.
                 let track = CGRect(x: 20, y: baseline + 9, width: 320, height: compact ? 9 : 15)
@@ -413,12 +413,12 @@ private actor PosterEncoder {
             }
             if hasPanel { box(20, panelTop, 320, bottom - panelTop, tint, 10) }
             if let peak = chart.max(by: { $0.distanceMeters < $1.distanceMeters }) {
-                text("Monthly distance", 30, panelTop + 16, 117, 12, ink)
+                text(RunCopy.t("Monthly distance"), 30, panelTop + 16, 117, 12, ink)
                 let best = monthLabel(peak.month, full: true) + " · " + recap.distance(peak.distanceMeters)
                 text(best, 330, panelTop + 16, 172, 12, rust, right: true)
                 let runs = content.mileageSource?.runCount ?? 0
-                let sourceLabel = content.includesStrava ? "INCLUDING STRAVA" : "RUN ANALYTICS RECORDINGS"
-                text("\(sourceLabel)  /  \(runs) RUNS", 30, panelTop + 28, 296, 8.5, muted)
+                let sourceLabel = content.includesStrava ? RunCopy.t("INCLUDING STRAVA") : RunCopy.t("RUN ANALYTICS RECORDINGS")
+                text(RunCopy.t("{0}  /  {1} RUNS", "\(sourceLabel)", "\(runs)"), 30, panelTop + 28, 296, 8.5, muted)
                 let slot = 300 / CGFloat(chart.count)
                 for (i, month) in chart.enumerated() {
                     let x = 30 + CGFloat(i) * slot
@@ -435,13 +435,13 @@ private actor PosterEncoder {
             } else if let equivalent = content.equivalent {
                 let mid = (panelTop + bottom) / 2
                 let value = equivalent.value.formatted(.number.precision(.fractionLength(0...1))) + "×"
-                text("DISTANCE EQUIVALENT", 31, mid - 22, 290, 9, muted)
+                text(RunCopy.t("DISTANCE EQUIVALENT"), 31, mid - 22, 290, 9, muted)
                 text(value, 30, mid + 7, 143, 27, rust)
                 text(equivalent.label, 31, mid + 23, 143, 12, ink)
                 if let laps = content.trackLaps {
                     box(179, mid - 12, 0.8, 36, line)
                     text(laps, 192, mid + 7, 136, 27, rust)
-                    text("400 m track laps", 193, mid + 23, 136, 12, ink)
+                    text(RunCopy.t("400 m track laps"), 193, mid + 23, 136, 12, ink)
                 }
             }
             box(20, bottom + 8, 320, 0.8, line)
@@ -535,16 +535,16 @@ struct ReviewPosterView: View {
                 if typeSize.isAccessibilitySize { formatPicker.pickerStyle(.menu) }
                 else { formatPicker.pickerStyle(.segmented) }
             }.frame(minHeight: 44).accessibilityIdentifier("review-poster-format")
-            Text(verbatim: "\(Int(format.pixels.width)) × \(Int(format.pixels.height)) PNG")
+            Text(verbatim: RunCopy.t("{0} × {1} PNG", "\(Int(format.pixels.width))", "\(Int(format.pixels.height))"))
                 .font(.footnote).foregroundStyle(.secondary)
                 .accessibilityIdentifier("review-poster-dimensions")
-            Text(content.includesStrava ? "Highlights include eligible Strava runs."
-                 : content.mileage.isEmpty ? "Highlights use runs recorded in RunAnalytics."
-                 : "Monthly chart: runs recorded in RunAnalytics only.")
+            Text(content.includesStrava ? RunCopy.t("Highlights include eligible Strava runs.")
+                 : content.mileage.isEmpty ? RunCopy.t("Highlights use runs recorded in RunAnalytics.")
+                 : RunCopy.t("Monthly chart: runs recorded in RunAnalytics only."))
                 .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("review-poster-chart-scope")
             Text("Available stats fill in automatically. Edits are optional. Routes and start locations stay private.")
                 .font(.footnote).foregroundStyle(.secondary)
-            DisclosureGroup("Add your own highlights", isExpanded: $editing) {
+            DisclosureGroup(RunCopy.t("Add your own highlights"), isExpanded: $editing) {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Optional. Your entries replace matching stats and are marked self-reported. They stay on this device until you close the poster.")
                         .font(.footnote).foregroundStyle(.secondary)
@@ -567,7 +567,7 @@ struct ReviewPosterView: View {
                 Text("Check your entries to prepare the poster.").font(.callout)
             }
             if let share, let preview, renderedSelection == selection {
-                ShareLink(item: share, preview: SharePreview("Run Analytics · Year in Review", image: Image(uiImage: preview))) {
+                ShareLink(item: share, preview: SharePreview(RunCopy.t("Run Analytics · Year in Review"), image: Image(uiImage: preview))) {
                     Label("Share poster", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, minHeight: 44)
                 }.buttonStyle(.borderedProminent).tint(RunDesign.action).accessibilityIdentifier("review-poster-share")
             } else if failed {

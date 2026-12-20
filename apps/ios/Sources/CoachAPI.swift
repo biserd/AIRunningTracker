@@ -76,7 +76,7 @@ final class RejectRedirects: NSObject, URLSessionTaskDelegate {
         guard current==generation else { throw CancellationError() }
         guard let http=response as? HTTPURLResponse,data.count<16000 else { throw APIError.invalidResponse }
         guard http.statusCode==200 else {
-            throw APIError.server(http.statusCode,http.statusCode==429 ? "Too many attempts. Please retry in ten minutes." : "Reviewer sign-in failed. Check the credentials in App Store Connect.")
+            throw APIError.server(http.statusCode,http.statusCode==429 ? RunCopy.t("Too many attempts. Please retry in ten minutes.") : RunCopy.t("Reviewer sign-in failed. Check the credentials in App Store Connect."))
         }
         struct Login:Decodable { let token:String }
         let result=try JSONDecoder().decode(Login.self,from:data)
@@ -105,7 +105,7 @@ final class RejectRedirects: NSObject, URLSessionTaskDelegate {
         let requestID = try NativeConnectionLinks.consentRequest(location)
         let details: WhatsAppConsent.Details = try await issuerRequest(
             "/mcp/oauth/authorization-request", query: [URLQueryItem(name: "request", value: requestID)])
-        guard details.eligible else { throw APIError.server(403, "An active trial or subscription is required for WhatsApp coaching.") }
+        guard details.eligible else { throw APIError.server(403, RunCopy.t("An active trial or subscription is required for WhatsApp coaching.")) }
         guard Set(details.scopes.map(\.scope)) == NativeConnectionLinks.readScopes else { throw APIError.invalidResponse }
         return WhatsAppConsent(request: requestID, state: authorization.state, details: details)
     }
@@ -198,7 +198,7 @@ final class RejectRedirects: NSObject, URLSessionTaskDelegate {
         guard let http = response as? HTTPURLResponse else { throw APIError.invalidResponse }
         guard (200..<300).contains(http.statusCode) else {
             let response = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-            throw APIError.server(http.statusCode, response?["message"] as? String ?? "Could not complete the request. Please retry.")
+            throw APIError.server(http.statusCode, response?["message"] as? String ?? RunCopy.t("Could not complete the request. Please retry."))
         }
         guard data.count < ((path.hasPrefix("/api/activities/") || path.hasPrefix("/api/runs")) ? 8_000_000 : 300_000) else { throw APIError.invalidResponse }
         return try JSONDecoder().decode(T.self, from: data)
@@ -207,6 +207,9 @@ final class RejectRedirects: NSObject, URLSessionTaskDelegate {
         let current = generation
         guard path.hasPrefix("/api/"), !path.contains(".."), !path.contains("?") else { throw APIError.invalidResponse }
         var request = URLRequest(url: Self.origin.appendingPathComponent(String(path.dropFirst())))
+        if path == "/api/ai/chat" || path == "/api/ai/voice" {
+            request.setValue(RunCopy.language, forHTTPHeaderField: "X-RunAnalytics-Language")
+        }
         request.httpMethod = body == nil ? "GET" : "POST"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let body {
@@ -223,7 +226,7 @@ final class RejectRedirects: NSObject, URLSessionTaskDelegate {
         guard (200..<300).contains(http.statusCode) else {
             if http.statusCode == 401 { try clear() }
             let error = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-            throw APIError.server(http.statusCode, error?["error"] as? String ?? "Could not complete the request. Please retry.")
+            throw APIError.server(http.statusCode, error?["error"] as? String ?? RunCopy.t("Could not complete the request. Please retry."))
         }
         if path == "/api/account/verify" {
             var fields: [String: String] = [:]

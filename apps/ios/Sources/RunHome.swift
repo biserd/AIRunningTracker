@@ -73,7 +73,7 @@ struct RunHome: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var reviewOpportunity: String?
     @State private var discard = false
-    @State private var name = "Phone run"
+    @State private var name = RunCopy.t("Phone run")
     @State private var effort = 0
     @State private var notes = ""
     private var miles: Bool { recorder.draft?.unitMiles ?? recorder.usesMiles }
@@ -178,7 +178,7 @@ struct RunHome: View {
                                 }
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text("Year in Review").font(.headline).foregroundStyle(.primary)
-                                    Text(watchFirst ? "See your private running highlights." : "See your highlights and make a free reel.")
+                                    Text(watchFirst ? RunCopy.t("See your private running highlights.") : RunCopy.t("See your highlights and make a free reel."))
                                         .font(.subheadline).foregroundStyle(RunDesign.mutedText)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -202,13 +202,13 @@ struct RunHome: View {
                                 LiveRunMap(recording: draft).frame(height: 180)
                                     .clipShape(RoundedRectangle(cornerRadius: RunDesign.radius))
                                     .accessibilityIdentifier("live-run-map")
-                                Text(draft.running ? recorder.gpsStatus : "GPS paused").font(.caption).foregroundStyle(.secondary)
+                                Text(draft.running ? recorder.gpsStatus : RunCopy.t("GPS paused")).font(.caption).foregroundStyle(.secondary)
                             }
-                            if let bpm = recorder.heartRate.bpm { Label("\(bpm) bpm", systemImage: "heart.fill").foregroundStyle(.red) }
+                            if let bpm = recorder.heartRate.bpm { Label(RunCopy.t("{0} bpm", "\(bpm)"), systemImage: "heart.fill").foregroundStyle(.red) }
                             let lastMark = draft.lapMarks?.last
-                            LabeledContent("Current lap pace", value: runPace(distance: draft.distance - (lastMark?.distance ?? 0), seconds: draft.seconds - (lastMark?.seconds ?? 0), miles: miles) + (miles ? " /mi" : " /km"))
-                            if let pace = draft.recentPace { LabeledContent("Recent pace", value: runDuration(pace * (miles ? 1.609344 : 1)) + (miles ? " /mi" : " /km")) }
-                            if let lap = draft.laps.last { Text("Lap \(lap.number): \(runDuration(lap.seconds)) · \(runPace(distance: lap.distance, seconds: lap.seconds, miles: miles)) /\(miles ? "mi" : "km")").font(.caption) }
+                            LabeledContent("Current lap pace", value: runPace(distance: draft.distance - (lastMark?.distance ?? 0), seconds: draft.seconds - (lastMark?.seconds ?? 0), miles: miles) + (miles ? RunCopy.t(" /mi") : RunCopy.t(" /km")))
+                            if let pace = draft.recentPace { LabeledContent("Recent pace", value: runDuration(pace * (miles ? 1.609344 : 1)) + (miles ? RunCopy.t(" /mi") : RunCopy.t(" /km"))) }
+                            if let lap = draft.laps.last { Text(RunCopy.t("Lap {0}: {1} · {2} /{3}", "\(lap.number)", "\(runDuration(lap.seconds))", "\(runPace(distance: lap.distance, seconds: lap.seconds, miles: miles))", "\(miles ? "mi" : "km")")).font(.caption) }
                         } else {
                             Text("Outdoor run").font(.caption).textCase(.uppercase).foregroundStyle(RunDesign.mutedText)
                             Text("Ready to run?").font(.title2.bold()).accessibilityAddTraits(.isHeader)
@@ -235,11 +235,11 @@ struct RunHome: View {
                     .listRowBackground(Color.clear)
                 }
                 if let draft = recorder.draft {
-                    RunSplitSection(title: "Splits", splits: draft.splits(unit: miles ? 1609.344 : 1000), miles: miles)
+                    RunSplitSection(title: RunCopy.t("Splits"), splits: draft.splits(unit: miles ? 1609.344 : 1000), miles: miles)
                 } else {
                     if recorder.saved.contains(where: { !$0.synced }) {
                         Section {
-                            Label("\(recorder.saved.filter { !$0.synced }.count) run(s) waiting to sync", systemImage: "icloud.and.arrow.up")
+                            Label(RunCopy.t("{0} run(s) waiting to sync", "\(recorder.saved.filter { !$0.synced }.count)"), systemImage: "icloud.and.arrow.up")
                             Button("Retry sync") { Task { await store.refreshRuns() } }.buttonStyle(.bordered).disabled(recorder.syncing)
                         }
                     }
@@ -256,7 +256,7 @@ struct RunHome: View {
                                     .accessibilityIdentifier("open-native-run-history")
                             }
                         }
-                        if runs.isEmpty && !watchFirst { ContentUnavailableView("Your running starts here", systemImage: "figure.run", description: Text("Record a run or connect Garmin or Strava.")) }
+                        if runs.isEmpty && !watchFirst { ContentUnavailableView(RunCopy.t("Your running starts here"), systemImage: "figure.run", description: Text("Record a run or connect Garmin or Strava.")) }
                         ForEach(runs) { run in
                             nativeHistoryRow(run, wide: wide)
                         }
@@ -294,7 +294,7 @@ struct RunHome: View {
             }
             .refreshable { await store.refreshRuns() }
             .onChange(of: recorder.draft?.id) { _, _ in
-                name = "Phone run"
+                name = RunCopy.t("Phone run")
                 effort = 0
                 notes = ""
             }
@@ -359,8 +359,8 @@ struct RunHome: View {
             loadedRuns.contains(where: { $0.id == selected.id }) ? loadedRuns : loadedRuns + [selected]
         } ?? loadedRuns
         return List {
-            Section(wide ? "Browse" : "Recent runs") {
-                if displayedRuns.isEmpty { ContentUnavailableView("No runs yet", systemImage: "figure.run") }
+            Section(wide ? RunCopy.t("Browse") : RunCopy.t("Recent runs")) {
+                if displayedRuns.isEmpty { ContentUnavailableView(RunCopy.t("No runs yet"), systemImage: "figure.run") }
                 ForEach(displayedRuns) { run in nativeHistoryRow(run, wide: wide) }
                 historyStatus
             }
@@ -394,12 +394,12 @@ struct RunHome: View {
     private func recordingMetrics(_ draft: PhoneRecording) -> some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: RunDesign.gap)) : AnyLayout(HStackLayout(alignment: .top, spacing: RunDesign.gap))
         return VStack(alignment: .leading, spacing: RunDesign.gap) {
-            Label(draft.running ? "Recording" : "Paused", systemImage: draft.running ? "record.circle" : "pause.circle")
+            Label(draft.running ? RunCopy.t("Recording") : RunCopy.t("Paused"), systemImage: draft.running ? "record.circle" : "pause.circle")
                 .font(.headline).accessibilityAddTraits(.isHeader)
-            RunMetricTile(title: "Active time", value: runDuration(draft.seconds), detail: "Excludes pauses", prominent: true)
+            RunMetricTile(title: RunCopy.t("Active time"), value: runDuration(draft.seconds), detail: RunCopy.t("Excludes pauses"), prominent: true)
             layout {
-                RunMetricTile(title: "Distance", value: String(format: "%.2f %@", draft.distance / (miles ? 1609.344 : 1000), miles ? "mi" : "km"), detail: "Since start")
-                RunMetricTile(title: "Average pace", value: runPace(distance: draft.distance, seconds: draft.seconds, miles: miles), detail: miles ? "min / mi" : "min / km")
+                RunMetricTile(title: RunCopy.t("Distance"), value: String(format: "%.2f %@", draft.distance / (miles ? 1609.344 : 1000), miles ? "mi" : "km"), detail: RunCopy.t("Since start"))
+                RunMetricTile(title: RunCopy.t("Average pace"), value: runPace(distance: draft.distance, seconds: draft.seconds, miles: miles), detail: miles ? RunCopy.t("min / mi") : RunCopy.t("min / km"))
             }
         }
     }
@@ -414,7 +414,7 @@ struct RunHome: View {
     private func recordingActions(_ draft: PhoneRecording) -> some View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
-                Button(draft.running ? "Pause" : "Resume") {
+                Button(draft.running ? RunCopy.t("Pause") : RunCopy.t("Resume")) {
                     draft.running ? recorder.pause() : recorder.startOrResume()
                 }
                 .buttonStyle(RunActionStyle()).accessibilityIdentifier("run-pause-resume")
@@ -438,7 +438,7 @@ struct RunRecordingSettings: View {
         NavigationStack {
             Form {
                 Section {
-                    LabeledContent("Distance units", value: recorder.usesMiles ? "Miles" : "Kilometres")
+                    LabeledContent("Distance units", value: recorder.usesMiles ? RunCopy.t("Miles") : RunCopy.t("Kilometres"))
                 } footer: { Text("Uses your saved RunAnalytics profile preference.") }
                 Section {
                     Toggle("Audio cues", isOn: $recorder.audioAnnouncements)
@@ -483,8 +483,8 @@ struct NativeRunSummary: View {
                 }.listRowBackground(Color.clear)
                 Section {
                     HStack(alignment: .top, spacing: RunDesign.gap) {
-                        RunMetricTile(title: "Distance", value: distance)
-                        RunMetricTile(title: "Average pace", value: pace, detail: miles ? "min / mi" : "min / km")
+                        RunMetricTile(title: RunCopy.t("Distance"), value: distance)
+                        RunMetricTile(title: RunCopy.t("Average pace"), value: pace, detail: miles ? RunCopy.t("min / mi") : RunCopy.t("min / km"))
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
@@ -494,10 +494,10 @@ struct NativeRunSummary: View {
                 if !embeddedInHistory {
                     sourceAndDate
                     LabeledContent("Distance", value: distance)
-                    LabeledContent("Average pace", value: pace + (miles ? " /mi" : " /km"))
+                    LabeledContent("Average pace", value: pace + (miles ? RunCopy.t(" /mi") : RunCopy.t(" /km")))
                 }
                 LabeledContent("Running time", value: runDuration(run.movingTime))
-                if let heart = run.averageHeartrate { LabeledContent("Average heart rate", value: "\(Int(heart)) bpm") }
+                if let heart = run.averageHeartrate { LabeledContent("Average heart rate", value: RunCopy.t("{0} bpm", "\(Int(heart))")) }
             }
             if run.sources.contains("strava"),
                let recordID = run.stravaRecordId, recordID > 0,
@@ -518,8 +518,8 @@ struct NativeRunSummary: View {
             }
             if let effort = recording?.effort ?? run.effort { Section("Effort") { Text("\(effort) / 10") } }
             if let notes = recording?.notes ?? run.notes, !notes.isEmpty { Section("Your notes") { Text(notes) } }
-            RunSplitSection(title: "Splits", splits: recording?.splits(unit: miles ? 1609.344 : 1000) ?? run.splits ?? [], miles: miles)
-            RunSplitSection(title: "Manual laps", splits: recording?.laps ?? run.laps ?? [], miles: miles)
+            RunSplitSection(title: RunCopy.t("Splits"), splits: recording?.splits(unit: miles ? 1609.344 : 1000) ?? run.splits ?? [], miles: miles)
+            RunSplitSection(title: RunCopy.t("Manual laps"), splits: recording?.laps ?? run.laps ?? [], miles: miles)
             if let recording {
                 Section {
                     Button("Save to Apple Health") { exportHealth = true }.buttonStyle(.bordered).controlSize(.large)
@@ -563,17 +563,17 @@ struct AllSourceProgress: View {
                 let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: RunDesign.gap)) : AnyLayout(HStackLayout(spacing: RunDesign.gap))
                 Section {
                     layout {
-                        RunMetricTile(title: "Distance", value: "\(overview.stats.monthlyTotalDistance) \(unit)")
-                        RunMetricTile(title: "Runs", value: String(overview.stats.monthlyTotalActivities))
+                        RunMetricTile(title: RunCopy.t("Distance"), value: "\(overview.stats.monthlyTotalDistance) \(unit)")
+                        RunMetricTile(title: RunCopy.t("Runs"), value: String(overview.stats.monthlyTotalActivities))
                     }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-                    LabeledContent("Running time", value: "\(overview.stats.monthlyTotalMinutes) min")
+                    LabeledContent("Running time", value: RunCopy.t("{0} min", "\(overview.stats.monthlyTotalMinutes)"))
                     LabeledContent("Average pace", value: overview.stats.monthlyAvgPace + " /\(unit)")
                 } header: {
                     Text("This month")
                 } footer: {
                     Text("All sources. Clear Garmin and Strava matches count once. Phone recordings stay separate.")
                 }
-            } else { ContentUnavailableView("Your progress", systemImage: "chart.bar.xaxis", description: Text("Record or sync a run to start building your history.")) }
+            } else { ContentUnavailableView(RunCopy.t("Your progress"), systemImage: "chart.bar.xaxis", description: Text("Record or sync a run to start building your history.")) }
             if let error = store.runFeedError {
                 Section {
                     Text(error).foregroundStyle(.secondary)
@@ -582,7 +582,7 @@ struct AllSourceProgress: View {
             }
             Section("Explore") {
                 if store.onboarding?.hasAccess == true && store.onboarding?.stravaConnected == true {
-                    NavigationLink("Coach insights", value: ProgressRoute.insights)
+                    NavigationLink(RunCopy.t("Coach insights"), value: ProgressRoute.insights)
                 }
                 NavigationLink { NativeGarminRecoveryView() } label: {
                     VStack(alignment: .leading, spacing: 4) {
@@ -622,13 +622,13 @@ struct RunSplitSection: View {
                 ForEach(splits) { split in
                     let distance = String(format: "%.2f %@", split.distance / (miles ? 1609.344 : 1000), miles ? "mi" : "km")
                     let time = runDuration(split.seconds)
-                    let pace = runPace(distance: split.distance, seconds: split.seconds, miles: miles) + (miles ? " /mi" : " /km")
+                    let pace = runPace(distance: split.distance, seconds: split.seconds, miles: miles) + (miles ? RunCopy.t(" /mi") : RunCopy.t(" /km"))
                     if typeSize.isAccessibilitySize {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("\(title == "Manual laps" ? "Lap" : "Split") \(split.number)").font(.headline)
+                            Text("\(title == RunCopy.t("Manual laps") ? RunCopy.t("Lap") : RunCopy.t("Split")) \(split.number)").font(.headline)
                             Text(distance)
-                            Text("Time: \(time)")
-                            Text("Pace: \(pace)")
+                            Text(RunCopy.t("Time: {0}", "\(time)"))
+                            Text(RunCopy.t("Pace: {0}", "\(pace)"))
                         }.accessibilityElement(children: .combine)
                     } else {
                         HStack {
@@ -639,7 +639,7 @@ struct RunSplitSection: View {
                             Text(pace).monospacedDigit()
                         }.font(.caption)
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("\(title == "Manual laps" ? "Lap" : "Split") \(split.number), \(distance), time \(time), pace \(pace)")
+                        .accessibilityLabel(RunCopy.t("{0} {1}, {2}, time {3}, pace {4}", "\(title == RunCopy.t("Manual laps") ? RunCopy.t("Lap") : RunCopy.t("Split"))", "\(split.number)", "\(distance)", "\(time)", "\(pace)"))
                     }
                 }
             }
@@ -650,17 +650,17 @@ struct RunHeartRatePanel: View {
     @ObservedObject var sensor: RunHeartRate
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if let bpm = sensor.bpm { Label("\(bpm) bpm", systemImage: "heart.fill").foregroundStyle(.red) }
+            if let bpm = sensor.bpm { Label(RunCopy.t("{0} bpm", "\(bpm)"), systemImage: "heart.fill").foregroundStyle(.red) }
             Text(sensor.status).font(.caption).foregroundStyle(.secondary)
             if sensor.hasConnection {
                 Button { sensor.disconnect() } label: { Label("Disconnect sensor", systemImage: "xmark.circle").frame(maxWidth: .infinity, minHeight: 30) }.buttonStyle(.bordered).controlSize(.large)
             } else {
                 Button { sensor.scanning ? sensor.stopScan() : sensor.scan() } label: {
-                    Label(sensor.scanning ? "Stop searching" : "Connect heart-rate sensor", systemImage: sensor.scanning ? "stop.circle" : "heart.circle").frame(maxWidth: .infinity, minHeight: 30)
+                    Label(sensor.scanning ? RunCopy.t("Stop searching") : RunCopy.t("Connect heart-rate sensor"), systemImage: sensor.scanning ? "stop.circle" : "heart.circle").frame(maxWidth: .infinity, minHeight: 30)
                 }.buttonStyle(.bordered).controlSize(.large)
             }
             ForEach(sensor.devices, id: \.identifier) { device in
-                Button { sensor.connect(device) } label: { Label(device.name ?? "Heart-rate sensor", systemImage: "heart").frame(maxWidth: .infinity, minHeight: 30) }.buttonStyle(.bordered)
+                Button { sensor.connect(device) } label: { Label(device.name ?? RunCopy.t("Heart-rate sensor"), systemImage: "heart").frame(maxWidth: .infinity, minHeight: 30) }.buttonStyle(.bordered)
             }
         }
     }

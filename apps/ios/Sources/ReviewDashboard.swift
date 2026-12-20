@@ -50,18 +50,18 @@ enum ReviewDates {
         return formatter.string(from: date)
     }
     static func duration(_ value: Double) -> String {
-        guard value.isFinite, value >= 0, value < Double(Int.max) else { return "Not recorded" }
+        guard value.isFinite, value >= 0, value < Double(Int.max) else { return RunCopy.t("Not recorded") }
         let minutes = Int(value) / 60
-        if minutes < 60 { return "\(minutes) min" }
-        return "\(minutes / 60) h \(minutes % 60) min"
+        if minutes < 60 { return RunCopy.t("{0} min", "\(minutes)") }
+        return RunCopy.t("{0} h {1} min", "\(minutes / 60)", "\(minutes % 60)")
     }
     static func effort(_ value: Double) -> String {
-        guard value.isFinite, value > 0, value < Double(Int.max) else { return "Not recorded" }
+        guard value.isFinite, value > 0, value < Double(Int.max) else { return RunCopy.t("Not recorded") }
         let seconds = Int(value.rounded())
         return "\(seconds / 60):\(String(format: "%02d", seconds % 60))"
     }
     static func localTime(_ value: Double) -> String {
-        guard value.isFinite, (0..<1440).contains(value) else { return "Not recorded" }
+        guard value.isFinite, (0..<1440).contains(value) else { return RunCopy.t("Not recorded") }
         let date = Date(timeIntervalSince1970: value * 60)
         let formatter = DateFormatter()
         formatter.timeZone = NativeYearInReview.utc.timeZone
@@ -163,10 +163,10 @@ struct ReviewDashboard: View {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(recap.period).font(.caption.bold()).foregroundStyle(RunDesign.mutedText)
-                        Text(recap.distanceMeters > 0 ? distance : "\(recap.activeDays) active days")
+                        Text(recap.distanceMeters > 0 ? distance : RunCopy.t("{0} active days", "\(recap.activeDays)"))
                             .font(.system(.largeTitle, design: .rounded, weight: .heavy))
                             .monospacedDigit().fixedSize(horizontal: false, vertical: true)
-                            .accessibilityLabel(recap.distanceMeters > 0 ? "Distance, " + distance : "\(recap.activeDays) active days")
+                            .accessibilityLabel(recap.distanceMeters > 0 ? RunCopy.t("Distance, ") + distance : RunCopy.t("{0} active days", "\(recap.activeDays)"))
                             .accessibilityIdentifier("year-in-review-total")
                     }.layoutPriority(1)
                     Spacer(minLength: 0)
@@ -199,7 +199,7 @@ struct ReviewDashboard: View {
                     AnyLayout(HStackLayout(alignment: .top, spacing: 8))
                 layout {
                     ForEach(0..<3, id: \.self) { index in
-                        let title = ["25%", "Halfway", recap.inProgress ? "Latest" : "Finish"][index]
+                        let title = ["25%", RunCopy.t("Halfway"), recap.inProgress ? RunCopy.t("Latest") : RunCopy.t("Finish")][index]
                         let value = recap.distance(recap.distanceMeters * [0.25, 0.5, 1.0][index])
                         VStack(alignment: .leading, spacing: 2) {
                             Text(title).font(.caption.weight(.medium)).foregroundStyle(RunDesign.mutedText)
@@ -209,7 +209,7 @@ struct ReviewDashboard: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(title + ", " + value + " in " + monthLabel(hits[index], full: true))
+                        .accessibilityLabel(title + ", " + value + RunCopy.t(" in ") + monthLabel(hits[index], full: true))
                     }
                 }
             }
@@ -241,19 +241,19 @@ struct ReviewDashboard: View {
     private var totals: some View {
         let columns = typeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 136), spacing: 8)]
         return LazyVGrid(columns: columns, spacing: 8) {
-            RunMetricTile(title: "Runs", value: recap.runCount.formatted())
-            if recap.distanceMeters > 0 { RunMetricTile(title: "Active days", value: recap.activeDays.formatted()) }
+            RunMetricTile(title: RunCopy.t("Runs"), value: recap.runCount.formatted())
+            if recap.distanceMeters > 0 { RunMetricTile(title: RunCopy.t("Active days"), value: recap.activeDays.formatted()) }
             if recap.movingSeconds > 0 {
-                RunMetricTile(title: "Time on feet", value: recap.movingSeconds < 60 ? "<1 min" : ReviewDates.duration(recap.movingSeconds))
+                RunMetricTile(title: RunCopy.t("Time on feet"), value: recap.movingSeconds < 60 ? RunCopy.t("<1 min") : ReviewDates.duration(recap.movingSeconds))
             }
             if let elevation = recap.story?.elevationGainMeters {
-                RunMetricTile(title: "Elevation gain", value: recap.climbDistance(elevation))
+                RunMetricTile(title: RunCopy.t("Elevation gain"), value: recap.climbDistance(elevation))
             }
             if let pace = recap.story?.paceSecondsPerKm {
-                RunMetricTile(title: "Average pace", value: recap.pace(pace))
+                RunMetricTile(title: RunCopy.t("Average pace"), value: recap.pace(pace))
             }
             if let weeks = recap.story?.activity?.longestWeekly {
-                RunMetricTile(title: "Best streak", value: weeks.length == 1 ? "1 week" : "\(weeks.length) weeks")
+                RunMetricTile(title: RunCopy.t("Best streak"), value: weeks.length == 1 ? RunCopy.t("1 week") : RunCopy.t("{0} weeks", "\(weeks.length)"))
             }
         }
     }
@@ -262,7 +262,7 @@ struct ReviewDashboard: View {
         let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) :
             AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
         return VStack(alignment: .leading, spacing: 9) {
-            heading("The runs behind the numbers")
+            heading(RunCopy.t("The runs behind the numbers"))
             layout {
                 standoutRows
                 rhythmRows
@@ -274,16 +274,16 @@ struct ReviewDashboard: View {
         let stats = recap.story?.activity?.standouts
         return VStack(alignment: .leading, spacing: 11) {
             Text("Standout runs").font(.headline).accessibilityAddTraits(.isHeader)
-            stat("Longest run", recap.longestRunMeters > 0 ? recap.distance(recap.longestRunMeters) : "Not recorded",
+            stat(RunCopy.t("Longest run"), recap.longestRunMeters > 0 ? recap.distance(recap.longestRunMeters) : RunCopy.t("Not recorded"),
                  note: stats?.longestRun.map { ReviewDates.label($0.date) })
-            stat("Fastest recorded 5K", stats?.fastest5k.map { ReviewDates.effort($0.value) } ?? "Not available",
+            stat(RunCopy.t("Fastest recorded 5K"), stats?.fastest5k.map { ReviewDates.effort($0.value) } ?? RunCopy.t("Not available"),
                  note: stats?.fastest5k.map { ReviewDates.label($0.date) })
-            stat("Fastest logged 10K", stats?.fastest10k.map { ReviewDates.effort($0.value) } ?? "Not available",
+            stat(RunCopy.t("Fastest logged 10K"), stats?.fastest10k.map { ReviewDates.effort($0.value) } ?? RunCopy.t("Not available"),
                  note: stats?.fastest10k.map { ReviewDates.label($0.date) })
-            if let climb = stats?.biggestClimb { stat("Most elevation gained", recap.climbDistance(climb.value), note: ReviewDates.label(climb.date)) }
-            if let top = stats?.highestPoint { stat("Highest point reached", recap.climbDistance(top.value), note: ReviewDates.label(top.date)) }
+            if let climb = stats?.biggestClimb { stat(RunCopy.t("Most elevation gained"), recap.climbDistance(climb.value), note: ReviewDates.label(climb.date)) }
+            if let top = stats?.highestPoint { stat(RunCopy.t("Highest point reached"), recap.climbDistance(top.value), note: ReviewDates.label(top.date)) }
             if let energy = stats?.mostCalories, energy.value.isFinite {
-                stat("Most calories burned", "≈\(energy.value.formatted(.number.precision(.fractionLength(0)))) kcal",
+                stat(RunCopy.t("Most calories burned"), RunCopy.t("≈{0} kcal", "\(energy.value.formatted(.number.precision(.fractionLength(0))))"),
                     note: ReviewDates.label(energy.date))
             }
             Text("5K uses available Strava Best Efforts or whole runs near 5K. 10K uses whole runs only.")
@@ -296,14 +296,14 @@ struct ReviewDashboard: View {
             .max { $0.runCount < $1.runCount }
         return VStack(alignment: .leading, spacing: 11) {
             Text("Your running rhythm").font(.headline).accessibilityAddTraits(.isHeader)
-            if let distance = recap.story?.averageRunMeters { stat("Average run", recap.distance(distance)) }
-            if let pace = recap.story?.paceSecondsPerKm { stat("Average pace", recap.pace(pace)) }
+            if let distance = recap.story?.averageRunMeters { stat(RunCopy.t("Average run"), recap.distance(distance)) }
+            if let pace = recap.story?.paceSecondsPerKm { stat(RunCopy.t("Average pace"), recap.pace(pace)) }
             if let busiest {
-                stat("Favorite day to run", NativeYearInReview.utc.weekdaySymbols[busiest.weekday % 7],
-                     note: "\(busiest.runCount.formatted()) runs")
+                stat(RunCopy.t("Favorite day to run"), NativeYearInReview.utc.weekdaySymbols[busiest.weekday % 7],
+                     note: RunCopy.t("{0} runs", "\(busiest.runCount.formatted())"))
             }
             if let early = recap.story?.activity?.standouts?.earliestLocalStart {
-                stat("Earliest start", ReviewDates.localTime(early.value), note: ReviewDates.label(early.date) + " · Activity local time")
+                stat(RunCopy.t("Earliest start"), ReviewDates.localTime(early.value), note: ReviewDates.label(early.date) + RunCopy.t(" · Activity local time"))
             }
             if recap.story == nil { Text("No rhythm data available.").font(.footnote).foregroundStyle(.secondary) }
         }.reviewCard()
@@ -347,7 +347,7 @@ private struct ReviewActivityPanel: View {
                 Text("Each square is a day. Darker squares mean more runs.").font(.footnote).foregroundStyle(.secondary)
                 heatmap
                 Text("From Monday to Sunday · UTC").font(.caption).foregroundStyle(.secondary)
-                DisclosureGroup("Browse active days", isExpanded: $showsDays) {
+                DisclosureGroup(RunCopy.t("Browse active days"), isExpanded: $showsDays) {
                     Picker("Month", selection: $month) {
                         ForEach(1...recap.monthLimit, id: \.self) { value in
                             Text(monthLabel(value, full: true)).tag(value)
@@ -357,16 +357,16 @@ private struct ReviewActivityPanel: View {
                         Text("No runs logged this month.").foregroundStyle(.secondary)
                     }
                     ForEach(days) { day in
-                        LabeledContent(ReviewDates.label(day.date), value: day.runCount == 1 ? "1 run" : "\(day.runCount) runs")
+                        LabeledContent(ReviewDates.label(day.date), value: day.runCount == 1 ? RunCopy.t("1 run") : RunCopy.t("{0} runs", "\(day.runCount)"))
                             .accessibilityElement(children: .combine)
                     }
                 }.frame(minHeight: RunDesign.minimumTarget).accessibilityIdentifier("review-active-days")
             }.reviewCard()
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 156), spacing: 8)], spacing: 8) {
-                streak("Longest weekly streak", activity.longestWeekly, singular: "week")
-                streak("Longest daily streak", activity.longestDaily, singular: "day")
-                RunMetricTile(title: "Active weeks", value: "\(activity.activeCompletedWeeks) of \(activity.completedWeeks)",
-                              detail: "Completed weeks")
+                streak(RunCopy.t("Longest weekly streak"), activity.longestWeekly, singular: "week")
+                streak(RunCopy.t("Longest daily streak"), activity.longestDaily, singular: "day")
+                RunMetricTile(title: RunCopy.t("Active weeks"), value: RunCopy.t("{0} of {1}", "\(activity.activeCompletedWeeks)", "\(activity.completedWeeks)"),
+                              detail: RunCopy.t("Completed weeks"))
             }
         }
     }
@@ -387,7 +387,7 @@ private struct ReviewActivityPanel: View {
 
     private func streak(_ title: String, _ streak: ReviewStreak?, singular: String) -> some View {
         RunMetricTile(title: title,
-                      value: streak.map { "\($0.length) \(singular)\($0.length == 1 ? "" : "s")" } ?? "Not available",
+                      value: streak.map { "\($0.length) " + RunCopy.t($0.length == 1 ? singular : singular + "s") } ?? RunCopy.t("Not available"),
                       detail: streak.map { ReviewDates.label($0.startDate) + " – " + ReviewDates.label($0.endDate) })
     }
 }

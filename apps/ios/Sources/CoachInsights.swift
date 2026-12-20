@@ -60,19 +60,19 @@ struct CoachInsightsView:View {
                 VStack(alignment:.leading,spacing:12) {
                     Label("YOUR RUNNING, IN FOCUS",systemImage:"sparkles").font(.caption.bold()).tracking(1.5).foregroundStyle(RunBrand.orange)
                     Text("Recovery, fitness & your next run.").font(.title3).foregroundStyle(.secondary)
-                    if let loaded { Label("Fetched \(loaded.formatted(date:.omitted,time:.shortened)) · Read only",systemImage:"arrow.clockwise").font(.caption).foregroundStyle(.secondary) }
+                    if let loaded { Label(RunCopy.t("Fetched {0} · Read only", "\(loaded.formatted(date:.omitted,time:.shortened))"),systemImage:"arrow.clockwise").font(.caption).foregroundStyle(.secondary) }
                 }.padding(22).frame(maxWidth:.infinity,alignment:.leading)
                     .background(LinearGradient(colors:[RunBrand.orange.opacity(0.13),RunBrand.teal.opacity(0.07)],startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:26))
-                Picker("Insight section",selection:$selected) { ForEach(sections,id:\.self) { Text($0) } }.pickerStyle(.segmented)
+                Picker("Insight section",selection:$selected) { ForEach(sections,id:\.self) { Text(RunCopy.t($0)) } }.pickerStyle(.segmented)
                 if loading { ProgressView("Reading your insights…").frame(maxWidth:.infinity).padding() }
                 if !failures.isEmpty {
-                    InsightCard(title:"Some insights could not load",symbol:"wifi.exclamationmark",color:RunBrand.orange) {
+                    InsightCard(title:RunCopy.t("Some insights could not load"),symbol:"wifi.exclamationmark",color:RunBrand.orange) {
                         Text(failures.joined(separator:"\n")).font(.callout).foregroundStyle(.secondary)
                         Button("Try again") { Task { await load() } }.buttonStyle(.borderedProminent).disabled(loading)
                     }
                 }
                 if analytics?.entitlements?.capabilities?["advancedInsights"] == false {
-                    InsightCard(title:"More insight with your plan",symbol:"lock",color:RunBrand.orange) {
+                    InsightCard(title:RunCopy.t("More insight with your plan"),symbol:"lock",color:RunBrand.orange) {
                         Text("Advanced analysis requires an eligible trial or subscription. Your existing account access applies here.").foregroundStyle(.secondary)
                     }
                 }
@@ -87,23 +87,23 @@ struct CoachInsightsView:View {
             .refreshable { await load() }
     }
     @ViewBuilder private var overview:some View {
-        InsightCard(title:"Your recovery",symbol:"heart.text.clipboard",color:RunBrand.teal) {
+        InsightCard(title:RunCopy.t("Your recovery"),symbol:"heart.text.clipboard",color:RunBrand.teal) {
             if let recovery {
-                Text(recovery.statusMessage ?? "Recovery overview").font(.title3.weight(.semibold))
+                Text(recovery.statusMessage ?? RunCopy.t("Recovery overview")).font(.title3.weight(.semibold))
                 if let message=recovery.recoveryMessage { Text(message).foregroundStyle(.secondary) }
-                if let next=recovery.recommendedNextStep { Label("Next: \(next.replacingOccurrences(of:"_",with:" "))",systemImage:"arrow.right.circle.fill").font(.headline).foregroundStyle(RunBrand.teal) }
-            } else { empty("Recovery needs recent running data.") }
+                if let next=recovery.recommendedNextStep { Label(RunCopy.t("Next: {0}", "\(next.replacingOccurrences(of:"_",with:" "))"),systemImage:"arrow.right.circle.fill").font(.headline).foregroundStyle(RunBrand.teal) }
+            } else { empty(RunCopy.t("Recovery needs recent running data.")) }
         }
-        InsightCard(title:"Your training load",symbol:"waveform.path.ecg",color:RunBrand.orange) {
+        InsightCard(title:RunCopy.t("Your training load"),symbol:"waveform.path.ecg",color:RunBrand.orange) {
             if let risk=analytics?.injuryRisk {
                 Text(loadLabel(risk.riskLevel)).font(.title2.bold())
                 ForEach(risk.riskFactors ?? [],id:\.self) { Text($0).font(.callout).foregroundStyle(.secondary) }
                 if let next=risk.recommendations?.first { Label(next,systemImage:"lightbulb").font(.callout) }
                 Text("Training-load signal, not an injury prediction.").font(.caption).foregroundStyle(.secondary)
-            } else { empty("Not enough load data yet.") }
+            } else { empty(RunCopy.t("Not enough load data yet.")) }
         }
         if let notes=store.companion?.insights, !notes.isEmpty {
-            InsightCard(title:"Saved coach notes",symbol:"text.bubble",color:RunBrand.blue) {
+            InsightCard(title:RunCopy.t("Saved coach notes"),symbol:"text.bubble",color:RunBrand.blue) {
                 ForEach(Array(notes.prefix(3))) { note in
                     DisclosureGroup(note.title) {
                         Text(note.content).frame(maxWidth:.infinity,alignment:.leading).padding(.vertical,8)
@@ -114,63 +114,63 @@ struct CoachInsightsView:View {
         }
     }
     @ViewBuilder private var performance:some View {
-        InsightCard(title:"Your race outlook",symbol:"flag.checkered",color:RunBrand.orange) {
+        InsightCard(title:RunCopy.t("Your race outlook"),symbol:"flag.checkered",color:RunBrand.orange) {
             if let predictions=analytics?.predictions,!predictions.isEmpty {
                 LazyVGrid(columns:[GridItem(.adaptive(minimum:145),alignment:.leading)],alignment:.leading,spacing:16) {
                     ForEach(Array(predictions.enumerated()),id:\.offset) { _,prediction in
                         VStack(alignment:.leading,spacing:7) {
                             Text(prediction.distance).font(.headline).foregroundStyle(RunBrand.orange)
                             Text(prediction.predictedTime).font(.system(.title2,design:.rounded).bold()).monospacedDigit()
-                            if let confidence=prediction.confidence { Text("\(Int(confidence))% confidence").font(.caption).foregroundStyle(.secondary) }
+                            if let confidence=prediction.confidence { Text(RunCopy.t("{0}% confidence", "\(Int(confidence))")).font(.caption).foregroundStyle(.secondary) }
                             if let note=prediction.recommendation { Text(note).font(.caption).foregroundStyle(.secondary) }
                         }.padding(14).frame(maxWidth:.infinity,alignment:.leading).background(RunBrand.orange.opacity(0.06),in:RoundedRectangle(cornerRadius:16))
                     }
                 }
                 Text("Estimated finish times, not guarantees.").font(.caption).foregroundStyle(.secondary)
-            } else { empty("Race estimates will appear when enough running data is available.") }
+            } else { empty(RunCopy.t("Race estimates will appear when enough running data is available.")) }
         }
-        InsightCard(title:"Aerobic fitness",symbol:"lungs",color:RunBrand.teal) {
+        InsightCard(title:RunCopy.t("Aerobic fitness"),symbol:"lungs",color:RunBrand.teal) {
             if let fitness=analytics?.vo2Max,let current=fitness.current,current>0 {
-                metric(String(format:"%.1f",current),caption:"Estimated VO₂ max · ml/kg/min",color:RunBrand.teal)
+                metric(String(format:"%.1f",current),caption:RunCopy.t("Estimated VO₂ max · ml/kg/min"),color:RunBrand.teal)
                 if let trend=fitness.trend { Text(trend.capitalized).font(.headline) }
                 if let comparison=fitness.comparison { Text(comparison).foregroundStyle(.secondary) }
-            } else { empty("An aerobic fitness estimate is not available yet.") }
+            } else { empty(RunCopy.t("An aerobic fitness estimate is not available yet.")) }
         }
-        InsightCard(title:"Running efficiency",symbol:"figure.run",color:RunBrand.blue) {
+        InsightCard(title:RunCopy.t("Running efficiency"),symbol:"figure.run",color:RunBrand.blue) {
             if let efficiency=analytics?.efficiency {
-                if let cadence=efficiency.averageCadence,cadence>0 { metric(String(format:"%.0f",cadence),caption:"Average cadence · steps/min",color:RunBrand.blue) }
-                if let score=efficiency.efficiency { Text("Efficiency score: \(Int(score))/100").font(.headline) }
-                if let count=efficiency.runsAnalyzed { Text("Based on \(count) runs · \(efficiency.dataConfidence ?? "unknown") confidence").font(.caption).foregroundStyle(.secondary) }
+                if let cadence=efficiency.averageCadence,cadence>0 { metric(String(format:"%.0f",cadence),caption:RunCopy.t("Average cadence · steps/min"),color:RunBrand.blue) }
+                if let score=efficiency.efficiency { Text(RunCopy.t("Efficiency score: {0}/100", "\(Int(score))")).font(.headline) }
+                if let count=efficiency.runsAnalyzed { Text(RunCopy.t("Based on {0} runs · {1} confidence", "\(count)", "\(efficiency.dataConfidence ?? "unknown")")).font(.caption).foregroundStyle(.secondary) }
                 ForEach(efficiency.recommendations ?? [],id:\.self) { Text($0).font(.callout).foregroundStyle(.secondary) }
-            } else { empty("No efficiency measurements available.") }
+            } else { empty(RunCopy.t("No efficiency measurements available.")) }
         }
-        InsightCard(title:"Heart-rate zones",symbol:"heart.fill",color:RunBrand.rose) {
+        InsightCard(title:RunCopy.t("Heart-rate zones"),symbol:"heart.fill",color:RunBrand.rose) {
             if let zones=analytics?.hrZones?.heartRateZones,!zones.isEmpty {
                 ForEach(zones.keys.sorted(),id:\.self) { key in
                     if let zone=zones[key] {
                         VStack(alignment:.leading,spacing:5) {
-                            HStack { Text(zone.name ?? key.capitalized).font(.headline); Spacer(); Text("\(Int(zone.min))–\(Int(zone.max)) bpm").monospacedDigit().font(.callout) }
+                            HStack { Text(zone.name ?? key.capitalized).font(.headline); Spacer(); Text(RunCopy.t("{0}–{1} bpm", "\(Int(zone.min))", "\(Int(zone.max))")).monospacedDigit().font(.callout) }
                             if let detail=zone.description { Text(detail).font(.caption).foregroundStyle(.secondary) }
                         }.padding(12).background(RunBrand.rose.opacity(0.06),in:RoundedRectangle(cornerRadius:12))
                     }
                 }
                 Text("Estimated zones from your existing profile. No settings are changed here.").font(.caption).foregroundStyle(.secondary)
-            } else { empty("Heart-rate zones are not available yet.") }
+            } else { empty(RunCopy.t("Heart-rate zones are not available yet.")) }
         }
     }
     @ViewBuilder private var recapCards:some View {
-        if recaps.isEmpty { InsightCard(title:"After your run",symbol:"text.bubble",color:RunBrand.blue) { empty("Your existing post-run coaching recaps appear here after a run is synced and analyzed.") } }
+        if recaps.isEmpty { InsightCard(title:RunCopy.t("After your run"),symbol:"text.bubble",color:RunBrand.blue) { empty(RunCopy.t("Your existing post-run coaching recaps appear here after a run is synced and analyzed.")) } }
         ForEach(recaps) { recap in
-            InsightCard(title:recap.activityName ?? "Run recap",symbol:"figure.run",color:RunBrand.teal) {
+            InsightCard(title:recap.activityName ?? RunCopy.t("Run recap"),symbol:"figure.run",color:RunBrand.teal) {
                 if let date=recap.activityDate { Text(coachTimestamp(date)).font(.caption).foregroundStyle(.secondary) }
-                Text(recap.coachingCue ?? "No coaching summary saved for this run.").font(.body)
+                Text(recap.coachingCue ?? RunCopy.t("No coaching summary saved for this run.")).font(.body)
                 if let next=recap.nextStep { Label(next.replacingOccurrences(of:"_",with:" ").capitalized,systemImage:"arrow.right.circle").font(.headline).foregroundStyle(RunBrand.teal) }
             }
         }
     }
-    private func empty(_ text:String)->some View { Text(loading ? "Loading…" : text).foregroundStyle(.secondary).padding(.vertical,6) }
+    private func empty(_ text:String)->some View { Text(loading ? RunCopy.t("Loading…") : text).foregroundStyle(.secondary).padding(.vertical,6) }
     private func metric(_ value:String,caption:String,color:Color)->some View { VStack(alignment:.leading,spacing:4) { Text(value).font(.system(.largeTitle,design:.rounded).bold()).foregroundStyle(color); Text(caption).font(.caption).foregroundStyle(.secondary) } }
-    private func loadLabel(_ risk:String?)->String { switch risk?.lowercased() { case "low":return "Within your baseline"; case "medium":return "Watch your load"; case "high":return "Load elevated"; default:return "Training load" } }
+    private func loadLabel(_ risk:String?)->String { switch risk?.lowercased() { case "low":return RunCopy.t("Within your baseline"); case "medium":return RunCopy.t("Watch your load"); case "high":return RunCopy.t("Load elevated"); default:return RunCopy.t("Training load") } }
     @MainActor private func load() async {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--test-insights") {
@@ -188,9 +188,9 @@ struct CoachInsightsView:View {
         let results=await(a,r,c)
         guard !Task.isCancelled,store.snapshot?.runner.id==id,!store.needsSignIn else { return }
         analytics=nil; recovery=nil; recaps=[]
-        switch results.0 { case .success(let value):analytics=value; if value.unavailable?.isEmpty == false { failures.append("Some performance calculations are temporarily unavailable.") }; case .failure:failures.append("Performance insights could not be loaded.") }
-        switch results.1 { case .success(let value):recovery=value; case .failure:failures.append("Recovery could not be loaded.") }
-        switch results.2 { case .success(let value):recaps=value.recaps; case .failure(let error):if case APIError.server(403,_)=error { failures.append("Post-run recaps require an eligible subscription.") } else { failures.append("Post-run recaps could not be loaded.") } }
+        switch results.0 { case .success(let value):analytics=value; if value.unavailable?.isEmpty == false { failures.append(RunCopy.t("Some performance calculations are temporarily unavailable.")) }; case .failure:failures.append(RunCopy.t("Performance insights could not be loaded.")) }
+        switch results.1 { case .success(let value):recovery=value; case .failure:failures.append(RunCopy.t("Recovery could not be loaded.")) }
+        switch results.2 { case .success(let value):recaps=value.recaps; case .failure(let error):if case APIError.server(403,_)=error { failures.append(RunCopy.t("Post-run recaps require an eligible subscription.")) } else { failures.append(RunCopy.t("Post-run recaps could not be loaded.")) } }
         loaded=Date()
     }
     @MainActor private func fetch<T>(_ action:() async throws -> T) async -> Result<T,Error> { do { return .success(try await action()) } catch { return .failure(error) } }

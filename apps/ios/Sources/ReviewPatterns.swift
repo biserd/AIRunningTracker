@@ -5,17 +5,17 @@ extension NativeYearInReview {
         if distanceMeters > 0, let previous = story?.previous, previous.distanceMeters > 0 {
             let delta = distanceMeters - previous.distanceMeters
             if abs(scaledDistance(delta)) >= 0.1 {
-                let period = inProgress ? "by this point in" : "in"
-                return "You ran \(distance(abs(delta))) \(delta > 0 ? "more" : "less") than \(period) \(previous.year)."
+                let period = inProgress ? RunCopy.t("by this point in") : "in"
+                return RunCopy.t("You ran {0} {1} than {2} {3}.", "\(distance(abs(delta)))", "\(delta > 0 ? RunCopy.t("more") : RunCopy.t("less"))", "\(period)", "\(previous.year)")
             }
         }
         if let longest = story?.activity?.longestWeekly, longest.length > 1 {
-            return "You ran \(longest.length) weeks in a row, from \(ReviewDates.label(longest.startDate)) to \(ReviewDates.label(longest.endDate))."
+            return RunCopy.t("You ran {0} weeks in a row, from {1} to {2}.", "\(longest.length)", "\(ReviewDates.label(longest.startDate))", "\(ReviewDates.label(longest.endDate))")
         }
         if let peak = biggestMonth, let month = visibleMonths.first(where: { $0.month == peak }), month.distanceMeters > 0 {
-            return "\(monthLabel(peak, full: true)) was your biggest month at \(distance(month.distanceMeters))."
+            return RunCopy.t("{0} was your biggest month at {1}.", "\(monthLabel(peak, full: true))", "\(distance(month.distanceMeters))")
         }
-        return runCount == 1 ? "Your first run of the year." : "You logged \(runCount) runs across \(activeDays) active \(activeDays == 1 ? "day" : "days")."
+        return runCount == 1 ? RunCopy.t("Your first run of the year.") : RunCopy.t("You logged {0} runs across {1} active {2}.", "\(runCount)", "\(activeDays)", "\(activeDays == 1 ? RunCopy.t("day") : RunCopy.t("days"))")
     }
 }
 
@@ -53,19 +53,19 @@ struct ReviewPatterns: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("What it took").font(.headline).accessibilityAddTraits(.isHeader)
                 if story.biggestWeekMeters > 0 {
-                    measure("Biggest week", recap.distance(story.biggestWeekMeters), "Monday to Sunday")
+                    measure(RunCopy.t("Biggest week"), recap.distance(story.biggestWeekMeters), RunCopy.t("Monday to Sunday"))
                 }
                 if let climb = story.elevationGainMeters, climb > 0 {
-                    let scale = recap.everest(climb).map { " · \($0) in total ascent" } ?? ""
-                    measure("Climbing", recap.climbDistance(climb), "\(story.elevationRunCount) runs with elevation" + scale)
+                    let scale = recap.everest(climb).map { RunCopy.t(" · {0} in total ascent", "\($0)") } ?? ""
+                    measure(RunCopy.t("Climbing"), recap.climbDistance(climb), RunCopy.t("{0} runs with elevation", "\(story.elevationRunCount)") + scale)
                 }
                 if let steps = story.milestones?.steps {
-                    measure("Running steps", (steps.estimatedRuns > 0 ? "≈" : "") + steps.total.formatted(),
-                            "\(steps.recordedRuns) runs measured, \(steps.estimatedRuns) estimated from cadence")
+                    measure(RunCopy.t("Running steps"), (steps.estimatedRuns > 0 ? "≈" : "") + steps.total.formatted(),
+                            RunCopy.t("{0} runs measured, {1} estimated from cadence", "\(steps.recordedRuns)", "\(steps.estimatedRuns)"))
                 }
                 if let energy = story.milestones?.energy {
-                    measure("Reported calories", energy.kilocalories.formatted() + " kcal",
-                            "Device readings from \(energy.runCount) runs")
+                    measure(RunCopy.t("Reported calories"), energy.kilocalories.formatted() + RunCopy.t(" kcal"),
+                            RunCopy.t("Device readings from {0} runs", "\(energy.runCount)"))
                 }
             }.reviewCard()
         }

@@ -1,0 +1,7 @@
+"NSMicrophoneUsageDescription" = "Parlez à votre coach de course au démarrage d’une conversation vocale.";
+"NSCameraUsageDescription" = "Run Analytics n’utilise pas votre caméra. Sa bibliothèque d’appels prend en charge la caméra, mais le coaching n’utilise que votre micro.";
+"NSLocationWhenInUseUsageDescription" = "Enregistrez votre tracé, distance et allure au démarrage d’une course.";
+"NSBluetoothAlwaysUsageDescription" = "Connectez le capteur de fréquence cardiaque choisi pour enregistrer votre FC pendant les courses.";
+"NSHealthShareUsageDescription" = "Accédez aux données d’entraînement en activant l’intégration Apple Health.";
+"NSHealthUpdateUsageDescription" = "Enregistrez vos courses, tracés et FC dans Apple Health en sélectionnant Exporter.";
+"NSPhotoLibraryAddUsageDescription" = "Enregistrez votre rétrospective annuelle en choisissant Enregistrer dans Photos. Run Analytics ne lit pas votre bibliothèque.";

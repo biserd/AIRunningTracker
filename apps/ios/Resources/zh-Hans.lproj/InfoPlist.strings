@@ -1,0 +1,7 @@
+"NSMicrophoneUsageDescription" = "开始语音对话时与跑步教练交谈。";
+"NSCameraUsageDescription" = "Run Analytics 不使用相机。通话库支持相机，但教练仅使用麦克风。";
+"NSLocationWhenInUseUsageDescription" = "开始跑步时记录路线、距离和配速。";
+"NSBluetoothAlwaysUsageDescription" = "连接所选心率传感器，记录跑步时的心率。";
+"NSHealthShareUsageDescription" = "选择 Apple Health 集成后可访问运动信息。";
+"NSHealthUpdateUsageDescription" = "选择导出后，将已记录的跑步、路线和心率保存至 Apple Health。";
+"NSPhotoLibraryAddUsageDescription" = "选择保存至相册后，保存年度回顾视频。Run Analytics 不读取相册。";

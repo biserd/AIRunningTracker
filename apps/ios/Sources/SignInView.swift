@@ -88,7 +88,7 @@ struct SignInView: View {
                     Button(action: sendLink) {
                         HStack {
                             if sending { ProgressView().tint(.white) }
-                            Text(sending ? "Sending your link…" : sentTo == nil && store.signInFailure == nil ? "Email me a sign-in link" : "Send a new link")
+                            Text(sending ? RunCopy.t("Sending your link…") : sentTo == nil && store.signInFailure == nil ? RunCopy.t("Email me a sign-in link") : RunCopy.t("Send a new link"))
                                 .font(.headline)
                         }.frame(maxWidth: .infinity).padding(.vertical, 12)
                     }.buttonStyle(RunActionStyle())
@@ -96,14 +96,14 @@ struct SignInView: View {
 
                     if let sentTo, store.signInFailure == nil && !store.verifyingSignIn {
                         Label("Check your inbox", systemImage: "envelope.badge").font(.headline).foregroundStyle(RunBrand.orange)
-                        Text("Check \(sentTo) for your secure link. Tap it on this device to continue. Check spam too.")
+                        Text(RunCopy.t("Check {0} for your secure link. Tap it on this device to continue. Check spam too.", "\(sentTo)"))
                             .font(.callout).foregroundStyle(.secondary)
                     } else {
-                        Text(signup ? "Verify your email to start recording runs. Garmin and Strava are optional." : "Use the email for your existing account.").font(.callout).foregroundStyle(.secondary)
+                        Text(signup ? RunCopy.t("Verify your email to start recording runs. Garmin and Strava are optional.") : RunCopy.t("Use the email for your existing account.")).font(.callout).foregroundStyle(.secondary)
                     }
                 }.padding(20).background(RunDesign.surface, in: RoundedRectangle(cornerRadius: RunDesign.panelRadius))
 
-                DisclosureGroup("Already joined with Garmin?") {
+                DisclosureGroup(RunCopy.t("Already joined with Garmin?")) {
                     VStack(alignment: .leading, spacing: RunDesign.gap) {
                         Text("Use the email you verified on the web. No email yet? Sign in with Garmin on the web, verify an email there, then return here and choose Sign in. Don’t create another account.")
                         Link("Use my existing Garmin account on the web", destination: URL(string: "https://aitracker.run/auth?redirect=%2Fdashboard%3Fsetup%3Dgarmin-email")!)
@@ -205,7 +205,7 @@ struct ReviewerSignInView:View {
                         .textContentType(.username).keyboardType(.emailAddress)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                         .accessibilityIdentifier("reviewer-email")
-                    SecureField("Review account password",text:$password)
+                    SecureField(RunCopy.t("Review account password"),text:$password)
                         .textContentType(.password).accessibilityIdentifier("reviewer-password")
                     if let failure=store.signInFailure { Text(failure).foregroundStyle(.red) }
                     Button { Task {

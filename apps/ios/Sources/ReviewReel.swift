@@ -38,7 +38,7 @@ struct ReviewReelStreak {
     }
 
     var duration: String {
-        weeks == 1 ? "1 week" : "\(weeks.formatted()) weeks"
+        weeks == 1 ? RunCopy.t("1 week") : RunCopy.t("{0} weeks", "\(weeks.formatted())")
     }
 }
 
@@ -62,30 +62,30 @@ struct ReviewReelContent: Sendable {
     init(recap: NativeYearInReview) {
         let poster = ReviewPosterContent(recap: recap, includeSynced: false)
         year = recap.year
-        period = recap.inProgress ? "\(recap.year) SO FAR" : "\(recap.year) YEAR IN REVIEW"
+        period = recap.inProgress ? RunCopy.t("{0} SO FAR", "\(recap.year)") : RunCopy.t("{0} YEAR IN REVIEW", "\(recap.year)")
         let hasDistance = recap.distanceMeters.isFinite && recap.distanceMeters > 0
         number = hasDistance ? recap.scaledDistance(recap.distanceMeters).formatted(.number.precision(.fractionLength(0...1))) :
             recap.runCount.formatted()
-        numberLabel = hasDistance ? (recap.miles ? "miles run" : "kilometers run") : (recap.runCount == 1 ? "run logged" : "runs logged")
-        active = recap.activeDays == 1 ? "You showed up on 1 day." : "You showed up on \(recap.activeDays.formatted()) days."
+        numberLabel = hasDistance ? (recap.miles ? RunCopy.t("miles run") : RunCopy.t("kilometers run")) : (recap.runCount == 1 ? RunCopy.t("run logged") : RunCopy.t("runs logged"))
+        active = recap.activeDays == 1 ? RunCopy.t("You showed up on 1 day.") : RunCopy.t("You showed up on {0} days.", "\(recap.activeDays.formatted())")
         bars = poster.mileage.map { Bar(month: $0.month, value: $0.distanceMeters) }
         let strongest = poster.mileage.max { $0.distanceMeters < $1.distanceMeters }
         peak = strongest?.month
         if let strongest {
             secondaryTitle = monthLabel(strongest.month, full: true)
             secondaryValue = recap.distance(strongest.distanceMeters)
-            secondaryLabel = "RUNANALYTICS RECORDINGS"
+            secondaryLabel = RunCopy.t("RUNANALYTICS RECORDINGS")
         } else {
-            secondaryTitle = "Run by run."
-            secondaryValue = recap.runCount == 1 ? "1 run" : "\(recap.runCount.formatted()) runs"
-            secondaryLabel = "SAVED THIS YEAR"
+            secondaryTitle = RunCopy.t("Run by run.")
+            secondaryValue = recap.runCount == 1 ? RunCopy.t("1 run") : RunCopy.t("{0} runs", "\(recap.runCount.formatted())")
+            secondaryLabel = RunCopy.t("SAVED THIS YEAR")
         }
         if let streak = ReviewReelStreak(recap: recap) {
-            closing = streak.isShareable ? Closing(value: streak.duration, label: "LONGEST WEEKLY STREAK") : nil
+            closing = streak.isShareable ? Closing(value: streak.duration, label: RunCopy.t("LONGEST WEEKLY STREAK")) : nil
         } else if recap.movingSeconds > 0 {
-            closing = Closing(value: ReviewDates.duration(recap.movingSeconds), label: "TIME ON FEET")
+            closing = Closing(value: ReviewDates.duration(recap.movingSeconds), label: RunCopy.t("TIME ON FEET"))
         } else {
-            closing = Closing(value: recap.activeDays.formatted(), label: recap.activeDays == 1 ? "ACTIVE DAY" : "ACTIVE DAYS")
+            closing = Closing(value: recap.activeDays.formatted(), label: recap.activeDays == 1 ? RunCopy.t("ACTIVE DAY") : RunCopy.t("ACTIVE DAYS"))
         }
     }
 
@@ -168,12 +168,12 @@ enum ReviewReelFrames {
             } else {
                 lanes(center: CGPoint(x: 187, y: 191), angle: -0.63, phase: t, reduced: reduced, opacity: 1, ctx)
             }
-            label("A YEAR IN MOTION", 30, 331, 12, P.rust, ctx, weight: .heavy)
+            label(RunCopy.t("A YEAR IN MOTION"), 30, 331, 12, P.rust, ctx, weight: .heavy)
             label(item.number, 30, 398, 71, P.ink, ctx, width: plateSize, weight: .heavy)
             label(item.numberLabel, 30, 441, 30, P.ink, ctx, weight: .bold)
             label(item.active, 30, 477, 16, P.muted, ctx, weight: .medium)
         } else if scene == 1 {
-            label(item.peak == nil ? "THE RUNS THAT ADDED UP" : "PEAK MONTH", 30, 166, 12, P.rust, ctx, weight: .heavy)
+            label(item.peak == nil ? RunCopy.t("THE RUNS THAT ADDED UP") : RunCopy.t("PEAK MONTH"), 30, 166, 12, P.rust, ctx, weight: .heavy)
             label(item.secondaryTitle, 30, 222, 49, P.ink, ctx, width: plateSize, weight: .heavy)
             label(item.secondaryValue, 30, 263, 27, P.rust, ctx, weight: .bold)
             if item.bars.isEmpty {
@@ -184,10 +184,10 @@ enum ReviewReelFrames {
             label(item.secondaryLabel, 30, 494, 11, P.muted, ctx, weight: .bold)
         } else {
             lanes(center: CGPoint(x: 203, y: 414), angle: -0.62, phase: t, reduced: reduced, opacity: 0.55, ctx)
-            label("FINAL LAP", 30, 165, 12, P.rust, ctx, weight: .heavy)
-            label("See you", 30, 230, 57, P.ink, ctx, weight: .heavy)
-            label("out there.", 30, 287, 57, P.ink, ctx, weight: .heavy)
-            label("Here’s to the next one.", 30, 318, 16, P.muted, ctx, weight: .medium)
+            label(RunCopy.t("FINAL LAP"), 30, 165, 12, P.rust, ctx, weight: .heavy)
+            label(RunCopy.t("See you"), 30, 230, 57, P.ink, ctx, weight: .heavy)
+            label(RunCopy.t("out there."), 30, 287, 57, P.ink, ctx, weight: .heavy)
+            label(RunCopy.t("Here’s to the next one."), 30, 318, 16, P.muted, ctx, weight: .medium)
             if let closing = item.closing {
                 fill(closingCard, P.tint, ctx, radius: 13)
                 label(closing.value, 45, 394, 27, P.rust, ctx, weight: .heavy)
@@ -309,16 +309,16 @@ enum ReviewReelPhotos {
         var id: Self { self }
         var title: String {
             switch self {
-            case .saved: "Reel saved"
-            case .permissionDenied: "Photos access is off"
-            case .failed: "Couldn’t save the reel"
+            case .saved: RunCopy.t("Reel saved")
+            case .permissionDenied: RunCopy.t("Photos access is off")
+            case .failed: RunCopy.t("Couldn’t save the reel")
             }
         }
         var message: String {
             switch self {
-            case .saved: "Open Instagram, create a Reel, and select the video from Photos."
-            case .permissionDenied: "Allow Run Analytics to add to Photos in Settings, or use Share reel to save it to Files."
-            case .failed: "Try saving again, or use Share reel to save a copy to Files."
+            case .saved: RunCopy.t("Open Instagram, create a Reel, and select the video from Photos.")
+            case .permissionDenied: RunCopy.t("Allow Run Analytics to add to Photos in Settings, or use Share reel to save it to Files.")
+            case .failed: RunCopy.t("Try saving again, or use Share reel to save a copy to Files.")
             }
         }
     }
@@ -336,7 +336,7 @@ enum ReviewReelPhotos {
                 let options = PHAssetResourceCreationOptions()
                 // Copy the same validated MP4. Keep the preview and share file intact.
                 options.shouldMoveFile = false
-                options.originalFilename = "Run Analytics Year in Review.mp4"
+                options.originalFilename = RunCopy.t("Run Analytics Year in Review.mp4")
                 request.addResource(with: .video, fileURL: file, options: options)
             }
             return .saved
@@ -592,7 +592,7 @@ struct ReviewReelView: View {
                                 Text("Sound couldn’t be added. You can still share the silent reel.")
                                     .font(.footnote).foregroundStyle(.secondary)
                             }
-                            DisclosureGroup("Reel summary") { Text(content.accessibleSummary).padding(.vertical, 6) }
+                            DisclosureGroup(RunCopy.t("Reel summary")) { Text(content.accessibleSummary).padding(.vertical, 6) }
                                 .frame(minHeight: RunDesign.minimumTarget)
                         }.frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -691,7 +691,7 @@ struct ReviewReelView: View {
 
     private func privateStreakNote(_ streak: ReviewReelStreak) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("\(streak.duration) · Longest weekly streak")
+            Text(RunCopy.t("{0} · Longest weekly streak", "\(streak.duration)"))
                 .font(.subheadline.weight(.semibold))
             Label("Private · not in the shared video", systemImage: "lock")
                 .font(.footnote).foregroundStyle(.secondary)
@@ -775,14 +775,14 @@ struct ReviewReelView: View {
                 savingToPhotos = false
             }
         } label: {
-            Label(savingToPhotos ? "Saving…" : "Save to Photos", systemImage: "arrow.down.to.line")
+            Label(savingToPhotos ? RunCopy.t("Saving…") : RunCopy.t("Save to Photos"), systemImage: "arrow.down.to.line")
                 .fixedSize(horizontal: horizontal, vertical: false)
                 .frame(maxWidth: .infinity, minHeight: RunDesign.minimumTarget)
         }
         .buttonStyle(.borderedProminent).tint(RunDesign.action).disabled(savingToPhotos)
         .accessibilityHint("Save the video to post it from inside Instagram.")
         .accessibilityIdentifier("review-reel-save-photos")
-        ShareLink(item: movie, preview: SharePreview("Run Analytics · Year in Review")) {
+        ShareLink(item: movie, preview: SharePreview(RunCopy.t("Run Analytics · Year in Review"))) {
             Label("Share reel", systemImage: "square.and.arrow.up")
                 .fixedSize(horizontal: horizontal, vertical: false)
                 .frame(maxWidth: .infinity, minHeight: RunDesign.minimumTarget)

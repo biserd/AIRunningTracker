@@ -54,7 +54,7 @@ struct NativeWhatsAppSettings: View {
                     if let link {
                         Button("Continue in WhatsApp") {
                             UIApplication.shared.open(link, options: [:]) { opened in
-                                if !opened { error = "Install WhatsApp on this device, then try again. No browser is needed." }
+                                if !opened { error = RunCopy.t("Install WhatsApp on this device, then try again. No browser is needed.") }
                             }
                         }.buttonStyle(.borderedProminent)
                         Button("Refresh expired link") { run { try await prepareLink() } }
@@ -104,10 +104,10 @@ struct NativeWhatsAppSettings: View {
         } message: { Text("This revokes running-data access and cancels pending WhatsApp reminders.") }
     }
     private var statusText: String {
-        guard let status = store.whatsapp else { return "Checking connection…" }
-        if status.connected && status.authorized { return "Connected" }
-        if status.connected { return "Running-data access expired" }
-        return status.authorized ? "Ready to link your number" : "Not connected"
+        guard let status = store.whatsapp else { return RunCopy.t("Checking connection…") }
+        if status.connected && status.authorized { return RunCopy.t("Connected") }
+        if status.connected { return RunCopy.t("Running-data access expired") }
+        return status.authorized ? RunCopy.t("Ready to link your number") : RunCopy.t("Not connected")
     }
     private func refresh() async throws {
         let account = store.api.credential?.token
@@ -170,11 +170,11 @@ struct NativeReminderSettings: View {
                     TextField("Email address", text: $email).textContentType(.emailAddress).keyboardType(.emailAddress)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                     TextField("Timezone", text: $zone).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    Button(codeSent ? "Send a new code" : "Verify my email") {
+                    Button(codeSent ? RunCopy.t("Send a new code") : RunCopy.t("Verify my email")) {
                         run {
                             let address = try SignInEmail.normalize(email)
                             let _: OK = try await store.api.request("/api/reminders/verify/start", body: ["email": address, "timezone": zone])
-                            codeSent = true; message = "Enter the code from your email below."
+                            codeSent = true; message = RunCopy.t("Enter the code from your email below.")
                         }
                     }.buttonStyle(.borderedProminent).disabled(status?.configured != true || TimeZone(identifier: zone) == nil)
                     if codeSent {
@@ -183,7 +183,7 @@ struct NativeReminderSettings: View {
                         Button("Confirm email") {
                             run {
                                 let _: OK = try await store.api.request("/api/reminders/verify/finish", body: ["code": code.filter { !$0.isWhitespace }])
-                                code = ""; codeSent = false; message = "Email connected."
+                                code = ""; codeSent = false; message = RunCopy.t("Email connected.")
                             }
                         }.buttonStyle(.borderedProminent).disabled(code.filter { !$0.isWhitespace }.count != 12)
                     }
@@ -196,7 +196,7 @@ struct NativeReminderSettings: View {
                     TextField("Remind me to…", text: $title)
                     DatePicker("When", selection: $date, in: Date()..., displayedComponents: [.date, .hourAndMinute])
                         .environment(\.timeZone, TimeZone(identifier: status?.timezone ?? "") ?? .current)
-                    Text("Time in \(status?.timezone ?? zone)").font(.footnote).foregroundStyle(.secondary)
+                    Text(RunCopy.t("Time in {0}", "\(status?.timezone ?? zone)")).font(.footnote).foregroundStyle(.secondary)
                     Button("Review reminder") {
                         run {
                             let formatter = DateFormatter()
@@ -210,7 +210,7 @@ struct NativeReminderSettings: View {
                 }
             }
             if let review {
-                Section(review.kind == "cancel" ? "Cancel reminder?" : "Confirm reminder") {
+                Section(review.kind == "cancel" ? RunCopy.t("Cancel reminder?") : RunCopy.t("Confirm reminder")) {
                     Text(review.title).font(.headline)
                     Text("\(review.localTime.replacingOccurrences(of: "T", with: " ")) · \(review.timezone)")
                     if review.kind == "create" {
@@ -218,7 +218,7 @@ struct NativeReminderSettings: View {
                             Text("Email").tag("email")
                             if store.whatsapp?.connected == true && store.whatsapp?.authorized == true { Text("WhatsApp").tag("whatsapp") }
                         }
-                        Text(channel == "email" ? "To: \(status?.email ?? "")" : "To: \(store.whatsapp?.destination ?? "WhatsApp")").font(.footnote)
+                        Text(channel == "email" ? RunCopy.t("To: {0}", "\(status?.email ?? "")") : RunCopy.t("To: {0}", "\(store.whatsapp?.destination ?? "WhatsApp")")).font(.footnote)
                     }
                     Button("Not now") { self.review = nil }
                 }
@@ -229,16 +229,16 @@ struct NativeReminderSettings: View {
             if !connectionOnly { Section { Text("Email and WhatsApp reminders are one-time. Delivery may be delayed.").font(.footnote).foregroundStyle(.secondary) } }
         }
         .disabled(busy)
-        .navigationTitle(connectionOnly ? "Email" : "Email or WhatsApp reminder")
+        .navigationTitle(connectionOnly ? RunCopy.t("Email") : RunCopy.t("Email or WhatsApp reminder"))
         .refreshable { do { try await refresh() } catch { self.error = error.localizedDescription } }
         .toolbar {
             if let review {
                 ToolbarItem(placement:.confirmationAction) {
-                    Button(review.kind == "cancel" ? "Confirm cancellation" : "Schedule") {
+                    Button(review.kind == "cancel" ? RunCopy.t("Confirm cancellation") : RunCopy.t("Schedule")) {
                         run {
                             let _:OK = try await store.api.request("/api/reminders/confirm",body:["id":review.id,"kind":review.kind,"confirm":true,"channel":channel])
                             self.review=nil; title=""
-                            message=review.kind == "cancel" ? "Reminder cancelled." : "Reminder scheduled."
+                            message=review.kind == "cancel" ? RunCopy.t("Reminder cancelled.") : RunCopy.t("Reminder scheduled.")
                         }
                     }.buttonStyle(.borderedProminent).disabled(busy)
                 }
@@ -257,7 +257,7 @@ struct NativeReminderSettings: View {
             Button("Disconnect both", role: .destructive) {
                 run {
                     let _: OK = try await store.api.request("/api/reminders/disconnect", body: ["confirm": true])
-                    review = nil; message = "Disconnected. Pending reminders cancelled."
+                    review = nil; message = RunCopy.t("Disconnected. Pending reminders cancelled.")
                 }
             }
         } message: { Text("The current service disconnects both channels and cancels pending reminders. A message already being sent may still arrive.") }
@@ -306,7 +306,7 @@ struct UnifiedRemindersView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(item.title).font(.headline)
                         Text(Date(timeIntervalSince1970: item.due_at), format: .dateTime.month().day().hour().minute())
-                        Text("Apple notification\(item.recurrence.map { " · \($0)" } ?? "")").font(.caption).foregroundStyle(.secondary)
+                        Text(RunCopy.t("Apple notification{0}", "\(item.recurrence.map { " · \($0)" } ?? "")")).font(.caption).foregroundStyle(.secondary)
                         Button("Cancel reminder", role: .destructive) { pendingPushCancel = item.id }
                     }.padding(.vertical, 4)
                 }
@@ -316,7 +316,7 @@ struct UnifiedRemindersView: View {
                         Text("\(item.local_time.replacingOccurrences(of: "T", with: " ")) · \(item.timezone)").font(.callout)
                         Text("\(item.channel == "whatsapp" ? "WhatsApp" : "Email") · \(item.status.capitalized)").font(.caption).foregroundStyle(.secondary)
                         if item.status == "draft" {
-                            NavigationLink("Review draft") { NativeReminderSettings(initialReview: ReminderReview(id: item.id, kind: "create", title: item.title, localTime: item.local_time, timezone: item.timezone)) }
+                            NavigationLink(RunCopy.t("Review draft")) { NativeReminderSettings(initialReview: ReminderReview(id: item.id, kind: "create", title: item.title, localTime: item.local_time, timezone: item.timezone)) }
                         }
                         if ["draft", "scheduled"].contains(item.status) { Button("Cancel reminder", role: .destructive) { pendingCancel = item } }
                     }.padding(.vertical, 4)
@@ -354,6 +354,6 @@ struct UnifiedRemindersView: View {
             guard account != nil, account == store.api.credential?.token, !store.needsSignIn else { return }
             store.reminders = status.reminders
             try await store.push.refresh()
-        } catch { failure = "Could not refresh all reminders. Pull down to retry." }
+        } catch { failure = RunCopy.t("Could not refresh all reminders. Pull down to retry.") }
     }
 }

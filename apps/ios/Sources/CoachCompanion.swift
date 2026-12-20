@@ -36,12 +36,12 @@ func runnerDay(_ value: String, today: String? = nil) -> String {
     parser.dateFormat = "yyyy-MM-dd"
     guard let day = parser.date(from: value) else { return value }
     if let today, let reference = parser.date(from: today) {
-        if value == today { return "Today" }
-        if day == reference.addingTimeInterval(-86400) { return "Yesterday" }
-        if day == reference.addingTimeInterval(86400) { return "Tomorrow" }
+        if value == today { return RunCopy.t("Today") }
+        if day == reference.addingTimeInterval(-86400) { return RunCopy.t("Yesterday") }
+        if day == reference.addingTimeInterval(86400) { return RunCopy.t("Tomorrow") }
     }
     parser.locale = .current
-    parser.setLocalizedDateFormatFromTemplate("EEE MMM d")
+    parser.setLocalizedDateFormatFromTemplate(RunCopy.t("EEE MMM d"))
     return parser.string(from: day)
 }
 func runnerMonth(_ value: String) -> String {
@@ -51,7 +51,7 @@ func runnerMonth(_ value: String) -> String {
     formatter.dateFormat = "yyyy-MM"
     guard let date = formatter.date(from: value) else { return value }
     formatter.locale = .current
-    formatter.setLocalizedDateFormatFromTemplate("MMMM yyyy")
+    formatter.setLocalizedDateFormatFromTemplate(RunCopy.t("MMMM yyyy"))
     return formatter.string(from: date)
 }
 func coachTimestamp(_ value:String)->String {
@@ -61,10 +61,10 @@ func coachTimestamp(_ value:String)->String {
     return formatter.date(from:value)?.formatted(date:.abbreviated,time:.shortened) ?? value
 }
 func workoutSummary(_ day:Workout,units:String)->String {
-    if day.kind == "rest" { return "Rest day" }
+    if day.kind == "rest" { return RunCopy.t("Rest day") }
     var parts:[String]=[]
     if let km=day.distanceKm,km>0 { parts.append(runnerDistance(km,units:units)) }
-    if day.minutes>0 { parts.append("\(Int(day.minutes)) min") }
+    if day.minutes>0 { parts.append(RunCopy.t("{0} min", "\(Int(day.minutes))")) }
     parts.append(day.kind.capitalized)
     return parts.joined(separator:" · ")
 }
@@ -75,19 +75,19 @@ struct CoachCompanionCards:View {
             Text("How are you feeling?").font(.headline)
             ScrollView(.horizontal,showsIndicators:false) {
                 HStack {
-                    ForEach([("good","Good"),("tired","Tired"),("sore","Sore"),("short_on_time","Short on time")],id:\.0) { value in
+                    ForEach([("good",RunCopy.t("Good")),("tired",RunCopy.t("Tired")),("sore",RunCopy.t("Sore")),("short_on_time",RunCopy.t("Short on time"))],id:\.0) { value in
                         Button(value.1) { Task { await store.checkIn(value.0) } }.buttonStyle(.bordered).disabled(store.busy || store.voice.active)
                     }
                 }
             }
             if let saved=store.companion?.checkins.first(where:{$0.date==store.snapshot?.state.today && $0.activityId==0}) {
-                Text("Today: \(saved.feeling.replacingOccurrences(of:"_",with:" "))").font(.caption).foregroundStyle(.secondary)
+                Text(RunCopy.t("Today: {0}", "\(saved.feeling.replacingOccurrences(of:"_",with:" "))")).font(.caption).foregroundStyle(.secondary)
             }
             if let run=store.snapshot?.state.activities?.last {
-                DisclosureGroup("Your latest run · \(runnerDay(run.date, today: store.snapshot?.state.today))") {
+                DisclosureGroup(RunCopy.t("Your latest run · {0}", "\(runnerDay(run.date, today: store.snapshot?.state.today))")) {
                     VStack(alignment:.leading,spacing:10) {
                         Text("\(run.name ?? "Run") · \(runnerDistance(run.km,units:store.snapshot?.runner.unitPreference ?? "km"))")
-                        Button("Talk about this run") { Task { await store.send("Review my run ID \(run.id) on \(run.date), using my actual running data. Ask how the final part felt and connect it to my next planned session.") } }.buttonStyle(.borderedProminent).disabled(store.busy || store.voice.active)
+                        Button("Talk about this run") { Task { await store.send(RunCopy.t("Review my run ID {0} on {1}, using my actual running data. Ask how the final part felt and connect it to my next planned session.", "\(run.id)", "\(run.date)")) } }.buttonStyle(.borderedProminent).disabled(store.busy || store.voice.active)
                         HStack { ForEach(["good","tired","sore"],id:\.self) { feeling in
                             Button(feeling.capitalized) { Task { await store.checkIn(feeling,activity:run.id) } }.buttonStyle(.bordered).disabled(store.busy || store.voice.active)
                         } }
@@ -98,7 +98,7 @@ struct CoachCompanionCards:View {
                 DisclosureGroup(briefing.title) {
                     Text(briefing.body).frame(maxWidth:.infinity,alignment:.leading).padding(.top,8)
                     Text(coachTimestamp(briefing.date)).font(.caption).foregroundStyle(.secondary)
-                    Button("Discuss with coach") { Task { await store.send("Discuss my saved \(briefing.kind) briefing for \(briefing.reference), using fresh training data.") } }.buttonStyle(.bordered).disabled(store.busy || store.voice.active)
+                    Button("Discuss with coach") { Task { await store.send(RunCopy.t("Discuss my saved {0} briefing for {1}, using fresh training data.", "\(briefing.kind)", "\(briefing.reference)")) } }.buttonStyle(.bordered).disabled(store.busy || store.voice.active)
                 }
             }
         }.padding(.vertical, 8)
@@ -119,7 +119,7 @@ struct CoachBriefingView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Button("Discuss with coach") {
                         dismiss()
-                        Task { await store.send("Discuss my saved \(briefing.kind) briefing for \(briefing.reference), using fresh training data.") }
+                        Task { await store.send(RunCopy.t("Discuss my saved {0} briefing for {1}, using fresh training data.", "\(briefing.kind)", "\(briefing.reference)")) }
                     }
                     .runPrimaryActionStyle()
                     .disabled(store.busy || store.voice.active || store.snapshot?.canUseAI != true)
@@ -141,10 +141,10 @@ struct RunHistoryView:View {
     var select: ((RunSummary) -> Void)? = nil
     var body:some View {
         List {
-            Section(select == nil ? "Recent runs · last 90 days" : "Browse · last 90 days") {
+            Section(select == nil ? RunCopy.t("Recent runs · last 90 days") : RunCopy.t("Browse · last 90 days")) {
                 ForEach((store.snapshot?.state.activities ?? []).reversed()) { run in
                     let isSelected = selection == run.id
-                    let row = RunHistoryRow(title: run.name ?? "Run",
+                    let row = RunHistoryRow(title: run.name ?? RunCopy.t("Run"),
                                             subtitle: runnerDay(run.date, today: store.snapshot?.state.today),
                                             distance: runnerDistance(run.km, units: store.snapshot?.runner.unitPreference ?? "km"),
                                             selected: isSelected)
@@ -160,7 +160,7 @@ struct RunHistoryView:View {
                     }
                 }
                 if store.snapshot?.state.activities?.isEmpty != false {
-                    ContentUnavailableView("No recorded runs available", systemImage: "figure.run")
+                    ContentUnavailableView(RunCopy.t("No recorded runs available"), systemImage: "figure.run")
                 }
             }
         }
@@ -178,7 +178,7 @@ struct SavedCoachNotesView:View {
             ForEach(store.companion?.insights ?? []) { insight in
                 Section(insight.title) {
                     Text(insight.content)
-                    if let date=insight.date { Text("Saved \(coachTimestamp(date))").font(.caption).foregroundStyle(.secondary) }
+                    if let date=insight.date { Text(RunCopy.t("Saved {0}", "\(coachTimestamp(date))")).font(.caption).foregroundStyle(.secondary) }
                 }
             }
             if let error=store.companionError { Text(error).foregroundStyle(.red) }
@@ -215,12 +215,12 @@ struct CoachingPreferencesView:View {
                 Toggle("Sunday progress story",isOn:$preferences.weekly)
                 Toggle("Follow up on my check-ins",isOn:Binding(get:{preferences.followup ?? false},set:{preferences.followup=$0}))
                 Text("A short next-day check-in when you reported tired legs or a busy day. Plan changes still need your approval.").font(.caption).foregroundStyle(.secondary)
-                Stepper("Briefing hour: \(preferences.hour):00",value:$preferences.hour,in:0...23)
+                Stepper(RunCopy.t("Briefing hour: {0}:00", "\(preferences.hour)"),value:$preferences.hour,in:0...23)
                 Text("Uses your account timezone. Briefings appear in the app; Apple alerts require notifications enabled. Weather uses your existing opted-in location.").font(.caption).foregroundStyle(.secondary)
             }
             Section("Quiet hours") {
-                Stepper("From \(preferences.quietStart):00",value:$preferences.quietStart,in:0...23)
-                Stepper("Until \(preferences.quietEnd):00",value:$preferences.quietEnd,in:0...23)
+                Stepper(RunCopy.t("From {0}:00", "\(preferences.quietStart)"),value:$preferences.quietStart,in:0...23)
+                Stepper(RunCopy.t("Until {0}:00", "\(preferences.quietEnd)"),value:$preferences.quietEnd,in:0...23)
                 Text("Applies to proactive coaching, not reminders you explicitly schedule. Equal times turn quiet hours off.").font(.caption).foregroundStyle(.secondary)
             }
         }.navigationTitle("Your coach")
@@ -231,7 +231,7 @@ struct CoachingPreferencesView:View {
                 Button("Cancel") { if dirty { discard=true } else { store.settingsSheet=nil } }.disabled(saving)
             }
             ToolbarItem(placement:.confirmationAction) {
-            Button(saving ? "Saving…" : "Save") {
+            Button(saving ? RunCopy.t("Saving…") : RunCopy.t("Save")) {
                 Task {
                     saving=true; defer { saving=false }
                     do {

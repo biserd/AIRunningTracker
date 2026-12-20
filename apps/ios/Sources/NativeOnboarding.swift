@@ -33,7 +33,7 @@ struct NativeStravaStart:Decodable { let url:String; let state:String }
                       result.queryItems?.filter({$0.name=="state"}).count==1,
                       result.queryItems?.first(where:{$0.name=="state"})?.value==start.state,
                       result.queryItems?.first(where:{$0.name=="status"})?.value=="connected" else {
-                    continuation.resume(throwing:APIError.server(400,"The service was not connected. Please retry and allow access to activities.")); return
+                    continuation.resume(throwing:APIError.server(400,RunCopy.t("The service was not connected. Please retry and allow access to activities."))); return
                 }
                 continuation.resume()
             }
@@ -60,7 +60,7 @@ struct NativeOnboardingView:View {
         NavigationStack {
             ScrollView {
                 VStack(alignment:.leading,spacing:24) {
-                    Text(managing ? "Your account" : "Ready to record").font(.largeTitle.bold())
+                    Text(managing ? RunCopy.t("Your account") : RunCopy.t("Ready to record")).font(.largeTitle.bold())
                         .accessibilityAddTraits(.isHeader)
                     if managing {
                         Text("Sync new runs from Garmin or import history from Strava. You can also record with your phone.").foregroundStyle(.secondary)
@@ -80,7 +80,7 @@ struct NativeOnboardingView:View {
                             if managing {
                                 sourceOptions(status)
                             } else {
-                                DisclosureGroup("Connect Garmin or Strava (optional)", isExpanded: $showSources) {
+                                DisclosureGroup(RunCopy.t("Connect Garmin or Strava (optional)"), isExpanded: $showSources) {
                                     sourceOptions(status).padding(.top, RunDesign.gap)
                                 }
                                 .padding(RunDesign.insetPadding)
@@ -104,7 +104,7 @@ struct NativeOnboardingView:View {
                     if managing || store.onboarding == nil || message != nil {
                         accountActions
                     } else {
-                        DisclosureGroup("Account options") { accountActions.padding(.top, RunDesign.gap) }
+                        DisclosureGroup(RunCopy.t("Account options")) { accountActions.padding(.top, RunDesign.gap) }
                             .frame(minHeight:RunDesign.minimumTarget)
                     }
                 }.padding(24).frame(maxWidth:650).frame(maxWidth:.infinity)
@@ -146,7 +146,7 @@ struct NativeOnboardingView:View {
                 .background(RunDesign.surface, in: RoundedRectangle(cornerRadius: RunDesign.panelRadius))
             VStack(alignment: .leading, spacing: RunDesign.gap) {
                 Label("Strava", systemImage: "figure.run").font(.title3.bold())
-                Text(status.stravaConnected ? "Connected. Your Strava runs sync to this account." : "Import your available running history from Strava.").foregroundStyle(.secondary)
+                Text(status.stravaConnected ? RunCopy.t("Connected. Your Strava runs sync to this account.") : RunCopy.t("Import your available running history from Strava.")).foregroundStyle(.secondary)
                 if !status.stravaConnected {
                     Button("Connect Strava") { Task { await connect() } }
                         .buttonStyle(RunActionStyle(prominence: .secondary)).disabled(busy)
@@ -186,7 +186,7 @@ struct NativeOnboardingView:View {
         do {
             try await store.api.deleteAccount()
             var cleanupFailure:String?
-            do { try store.recorder.clearAccountFiles() } catch { cleanupFailure="Your account was deleted, but local recordings could not be removed. Remove the app from this iPhone to erase them." }
+            do { try store.recorder.clearAccountFiles() } catch { cleanupFailure=RunCopy.t("Your account was deleted, but local recordings could not be removed. Remove the app from this iPhone to erase them.") }
             await store.signOut()
             if let cleanupFailure { store.error=cleanupFailure }
         } catch { message=error.localizedDescription }
@@ -207,23 +207,23 @@ enum NativePaywallEntry: String, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .coach: "Know what to run next"
-        case .plan: "Build a plan for your next race"
-        case .account: "Get a coach for your running"
+        case .coach: RunCopy.t("Know what to run next")
+        case .plan: RunCopy.t("Build a plan for your next race")
+        case .account: RunCopy.t("Get a coach for your running")
         }
     }
     var promise: String {
         switch self {
-        case .coach: "Talk through your training by voice or chat and get a next step for your goal."
-        case .plan: "Get a schedule for your goal and review changes before accepting them."
-        case .account: "Get coaching, a training plan and insights from eligible runs."
+        case .coach: RunCopy.t("Talk through your training by voice or chat and get a next step for your goal.")
+        case .plan: RunCopy.t("Get a schedule for your goal and review changes before accepting them.")
+        case .account: RunCopy.t("Get coaching, a training plan and insights from eligible runs.")
         }
     }
     var action: String {
         switch self {
-        case .coach: "See coaching plans"
-        case .plan: "See plan options"
-        case .account: "Compare Apple plans"
+        case .coach: RunCopy.t("See coaching plans")
+        case .plan: RunCopy.t("See plan options")
+        case .account: RunCopy.t("Compare Apple plans")
         }
     }
 }
@@ -284,14 +284,14 @@ struct NativeOfferPlan: Identifiable, Equatable {
     let introduction: Introduction?
     var initialTerms: String {
         switch introduction {
-        case .some(.free(let duration)): "\(duration) free, then renews at this price."
-        case .some(.paid(let initialCharge)): "\(initialCharge), then \(renewal)."
-        case nil: "Billed today."
+        case .some(.free(let duration)): RunCopy.t("{0} free, then renews at this price.", "\(duration)")
+        case .some(.paid(let initialCharge)): RunCopy.t("{0}, then {1}.", "\(initialCharge)", "\(renewal)")
+        case nil: RunCopy.t("Billed today.")
         }
     }
     var action: String {
-        if case .some(.free(_)) = introduction { return "Start free trial with Apple" }
-        return "Continue with Apple"
+        if case .some(.free(_)) = introduction { return RunCopy.t("Start free trial with Apple") }
+        return RunCopy.t("Continue with Apple")
     }
 }
 
@@ -379,11 +379,11 @@ struct NativePaywall:View {
             } else {
                 if let homeSource {
                     VStack(alignment: .leading, spacing: RunDesign.gap) {
-                        Text(homeSource == "garmin" ? "Train for your next race" : "Get a next step after every eligible run")
+                        Text(homeSource == "garmin" ? RunCopy.t("Train for your next race") : RunCopy.t("Get a next step after every eligible run"))
                             .font(.title3.bold()).accessibilityAddTraits(.isHeader)
                         Text(homeSource == "garmin"
-                             ? "Your summary stays free. Premium builds a plan from your goals, not your Garmin data."
-                             : "Keep this analysis free. With Premium, compare your Strava runs and ask your coach how to adjust your next session.")
+                             ? RunCopy.t("Your summary stays free. Premium builds a plan from your goals, not your Garmin data.")
+                             : RunCopy.t("Keep this analysis free. With Premium, compare your Strava runs and ask your coach how to adjust your next session."))
                             .font(.callout).fixedSize(horizontal: false, vertical: true)
                         purchase
                         Button("Not now") {
@@ -423,8 +423,8 @@ struct NativePaywall:View {
             Text(entry.title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("premium-sheet-benefit-heading")
             Text(entry.promise)
-            comparison("Stays free","Record GPS runs and review your basic history and totals.")
-            comparison("With Premium","Voice and chat coaching, training plans, and eligible coaching insights.")
+            comparison(RunCopy.t("Stays free"),RunCopy.t("Record GPS runs and review your basic history and totals."))
+            comparison(RunCopy.t("With Premium"),RunCopy.t("Voice and chat coaching, training plans, and eligible coaching insights."))
             if entry != .account {
                 Text("Garmin data stays out of AI coaching.").font(.footnote).foregroundStyle(RunDesign.mutedText)
             }
@@ -469,7 +469,7 @@ struct NativePaywall:View {
                     Task { await subscriptions.purchase(product) }
                 } label: {
                     if subscriptions.state == .purchasing { ProgressView("Confirming with Apple…") }
-                    else { Text(selected?.action ?? "Continue with Apple") }
+                    else { Text(selected?.action ?? RunCopy.t("Continue with Apple")) }
                 }
                 .buttonStyle(RunActionStyle())
                 .disabled(selected == nil || !eligibilityLoaded || working || subscriptions.state == .pending || subscriptions.state == .delivered)
@@ -486,12 +486,12 @@ struct NativePaywall:View {
                 Text("Apple confirmed the purchase. If access hasn’t updated, restore purchases.").foregroundStyle(.secondary)
             }
             if let error=subscriptions.error { Text(error).foregroundStyle(.red) }
-            Button(restoring ? "Restoring purchases…" : "Restore purchases") {
+            Button(restoring ? RunCopy.t("Restoring purchases…") : RunCopy.t("Restore purchases")) {
                 restoring=true; restoreNotice=nil
                 Task {
                     await subscriptions.restore()
                     restoring=false
-                    if subscriptions.error == nil { restoreNotice="No active purchase was restored here. Check the Apple account used for the purchase." }
+                    if subscriptions.error == nil { restoreNotice=RunCopy.t("No active purchase was restored here. Check the Apple account used for the purchase.") }
                 }
             }.frame(minHeight:RunDesign.minimumTarget).disabled(working)
             if let restoreNotice { Text(restoreNotice).font(.callout).foregroundStyle(.secondary) }
@@ -518,7 +518,7 @@ struct NativePaywall:View {
                     .foregroundStyle(chosen ? RunDesign.action : Color.secondary)
                     .accessibilityHidden(true)
                 VStack(alignment:.leading,spacing:4) {
-                    Text(offer.name).font(.headline)
+                    Text(RunCopy.t(offer.name)).font(.headline)
                     Text(offer.renewal).font(.title2.bold())
                     if eligibilityLoaded {
                         Text(offer.initialTerms).foregroundStyle(RunDesign.mutedText).font(.footnote)
@@ -552,13 +552,13 @@ struct NativePaywall:View {
             if eligibilityLoaded, eligible.contains(product.id), let offer=product.subscription?.introductoryOffer {
                 guard let total=duration(offer.period,count:offer.periodCount) else { return nil }
                 if offer.paymentMode == .freeTrial { introduction = .free(total) }
-                else if offer.paymentMode == .payUpFront { introduction = .paid("\(offer.displayPrice) today for \(total)") }
+                else if offer.paymentMode == .payUpFront { introduction = .paid(RunCopy.t("{0} today for {1}", "\(offer.displayPrice)", "\(total)")) }
                 else if offer.paymentMode == .payAsYouGo, let interval=duration(offer.period) {
-                    introduction = .paid("\(offer.displayPrice) every \(interval) for \(total)")
+                    introduction = .paid(RunCopy.t("{0} every {1} for {2}", "\(offer.displayPrice)", "\(interval)", "\(total)"))
                 } else { return nil }
             }
             return .init(id:product.id,name:product.id.hasSuffix("annual") ? "Annual" : "Monthly",
-                         renewal:"\(product.displayPrice) every \(cadence)",introduction:introduction)
+                         renewal:RunCopy.t("{0} every {1}", "\(product.displayPrice)", "\(cadence)"),introduction:introduction)
         }
     }
     #if DEBUG

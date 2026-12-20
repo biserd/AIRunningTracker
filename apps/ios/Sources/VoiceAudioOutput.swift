@@ -8,15 +8,15 @@ enum VoiceAudioOutput: Equatable {
         case nil: self = .unavailable
         case .builtInSpeaker: self = .speaker
         case .builtInReceiver: self = .receiver
-        default: self = .accessory(name.isEmpty ? "Connected audio device" : name)
+        default: self = .accessory(name.isEmpty ? RunCopy.t("Connected audio device") : name)
         }
     }
 
     var name: String {
         switch self {
-        case .unavailable: return "Selecting audio output…"
-        case .receiver: return "Earpiece"
-        case .speaker: return "Speaker"
+        case .unavailable: return RunCopy.t("Selecting audio output…")
+        case .receiver: return RunCopy.t("Earpiece")
+        case .speaker: return RunCopy.t("Speaker")
         case .accessory(let name): return name
         }
     }

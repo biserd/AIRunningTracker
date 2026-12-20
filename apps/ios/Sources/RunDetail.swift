@@ -31,7 +31,7 @@ struct RunLap:Decodable {
     let average_heartrate:Double?
 }
 func runPace(minutes:Double,km:Double,miles:Bool)->String {
-    guard minutes.isFinite,km.isFinite,minutes>0,km>0 else { return "Not recorded" }
+    guard minutes.isFinite,km.isFinite,minutes>0,km>0 else { return RunCopy.t("Not recorded") }
     let seconds=Int((minutes*60/(miles ? km/1.609344 : km)).rounded())
     return "\(seconds/60):\(String(format:"%02d",seconds%60)) /\(miles ? "mi" : "km")"
 }
@@ -70,28 +70,28 @@ struct RunDetailView:View {
     private var miles:Bool { store.snapshot?.runner.unitPreference == "miles" }
     @ViewBuilder var body:some View {
         if embeddedInHistory { detailList }
-        else { detailList.navigationTitle(run.name ?? "Run").navigationBarTitleDisplayMode(.inline) }
+        else { detailList.navigationTitle(run.name ?? RunCopy.t("Run")).navigationBarTitleDisplayMode(.inline) }
     }
     private var detailList: some View {
         List {
             if embeddedInHistory {
                 Section {
-                    Text(run.name ?? "Run").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                    Text(run.name ?? RunCopy.t("Run")).font(.title2.bold()).accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("progress-history-detail-title")
                 }
             }
             Section(runnerDay(run.date, today: store.snapshot?.state.today)) {
                 LabeledContent("Distance",value:runnerDistance(run.km,units:miles ? "miles" : "km"))
-                LabeledContent("Moving time",value:detail?.formattedDuration ?? (run.minutes > 0 ? "\(Int(run.minutes)) min" : (loading ? "Loading…" : "Not recorded")))
+                LabeledContent("Moving time",value:detail?.formattedDuration ?? (run.minutes > 0 ? RunCopy.t("{0} min", "\(Int(run.minutes))") : (loading ? RunCopy.t("Loading…") : RunCopy.t("Not recorded"))))
                 LabeledContent("Average pace",value:detail?.formattedPace.map { "\($0) \(detail?.paceUnit ?? (miles ? "/mi" : "/km"))" } ?? runPace(minutes:run.minutes,km:run.km,miles:miles))
                 LabeledContent("Average HR",value:heartRate(detail?.averageHeartrate))
                 LabeledContent("Max HR",value:heartRate(detail?.maxHeartrate))
-                LabeledContent("Elevation gain",value:detail?.totalElevationGain.map { "\(Int(($0 * (miles ? 3.28084 : 1)).rounded())) \(miles ? "ft" : "m")" } ?? "Not recorded")
+                LabeledContent("Elevation gain",value:detail?.totalElevationGain.map { "\(Int(($0 * (miles ? 3.28084 : 1)).rounded())) \(miles ? "ft" : "m")" } ?? RunCopy.t("Not recorded"))
             }
             Section {
                 Button("Ask coach about this run") {
                     store.requestedCoach=UUID()
-                    Task { await store.send("Explain my run ID \(run.id) on \(run.date). Use actual data and relate it to my training plan.") }
+                    Task { await store.send(RunCopy.t("Explain my run ID {0} on {1}. Use actual data and relate it to my training plan.", "\(run.id)", "\(run.date)")) }
                 }.buttonStyle(.borderedProminent).disabled(store.busy || store.voice.active)
             }
             Section("Coach analysis") { RunAnalysisView(activityID:run.id,refreshID:analysisRefresh) }
@@ -104,12 +104,12 @@ struct RunDetailView:View {
                 Section("Recorded laps") {
                     if !detail.lapsFetched && preparingLaps { ProgressView("Loading laps from Strava…") }
                     else if !detail.lapsFetched {
-                        Text(preparationFailure ?? "Laps are still being prepared. Pull down to refresh.").foregroundStyle(.secondary)
+                        Text(preparationFailure ?? RunCopy.t("Laps are still being prepared. Pull down to refresh.")).foregroundStyle(.secondary)
                     }
                     else if detail.laps.isEmpty { Text("Strava did not provide recorded laps for this run.").foregroundStyle(.secondary) }
                     ForEach(Array(detail.laps.enumerated()),id:\.offset) { index,lap in
                         VStack(alignment:.leading,spacing:6) {
-                            Text("Lap \(index+1)").font(.headline)
+                            Text(RunCopy.t("Lap {0}", "\(index+1)")).font(.headline)
                             if let distance=lap.distance,let duration=lap.moving_time {
                                 Text("\(runnerDistance(distance/1000,units:miles ? "miles" : "km")) · \(runPace(minutes:duration/60,km:distance/1000,miles:miles))")
                             }
@@ -130,7 +130,7 @@ struct RunDetailView:View {
             .task(id:run.id) { await load() }
             .refreshable { await load() }
     }
-    private func heartRate(_ value:Double?)->String { value.map { "\(Int($0.rounded())) bpm" } ?? "Not recorded" }
+    private func heartRate(_ value:Double?)->String { value.map { RunCopy.t("{0} bpm", "\(Int($0.rounded()))") } ?? RunCopy.t("Not recorded") }
     private func load() async {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--test-calendar-navigation") {
@@ -142,10 +142,10 @@ struct RunDetailView:View {
         loading=true; failure=nil; preparationFailure=nil; preparingLaps=true
         analysisRefresh += 1
         do { detail=try await store.api.runDetail(run.id).activity; loading=false }
-        catch { failure="Could not load the full run details. Please retry."; loading=false; preparingLaps=false; return }
+        catch { failure=RunCopy.t("Could not load the full run details. Please retry."); loading=false; preparingLaps=false; return }
         if detail?.locked == true || detail?.deepDiveLocked == true { preparingLaps=false; return }
         do { _ = try await store.api.prepareRun(run.id) }
-        catch { preparationFailure="Could not prepare laps. Pull down to retry."; preparingLaps=false; return }
+        catch { preparationFailure=RunCopy.t("Could not prepare laps. Pull down to retry."); preparingLaps=false; return }
         if detail?.lapsFetched == true { preparingLaps=false; return }
         for _ in 0..<10 {
             do { try await Task.sleep(nanoseconds:3_000_000_000) } catch { return }
@@ -153,7 +153,7 @@ struct RunDetailView:View {
             if let status=try? await store.api.runPreparationStatus(run.id) {
                 if status.lapsData != nil { detail?.lapsData=status.lapsData; break }
                 if status.hydrationStatus == "failed" {
-                    preparationFailure="Laps could not be prepared. Please try again later."
+                    preparationFailure=RunCopy.t("Laps could not be prepared. Please try again later.")
                     break
                 }
             }

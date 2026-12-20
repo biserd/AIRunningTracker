@@ -20,7 +20,7 @@ import SwiftUI
             .onReceive(NotificationCenter.default.publisher(for: .applePushToken)) { event in
                 if let token = event.object as? String { Task { do { try await store.push.received(token: token) } catch { store.report(error) } } }
             }
-            .onReceive(NotificationCenter.default.publisher(for: .applePushFailure)) { _ in store.push.status = "Could not connect to Apple. Please retry." }
+            .onReceive(NotificationCenter.default.publisher(for: .applePushFailure)) { _ in store.push.status = RunCopy.t("Could not connect to Apple. Please retry.") }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active && !store.needsSignIn { Task { await store.push.resume(); await store.refreshRuns(); await store.refreshSchedule() } }
             }
@@ -294,7 +294,7 @@ struct CoachTabs: View {
                     }.padding(24).frame(maxWidth:560,alignment:.leading).frame(maxWidth:.infinity)
                 }
                 .background(RunDesign.canvas.ignoresSafeArea())
-                .navigationTitle(plan ? "Plan" : "Coach")
+                .navigationTitle(plan ? RunCopy.t("Plan") : RunCopy.t("Coach"))
             }
         }
     }
@@ -334,7 +334,7 @@ struct CoachTabs: View {
             }
             openingBriefing = false
             if activity>0, store.snapshot?.state.activities?.contains(where:{$0.id==activity})==true {
-                await store.send("Review my newly synced run ID \(activity), using actual data. Ask how it felt and explain how it relates to my next planned run.")
+                await store.send(RunCopy.t("Review my newly synced run ID {0}, using actual data. Ask how it felt and explain how it relates to my next planned run.", "\(activity)"))
             }
         }
     }
@@ -375,7 +375,7 @@ struct ChatView: View {
                             }.buttonStyle(.borderless).accessibilityIdentifier("coach-check-in")
                             ForEach(store.messages) { message in
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(message.role == "user" ? "You" : "Coach").font(.caption.bold()).foregroundStyle(.secondary)
+                                    Text(message.role == "user" ? RunCopy.t("You") : RunCopy.t("Coach")).font(.caption.bold()).foregroundStyle(.secondary)
                                     if message.role == "user" {
                                         Text(message.content).font(.body).textSelection(.enabled)
                                     } else {
@@ -443,10 +443,10 @@ struct ChatReviewCards:View {
     var body:some View {
         if let reminder=store.reminderReview {
             VStack(alignment:.leading,spacing:12) {
-                Text(reminder.kind == "cancel" ? "Cancel reminder?" : "Schedule reminder?").font(.headline)
+                Text(reminder.kind == "cancel" ? RunCopy.t("Cancel reminder?") : RunCopy.t("Schedule reminder?")).font(.headline)
                 Text(reminder.title)
                 Text("\(reminder.localTime) · \(reminder.timezone)").font(.callout)
-                if let recurrence=reminder.recurrence,recurrence != "none" { Text("Repeats \(recurrence) until cancelled").font(.callout).bold() }
+                if let recurrence=reminder.recurrence,recurrence != "none" { Text(RunCopy.t("Repeats {0} until cancelled", "\(recurrence)")).font(.callout).bold() }
                 if reminder.appleOnly == true { Text("To your Apple devices").font(.caption) }
                 else {
                     Picker("Send through",selection:$channel) {
@@ -470,9 +470,9 @@ struct ChatReviewCards:View {
         }
     }
     private var destination:String {
-        if channel == "push" { return "To your Apple devices" }
-        if channel == "email" { return "To: \(store.verifiedEmail)" }
-        return "To: \(store.whatsapp?.destination ?? "WhatsApp")"
+        if channel == "push" { return RunCopy.t("To your Apple devices") }
+        if channel == "email" { return RunCopy.t("To: {0}", "\(store.verifiedEmail)") }
+        return RunCopy.t("To: {0}", "\(store.whatsapp?.destination ?? "WhatsApp")")
     }
 }
 
@@ -483,14 +483,14 @@ struct ScheduleView: View {
             List {
                 Section {
                     if let plan=store.snapshot?.state.plan {
-                        Text(plan.name ?? "Your training plan").font(.headline)
-                        if let week=plan.weekNumber { Text("Week \(week) of \(plan.totalWeeks)").foregroundStyle(.secondary) }
+                        Text(plan.name ?? RunCopy.t("Your training plan")).font(.headline)
+                        if let week=plan.weekNumber { Text(RunCopy.t("Week {0} of {1}", "\(week)", "\(plan.totalWeeks)")).foregroundStyle(.secondary) }
                     }
-                    if let updated=store.snapshot?.state.updatedAt { Text("Updated \(coachTimestamp(updated))").font(.caption).foregroundStyle(.secondary) }
+                    if let updated=store.snapshot?.state.updatedAt { Text(RunCopy.t("Updated {0}", "\(coachTimestamp(updated))")).font(.caption).foregroundStyle(.secondary) }
                     if let failure=store.scheduleError { Text(failure).foregroundStyle(.red) }
                     Button("Adjust my plan with coach") {
                         store.requestedCoach = UUID()
-                        Task { await store.send("Help me review my upcoming training plan. Ask what I want to change before proposing an update.") }
+                        Task { await store.send(RunCopy.t("Help me review my upcoming training plan. Ask what I want to change before proposing an update.")) }
                     }.buttonStyle(.borderedProminent).disabled(store.busy || store.voice.active || store.snapshot?.canUseAI != true)
                 }
                 Section("Today and what’s next") {
@@ -502,7 +502,7 @@ struct ScheduleView: View {
                                 Text(day.title).font(.title3.bold())
                                 Text(workoutSummary(day,units:store.snapshot?.runner.unitPreference ?? "km")).foregroundStyle(.secondary)
                                 if let detail=day.description, !detail.isEmpty { Text(detail).font(.callout).foregroundStyle(.secondary) }
-                                if let pace=day.targetPace, !pace.isEmpty { Text("Target pace: \(pace)").font(.caption) }
+                                if let pace=day.targetPace, !pace.isEmpty { Text(RunCopy.t("Target pace: {0}", "\(pace)")).font(.caption) }
                             }
                             Spacer()
                             if day.completed { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel("Completed") }
@@ -522,16 +522,23 @@ struct ScheduleView: View {
 
 struct SettingsView: View {
     @EnvironmentObject var store: CoachStore
+    @Environment(\.openURL) private var openURL
     @State private var confirmLogout = false
     @State private var accountSheet = false
     var body: some View {
         NavigationStack {
             Form {
                 Section("Your account") {
-                    Text(store.snapshot?.runner.name ?? "Run Analytics runner").font(.headline)
-                    settingsRow("Account & connections", symbol: "person.crop.circle") { accountSheet=true }
+                    Text(store.snapshot?.runner.name ?? RunCopy.t("Run Analytics runner")).font(.headline)
+                    settingsRow(RunCopy.t("Account & connections"), symbol: "person.crop.circle") { accountSheet=true }
                     LabeledContent("Units", value: store.runFeed?.unitPreference ?? store.snapshot?.runner.unitPreference ?? "km")
                     LabeledContent("Timezone", value: store.snapshot?.runner.timezone ?? "")
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        settingsRow(RunCopy.t("App language"), symbol: "globe",
+                                    status: Locale.current.localizedString(forIdentifier: RunCopy.language)) {
+                            openURL(url)
+                        }
+                    }
                 }
                 Section {
                     if store.refreshingSchedule {
@@ -545,7 +552,7 @@ struct SettingsView: View {
                             Text(date,style:.time).foregroundStyle(.secondary)
                         }
                     } else if let feed=store.runFeed {
-                        Text("\(feed.total) runs in your account.").foregroundStyle(.secondary)
+                        Text(RunCopy.t("{0} runs in your account.", "\(feed.total)")).foregroundStyle(.secondary)
                     } else {
                         Text("Running data not loaded yet.").foregroundStyle(.secondary)
                     }
@@ -557,15 +564,15 @@ struct SettingsView: View {
                 }
                 if store.onboarding?.hasAccess == true || ProcessInfo.processInfo.arguments.contains("--test-adaptive-layout") {
                 Section("Connections") {
-                    settingsRow("WhatsApp", symbol: "message", status: store.whatsapp.map { $0.connected && $0.authorized ? "Connected" : "Not connected" } ?? "Not loaded") { store.settingsSheet = .whatsapp }
-                    settingsRow("Email", symbol: "envelope", status: store.verifiedEmail.isEmpty ? "Not connected" : "Connected") { store.settingsSheet = .email }
+                    settingsRow("WhatsApp", symbol: "message", status: store.whatsapp.map { $0.connected && $0.authorized ? RunCopy.t("Connected") : RunCopy.t("Not connected") } ?? RunCopy.t("Not loaded")) { store.settingsSheet = .whatsapp }
+                    settingsRow(RunCopy.t("Email"), symbol: "envelope", status: store.verifiedEmail.isEmpty ? RunCopy.t("Not connected") : RunCopy.t("Connected")) { store.settingsSheet = .email }
                 }
                 Section("Coaching") {
-                    settingsRow("Coaching preferences", symbol: "slider.horizontal.3") { store.settingsSheet = .coaching }
+                    settingsRow(RunCopy.t("Coaching preferences"), symbol: "slider.horizontal.3") { store.settingsSheet = .coaching }
                 }
                 Section("Notifications") {
-                    settingsRow("Apple notifications", symbol: "bell.badge", status: store.push.status) { store.settingsSheet = .notifications }
-                    settingsRow("All reminders", symbol: "clock") { store.settingsSheet = .reminders }
+                    settingsRow(RunCopy.t("Apple notifications"), symbol: "bell.badge", status: RunCopy.t(store.push.status)) { store.settingsSheet = .notifications }
+                    settingsRow(RunCopy.t("All reminders"), symbol: "clock") { store.settingsSheet = .reminders }
                 }
                 }
                 Section {
@@ -598,11 +605,11 @@ enum CoachSection: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .coach: return "Coach"
-        case .plan: return "Plan"
-        case .runs: return "Run"
-        case .progress: return "Progress"
-        case .settings: return "Settings"
+        case .coach: return RunCopy.t("Coach")
+        case .plan: return RunCopy.t("Plan")
+        case .runs: return RunCopy.t("Run")
+        case .progress: return RunCopy.t("Progress")
+        case .settings: return RunCopy.t("Settings")
         }
     }
     var symbol: String {

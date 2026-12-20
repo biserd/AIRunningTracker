@@ -10,7 +10,7 @@ struct PlanReviewCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: RunDesign.gap) {
-            Label(creating ? "Review new plan" : "Review plan change", systemImage: "calendar.badge.clock")
+            Label(creating ? RunCopy.t("Review new plan") : RunCopy.t("Review plan change"), systemImage: "calendar.badge.clock")
                 .font(.title3.bold())
                 .accessibilityAddTraits(.isHeader)
             Text("Nothing changes until you confirm.").font(.callout).foregroundStyle(RunDesign.mutedText)
@@ -22,7 +22,7 @@ struct PlanReviewCard: View {
             }
             Button(action: apply) {
                 if working { ProgressView("Saving plan…").tint(.primary) }
-                else { Text(creating ? "Create plan" : "Apply change") }
+                else { Text(creating ? RunCopy.t("Create plan") : RunCopy.t("Apply change")) }
             }
             .buttonStyle(RunActionStyle())
             .accessibilityIdentifier("apply-plan-review")
@@ -40,19 +40,19 @@ struct PlanReviewCard: View {
     @ViewBuilder private func detailsList(_ details: Review.Details) -> some View {
         switch details.kind {
         case "create":
-            if let date = details.raceDate { row("Race date", displayDate(date)) }
+            if let date = details.raceDate { row(RunCopy.t("Race date"), displayDate(date)) }
             if let days = details.preferredRunDays, !days.isEmpty {
-                row("Running days", days.map { $0.capitalized }.formatted(.list(type: .and)))
+                row(RunCopy.t("Running days"), days.map { $0.capitalized }.formatted(.list(type: .and)))
             }
-            if let hours = details.maxWeeklyHours { row("Weekly maximum", "\(hours.formatted()) hours") }
+            if let hours = details.maxWeeklyHours { row(RunCopy.t("Weekly maximum"), RunCopy.t("{0} hours", "\(hours.formatted())")) }
         case "workout":
-            if details.operation == "move", let date = details.date { row("Move to", displayDate(date)) }
+            if details.operation == "move", let date = details.date { row(RunCopy.t("Move to"), displayDate(date)) }
             if details.operation == "shorten", let duration = details.minutes {
-                row("New duration", "\(duration) minutes")
+                row(RunCopy.t("New duration"), RunCopy.t("{0} minutes", "\(duration)"))
             }
         case "settings":
-            if let date = details.raceDate { row("Race date", displayDate(date)) }
-            if let time = details.targetTime { row("Target time", time) }
+            if let date = details.raceDate { row(RunCopy.t("Race date"), displayDate(date)) }
+            if let time = details.targetTime { row(RunCopy.t("Target time"), time) }
         default:
             EmptyView() // The server description remains authoritative.
         }

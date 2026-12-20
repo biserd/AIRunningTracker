@@ -21,18 +21,18 @@ struct NativeGarminRecovery: Decodable {
         case sleep, sleepScore, restingHeartRate, hrv, stress, bodyBattery
         var title: String {
             switch self {
-            case .sleep: return "Sleep duration"
-            case .sleepScore: return "Garmin sleep score"
-            case .restingHeartRate: return "Resting heart rate"
-            case .hrv: return "Overnight HRV"
-            case .stress: return "Average stress"
-            case .bodyBattery: return "Body Battery"
+            case .sleep: return RunCopy.t("Sleep duration")
+            case .sleepScore: return RunCopy.t("Garmin sleep score")
+            case .restingHeartRate: return RunCopy.t("Resting heart rate")
+            case .hrv: return RunCopy.t("Overnight HRV")
+            case .stress: return RunCopy.t("Average stress")
+            case .bodyBattery: return RunCopy.t("Body Battery")
             }
         }
         func formatted(_ value: Double?) -> String {
-            guard let value, value.isFinite, value >= 0 else { return "Not received" }
-            if self == .sleep { let minutes = Int(value / 60); return "\(minutes / 60)h \(minutes % 60)m" }
-            let unit = self == .hrv ? " ms" : self == .restingHeartRate ? " bpm" : " / 100"
+            guard let value, value.isFinite, value >= 0 else { return RunCopy.t("Not received") }
+            if self == .sleep { let minutes = Int(value / 60); return RunCopy.t("{0}h {1}m", "\(minutes / 60)", "\(minutes % 60)") }
+            let unit = self == .hrv ? RunCopy.t(" ms") : self == .restingHeartRate ? RunCopy.t(" bpm") : " / 100"
             return String(format: value.rounded() == value ? "%.0f" : "%.1f", value) + unit
         }
     }
@@ -51,7 +51,7 @@ struct NativeGarminConnectionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label(store.garminConnection?.connected == false ? "Garmin sync needs attention" : "Garmin connected", systemImage: store.garminConnection?.connected == false ? "exclamationmark.circle" : "checkmark.circle.fill").font(.headline)
+                Label(store.garminConnection?.connected == false ? RunCopy.t("Garmin sync needs attention") : RunCopy.t("Garmin connected"), systemImage: store.garminConnection?.connected == false ? "exclamationmark.circle" : "checkmark.circle.fill").font(.headline)
                 Spacer()
                 Button { manage = true } label: { Image(systemName: "gearshape").frame(minWidth: 44, minHeight: 44) }.buttonStyle(.bordered).accessibilityLabel("Manage Garmin connection")
             }
@@ -61,9 +61,9 @@ struct NativeGarminConnectionCard: View {
                 Text("Waiting for your first direct Garmin run. Record a run, then sync Garmin Connect.")
                 Text("Earlier runs imported through Strava remain labeled Strava.").font(.caption).foregroundStyle(.secondary)
             } else if let count = store.garminConnection?.activityCount {
-                Text("\(count) direct Garmin \(count == 1 ? "run" : "runs") received.").font(.callout)
+                Text(RunCopy.t("{0} direct Garmin {1} received.", "\(count)", "\(count == 1 ? RunCopy.t("run") : RunCopy.t("runs"))")).font(.callout)
             } else { Text("Your Garmin runs appear in Recent runs when received.").font(.callout) }
-            if let date = store.garminConnection?.lastSyncAt { Text("Last activity received: \(coachTimestamp(date))").font(.caption).foregroundStyle(.secondary) }
+            if let date = store.garminConnection?.lastSyncAt { Text(RunCopy.t("Last activity received: {0}", "\(coachTimestamp(date))")).font(.caption).foregroundStyle(.secondary) }
             NavigationLink { NativeGarminRecoveryView() } label: {
                 Label("Sleep, HRV & recovery", systemImage: "heart.text.square").frame(maxWidth: .infinity, minHeight: 30)
             }.buttonStyle(.bordered).accessibilityIdentifier("garmin-recovery")
@@ -85,7 +85,7 @@ struct NativeGarminRecoveryView: View {
             Section {
                 Label("Garmin Connect", systemImage: "applewatch").font(.headline)
                 Text("The same private sleep and health readings as your web recovery dashboard.").font(.callout).foregroundStyle(.secondary)
-                if let date = recovery?.status.lastSyncAt { Text("Last summary received: \(coachTimestamp(date))").font(.caption).foregroundStyle(.secondary) }
+                if let date = recovery?.status.lastSyncAt { Text(RunCopy.t("Last summary received: {0}", "\(coachTimestamp(date))")).font(.caption).foregroundStyle(.secondary) }
             }
             if loading && recovery == nil { ProgressView("Loading Garmin recovery") }
             if let failure {
@@ -130,8 +130,8 @@ struct NativeGarminRecoveryView: View {
                 } else { Text("Not received from Garmin yet.").font(.caption).foregroundStyle(.secondary) }
                 if reading?.tentative == true { Text("Tentative sleep; Garmin may update it.").font(.caption) }
                 if reading?.value != nil {
-                    if let baseline = reading?.baseline { Text("Prior 14-day median: \(kind.formatted(baseline))").font(.caption).foregroundStyle(.secondary) }
-                    else { Text("Building your baseline: \(reading?.baselineDays ?? 0)/7 prior days").font(.caption).foregroundStyle(.secondary) }
+                    if let baseline = reading?.baseline { Text(RunCopy.t("Prior 14-day median: {0}", "\(kind.formatted(baseline))")).font(.caption).foregroundStyle(.secondary) }
+                    else { Text(RunCopy.t("Building your baseline: {0}/7 prior days", "\(reading?.baselineDays ?? 0)")).font(.caption).foregroundStyle(.secondary) }
                 }
             }.padding(.vertical, 4)
         }
@@ -150,7 +150,7 @@ struct NativeGarminRecoveryView: View {
             recovery = next
         } catch {
             guard requestID == request, !Task.isCancelled, !store.needsSignIn, store.onboarding?.appAccountToken == account else { return }
-            failure = "Garmin recovery could not load. Your existing data is still on the web dashboard."
+            failure = RunCopy.t("Garmin recovery could not load. Your existing data is still on the web dashboard.")
         }
     }
 }
