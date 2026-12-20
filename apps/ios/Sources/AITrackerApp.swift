@@ -483,7 +483,7 @@ struct ScheduleView: View {
             List {
                 Section {
                     if let plan=store.snapshot?.state.plan {
-                        Text(plan.name ?? RunCopy.t("Your training plan")).font(.headline)
+                        Text(TrainingLanguage.planName(plan.name)).font(.headline)
                         if let week=plan.weekNumber { Text(RunCopy.t("Week {0} of {1}", "\(week)", "\(plan.totalWeeks)")).foregroundStyle(.secondary) }
                     }
                     if let updated=store.snapshot?.state.updatedAt { Text(RunCopy.t("Updated {0}", "\(coachTimestamp(updated))")).font(.caption).foregroundStyle(.secondary) }
@@ -499,9 +499,15 @@ struct ScheduleView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(runnerDay(day.date, today: store.snapshot?.state.today)).font(.callout).foregroundStyle(.secondary)
-                                Text(day.title).font(.title3.bold())
+                                if RunCopy.language != "en", let title = TrainingLanguage.workout(day.title) {
+                                    Text(title).font(.title3.bold())
+                                } else {
+                                    PlanProse(source: day.title).id(day.title).font(.title3.bold())
+                                }
                                 Text(workoutSummary(day,units:store.snapshot?.runner.unitPreference ?? "km")).foregroundStyle(.secondary)
-                                if let detail=day.description, !detail.isEmpty { Text(detail).font(.callout).foregroundStyle(.secondary) }
+                                if let detail=day.description, !detail.isEmpty {
+                                    PlanProse(source: detail).id(detail).font(.callout).foregroundStyle(.secondary)
+                                }
                                 if let pace=day.targetPace, !pace.isEmpty { Text(RunCopy.t("Target pace: {0}", "\(pace)")).font(.caption) }
                             }
                             Spacer()

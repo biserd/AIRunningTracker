@@ -9,6 +9,7 @@ struct Workout: Decodable, Identifiable {
     var distanceKm: Double? = nil
     var description: String? = nil
     var targetPace: String? = nil
+    var workoutType: String? = nil
 }
 struct PlanSummary: Decodable { let id:Int; let name:String?; let totalWeeks:Int; let weekNumber:Int? }
 struct RunSummary: Decodable, Identifiable { let id:Int; let name:String?; let date:String; let km,minutes:Double }

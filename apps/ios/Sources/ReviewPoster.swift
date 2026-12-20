@@ -319,7 +319,7 @@ private actor PosterEncoder {
             cg.concatenate(CGAffineTransform(a: 1, b: 0, c: -0.36, d: 1, tx: 0, ty: 0))
             for i in 0..<3 { box(CGFloat(i) * 5, 0, 3.5, 12, rust) }
             cg.restoreGState()
-            text(RunCopy.t("RUN ANALYTICS"), 42, 27, 138, 12, ink)
+            text("RUN ANALYTICS", 42, 27, 138, 12, ink)
             text(RunCopy.t("{0}  /  YEAR IN REVIEW", "\(recap.year)"), 340, 26, 154, 9, rust, right: true)
             box(20, 38, 320, 0.8, line)
             let distance = recap.distanceMeters > 0 && recap.distanceMeters.isFinite
@@ -429,7 +429,7 @@ private actor PosterEncoder {
                     let barWidth = min(26, slot * 0.64)
                     box(x + (slot - barWidth) / 2, bar, barWidth, height, color, 2)
                     if isPeak { box(x + slot * 0.5 - 1.5, bar - 4.5, 3, 3, rust, 1.5) }
-                    let label = String(monthLabel(month.month).prefix(3))
+                    let label = monthLabel(month.month)
                     text(label, x + slot * 0.5 - 8, bottom - 5, min(20, slot - 2), 8.5, muted)
                 }
             } else if let equivalent = content.equivalent {

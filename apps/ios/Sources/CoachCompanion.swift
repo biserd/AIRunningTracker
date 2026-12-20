@@ -40,8 +40,8 @@ func runnerDay(_ value: String, today: String? = nil) -> String {
         if day == reference.addingTimeInterval(-86400) { return RunCopy.t("Yesterday") }
         if day == reference.addingTimeInterval(86400) { return RunCopy.t("Tomorrow") }
     }
-    parser.locale = .current
-    parser.setLocalizedDateFormatFromTemplate(RunCopy.t("EEE MMM d"))
+    parser.locale = RunCopy.locale
+    parser.setLocalizedDateFormatFromTemplate("EEE MMM d")
     return parser.string(from: day)
 }
 func runnerMonth(_ value: String) -> String {
@@ -50,8 +50,8 @@ func runnerMonth(_ value: String) -> String {
     formatter.timeZone = TimeZone(secondsFromGMT: 0)
     formatter.dateFormat = "yyyy-MM"
     guard let date = formatter.date(from: value) else { return value }
-    formatter.locale = .current
-    formatter.setLocalizedDateFormatFromTemplate(RunCopy.t("MMMM yyyy"))
+    formatter.locale = RunCopy.locale
+    formatter.setLocalizedDateFormatFromTemplate("MMMM yyyy")
     return formatter.string(from: date)
 }
 func coachTimestamp(_ value:String)->String {
@@ -65,7 +65,9 @@ func workoutSummary(_ day:Workout,units:String)->String {
     var parts:[String]=[]
     if let km=day.distanceKm,km>0 { parts.append(runnerDistance(km,units:units)) }
     if day.minutes>0 { parts.append(RunCopy.t("{0} min", "\(Int(day.minutes))")) }
-    parts.append(day.kind.capitalized)
+    if RunCopy.language == "en" { parts.append(day.kind.capitalized) }
+    else if let label = TrainingLanguage.workout(day.workoutType ?? day.kind),
+            label != TrainingLanguage.workout(day.title) { parts.append(label) }
     return parts.joined(separator:" · ")
 }
 struct CoachCompanionCards:View {

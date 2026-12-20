@@ -19,7 +19,7 @@ final class LocalizationUITests: XCTestCase {
         ]
         for (code, locale, title) in cases {
             let app = XCUIApplication()
-            app.launchArguments = ["--test-standalone", "--test-year-in-review",
+            app.launchArguments = ["--test-standalone", "--test-year-in-review", "--test-review-imported",
                                    "-AppleLanguages", "(\(code))", "-AppleLocale", locale]
             if ["de", "ko", "pl"].contains(code) { app.launchArguments.append("--test-dark-accessibility") }
             app.launch()
@@ -30,6 +30,19 @@ final class LocalizationUITests: XCTestCase {
             link.tap()
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 10), title)
             capture("Recap " + code)
+            let makePoster = app.buttons["year-in-review-poster"]
+            for _ in 0..<4 where !makePoster.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(makePoster.isHittable, code)
+            makePoster.tap()
+            let poster = app.descendants(matching: .any)["review-poster-image"].firstMatch
+            XCTAssertTrue(poster.waitForExistence(timeout: 12), code)
+            XCTAssertTrue(poster.label.contains("23:31"), code)
+            if code != "en" {
+                XCTAssertFalse(poster.label.contains("Time on feet"), code)
+                XCTAssertFalse(poster.label.contains("Fastest recorded 5K"), code)
+            }
+            for _ in 0..<5 where !poster.isHittable { app.swipeUp(velocity: .slow) }
+            capture("Localized poster " + code)
             app.terminate()
         }
     }

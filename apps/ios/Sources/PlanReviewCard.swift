@@ -14,7 +14,7 @@ struct PlanReviewCard: View {
                 .font(.title3.bold())
                 .accessibilityAddTraits(.isHeader)
             Text("Nothing changes until you confirm.").font(.callout).foregroundStyle(RunDesign.mutedText)
-            Text(review.description)
+            PlanProse(source: review.description).id(review.id)
                 .fixedSize(horizontal: false, vertical: true)
             if let details = review.details {
                 detailsList(details)
@@ -42,7 +42,7 @@ struct PlanReviewCard: View {
         case "create":
             if let date = details.raceDate { row(RunCopy.t("Race date"), displayDate(date)) }
             if let days = details.preferredRunDays, !days.isEmpty {
-                row(RunCopy.t("Running days"), days.map { $0.capitalized }.formatted(.list(type: .and)))
+                row(RunCopy.t("Running days"), days.map(TrainingLanguage.weekday).formatted(.list(type: .and)))
             }
             if let hours = details.maxWeeklyHours { row(RunCopy.t("Weekly maximum"), RunCopy.t("{0} hours", "\(hours.formatted())")) }
         case "workout":

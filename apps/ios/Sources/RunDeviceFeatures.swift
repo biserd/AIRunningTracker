@@ -18,6 +18,7 @@ import ActivityKit
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .voicePrompt, options: [.duckOthers])
             try AVAudioSession.sharedInstance().setActive(true)
             let utterance = AVSpeechUtterance(string: text); utterance.rate = AVSpeechUtteranceDefaultSpeechRate
+            utterance.voice = AVSpeechSynthesisVoice(language: RunCopy.speechLanguage)
             speech.speak(utterance)
         } catch { /* Recording continues when an audio route is unavailable. */ }
     }

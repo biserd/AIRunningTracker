@@ -20,6 +20,21 @@ final class LocalizationTests: XCTestCase {
             }
             let strings = try table("Localizable")
             XCTAssertGreaterThan(strings.count, 1000)
+            for key in [
+                "Your new run has synced. How did it feel?",
+                "Your running reminder is ready. Open your schedule.",
+                "Notifications are connected.",
+                "Tomorrow’s run briefing is ready.",
+                "Your weekly running review is ready.",
+                "Your coach has a check-in for you.",
+                "Long run",
+                "Rest day",
+                "Training plan: {0}",
+                "{0}  /  YEAR IN REVIEW",
+            ] {
+                let localized = try XCTUnwrap(strings[key], code + " " + key)
+                if code != "en" { XCTAssertNotEqual(localized, key, code + " " + key) }
+            }
             if let keys { XCTAssertEqual(Set(strings.keys), keys, code) }
             keys = Set(strings.keys)
             let permissions = try table("InfoPlist")

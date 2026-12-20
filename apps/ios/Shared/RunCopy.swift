@@ -9,6 +9,25 @@ enum RunCopy {
         Bundle.main.preferredLocalizations.first.flatMap { languages.contains($0) ? $0 : nil } ?? "en"
     }
 
+    static var locale: Locale { Locale(identifier: language) }
+
+    static var speechLanguage: String {
+        switch language {
+        case "zh-Hans": "zh-CN"
+        case "ko": "ko-KR"
+        case "ja": "ja-JP"
+        case "sv": "sv-SE"
+        case "nl": "nl-NL"
+        case "fr": "fr-FR"
+        case "it": "it-IT"
+        case "de": "de-DE"
+        case "es": "es-ES"
+        case "pl": "pl-PL"
+        case "pt-BR": "pt-BR"
+        default: Locale.current.language.languageCode?.identifier == "en" ? Locale.current.identifier.replacingOccurrences(of: "_", with: "-") : "en-US"
+        }
+    }
+
     /// Numbered tokens support reordered arguments without using localized
     /// strings as printf format strings. Never re-parse inserted runner text.
     static func t(_ key: String, _ values: String...) -> String {
