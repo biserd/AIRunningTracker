@@ -16,9 +16,10 @@ function render(overrides:Partial<GarminOnboarding>={}, surface:'dashboard'|'set
  const setup:GarminOnboarding={connected:true,connectionStatus:'connected',activityCount:1,hasEmail:false,hasPremium:false,state:'ready',preview,...overrides};
  const html=renderToString(<Router ssrPath="/dashboard"><QueryClientProvider client={client}><GarminOnboardingContent setup={setup} surface={surface}/></QueryClientProvider></Router>);client.clear();return html;
 }
-test('Garmin dashboard lets runners explore their data without a trial offer',()=>{
+test('Garmin dashboard shows trial terms below the free report',()=>{
  const html=render().replaceAll('<!-- -->','');assert.match(html,/Rules-based preview/);assert.match(html,/No AI processing/);assert.match(html,/5.00 km/);assert.match(html,/150 bpm/);assert.match(html,/href="\/runs\/garmin\/fixture"/);
- assert.match(html,/Add and verify email/);assert.match(html,/optional/);assert.doesNotMatch(html,/garmin-premium-offer|Start my 7-day|Estimated first charge|payment method/);
+ assert.match(html,/Add and verify email/);assert.match(html,/optional/);
+ assert.match(html,/Rules-based preview.*Estimated first charge.*payment method.*Start my 7-day trial/s);
  assert.ok(html.includes(GARMIN_AI_NOTICE));assert.doesNotMatch(html,/Unlock my complete run analysis|Strava required/);
 });
 test('the Garmin offer outside the dashboard retains detailed terms',t=>{
@@ -30,7 +31,8 @@ test('the Garmin offer outside the dashboard retains detailed terms',t=>{
 });
 test('waiting and paid states are useful without inventing data or showing paid subscribers an upsell',()=>{
  const waiting=render({preview:null,state:'waiting_for_run',activityCount:0});assert.match(waiting,/Waiting for your first Garmin run/);assert.match(waiting,/garmin\/setup#troubleshooting/);assert.doesNotMatch(waiting,/Fixture morning run/);
- const paid=render({hasPremium:true,hasEmail:true});assert.doesNotMatch(paid,/garmin-premium-offer|Add and verify email|Start my 7-day/);assert.ok(paid.includes(GARMIN_AI_NOTICE));
+ assert.doesNotMatch(waiting,/coaching-offer|Start my 7-day/);
+ const paid=render({hasPremium:true,hasEmail:true});assert.doesNotMatch(paid,/coaching-offer|garmin-premium-offer|Add and verify email|Start my 7-day/);assert.ok(paid.includes(GARMIN_AI_NOTICE));
 });
 test('new Garmin data remains isolated from AI, marketing payloads and the Strava preview store',()=>{
  const code=readFileSync('server/garmin/onboarding.ts','utf8');assert.doesNotMatch(code,/openai|premiumPreview|generateContent|\.send|\.write|UPDATE users/i);

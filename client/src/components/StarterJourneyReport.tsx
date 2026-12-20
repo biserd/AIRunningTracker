@@ -37,14 +37,14 @@ export function StarterJourneyReport() {
               <TableHeader><TableRow><TableHead>Action</TableHead><TableHead className="text-right">Runners</TableHead></TableRow></TableHeader>
               <TableBody>{[
                 ["First insight visible", counts.insight_visible],
-                ["Email verification visible", counts.email_prompt_visible],
-                ["Free analysis requested", counts.analysis_requested],
+                ["Email prompt (legacy)", counts.email_prompt_visible],
+                ["Opened run details", counts.analysis_requested],
                 ["Free report visible", counts.analysis_visible],
                 ["Reached end of coaching summary", counts.analysis_completed],
                 ["New-run comparison visible", counts.next_run_visible],
                 ["Requested ongoing coaching", counts.coaching_requested],
                 ["Coaching offer visible", counts.coaching_offer_visible],
-                ["Chose monthly checkout", counts.coaching_checkout_clicked],
+                ["Clicked checkout", counts.coaching_checkout_clicked],
                 ["Checkout created · all sources", counts.checkout_created],
                 ["Trial started · all sources", counts.trial_started],
               ].map(([label, count]) => <TableRow key={label}><TableCell>{label}</TableCell><TableCell className="text-right tabular-nums">{count}</TableCell></TableRow>)}</TableBody>

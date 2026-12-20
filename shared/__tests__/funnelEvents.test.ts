@@ -145,7 +145,7 @@ const t = conversionEventForSubscriptionChange;
 check("created+trialing → trial_started", t("customer.subscription.created", "trialing") === "trial_started");
 check("created+active → subscription_activated", t("customer.subscription.created", "active") === "subscription_activated");
 check("created+incomplete → none", t("customer.subscription.created", "incomplete") === null);
-check("updated trialing→active → trial_converted", t("customer.subscription.updated", "active", "trialing") === "trial_converted");
+check("trialing→active is not proof of payment", t("customer.subscription.updated", "active", "trialing") === "subscription_activated");
 check("updated incomplete→active → subscription_activated", t("customer.subscription.updated", "active", "incomplete") === "subscription_activated");
 check("updated past_due→active → subscription_activated", t("customer.subscription.updated", "active", "past_due") === "subscription_activated");
 check("updated unpaid→active → subscription_activated", t("customer.subscription.updated", "active", "unpaid") === "subscription_activated");

@@ -56,6 +56,9 @@ export const FUNNEL_EVENTS = {
   // --- Trial / paid lifecycle (server-authoritative, from Stripe webhooks) ---
   trial_started: { side: "server", required: ["subscriptionId"] },
   signup_email_trial_started: { side: "server", required: ["subscriptionId", "signupEmailJobId", "source"] },
+  billing_email_captured: { side: "server", required: ["subscriptionId"] },
+  subscription_payment_confirmed: { side: "server", required: ["subscriptionId"] },
+  // Legacy signal only. Active subscription state does not prove collection.
   trial_converted: { side: "server", required: ["subscriptionId"] },
   subscription_activated: { side: "server", required: ["subscriptionId"] },
   cancellation_scheduled: { side: "server", required: ["subscriptionId"] },
@@ -150,7 +153,7 @@ export function buildFunnelDedupeKey(
  *
  * - created + trialing            → trial_started
  * - created + active (no trial)   → subscription_activated
- * - updated  trialing → active    → trial_converted
+ * - updated  trialing → active    → subscription_activated
  * - updated  <other>  → active    → subscription_activated
  *   (covers incomplete/past_due/unpaid → active recoveries; still idempotent
  *   because the dedupe key is derived from the subscription id)
@@ -171,7 +174,7 @@ export function conversionEventForSubscriptionChange(
     previousStatus &&
     previousStatus !== "active"
   ) {
-    return previousStatus === "trialing" ? "trial_converted" : "subscription_activated";
+    return "subscription_activated";
   }
   return null;
 }

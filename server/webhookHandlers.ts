@@ -3,6 +3,7 @@
 
 import { getUncachableStripeClient } from './stripeClient';
 import { verifyStripeWebhook } from './stripeWebhookVerification';
+import { checkoutContact, confirmedInvoice } from './services/stripeConversion';
 import { storage } from './storage';
 import { emailService } from './services/email';
 import { recordFunnelEvent } from './services/funnelAnalytics';
@@ -267,6 +268,37 @@ export class WebhookHandlers {
       return;
     }
     
+    // Stripe stores the billing address on the Customer already linked to
+    // this account. A Checkout email is not proof of mailbox ownership.
+    if (["checkout.session.completed","checkout.session.async_payment_succeeded"].includes(event.type)) {
+      const contact=checkoutContact(event.data.object, APP_SLUG);
+      if (!contact) return;
+      const user=await storage.getUserByStripeCustomerId(contact.customer);
+      if (user?.id!==contact.owner) return;
+      const result=await recordFunnelEvent({
+        event:"billing_email_captured", userId:user.id,
+        dedupeKey:buildFunnelDedupeKey("billing_email_captured",[contact.subscriptionId]),
+        props:{subscriptionId:contact.subscriptionId,source:"stripe_webhook"},
+      });
+      if (!result.recorded && !result.deduped) throw new Error("CHECKOUT_CONTACT_EVENT_FAILED");
+      return;
+    }
+
+    if (event.type==="invoice.paid" || event.type==="invoice.payment_succeeded") {
+      const payment=confirmedInvoice(event.data.object, APP_SLUG);
+      if (!payment) return;
+      const user=await storage.getUserByStripeCustomerId(payment.customer);
+      if (!user || (payment.owner && String(user.id)!==payment.owner)) return;
+      // Both invoice events, replays, recovery and renewals count once per subscription.
+      const result=await recordFunnelEvent({
+        event:"subscription_payment_confirmed",userId:user.id,
+        dedupeKey:buildFunnelDedupeKey("subscription_payment_confirmed",[payment.subscriptionId]),
+        props:{subscriptionId:payment.subscriptionId,source:payment.source},
+      });
+      if (!result.recorded && !result.deduped) throw new Error("PAYMENT_EVENT_FAILED");
+      return;
+    }
+
     // Handle subscription events to update user records
     if (event.type === 'customer.subscription.created' || 
         event.type === 'customer.subscription.updated') {
@@ -324,27 +356,6 @@ export class WebhookHandlers {
             console.log(`[Webhook] Flagged user ${user.id} for historical Strava backfill (free→${planToWrite}/${status})`);
           } catch (flagErr) {
             console.error(`[Webhook] Failed to flag user ${user.id} for backfill:`, flagErr);
-          }
-        }
-
-        // Backfill the user's email from Stripe if we don't have one yet
-        // (e.g. silent Strava signups where Stripe Checkout collected the email).
-        if (!user.email) {
-          try {
-            const stripeClient = await getUncachableStripeClient();
-            const customer = await stripeClient.customers.retrieve(customerId);
-            const stripeEmail = (customer && !('deleted' in customer && customer.deleted) && (customer as any).email) || null;
-            if (stripeEmail) {
-              const existing = await storage.getUserByEmail(stripeEmail);
-              if (!existing || existing.id === user.id) {
-                await storage.updateUser(user.id, { email: stripeEmail });
-                console.log(`[Webhook] Backfilled email for user ${user.id} from Stripe customer ${customerId}`);
-              } else {
-                console.warn(`[Webhook] Cannot backfill email for user ${user.id}: ${stripeEmail} already in use by user ${existing.id}`);
-              }
-            }
-          } catch (emailErr) {
-            console.error(`[Webhook] Failed to backfill email for user ${user.id}:`, emailErr);
           }
         }
 
@@ -428,7 +439,7 @@ export class WebhookHandlers {
         };
         const prev = event.data?.previous_attributes || {};
 
-        // trial_started / trial_converted / subscription_activated: classified
+        // trial_started / subscription_activated: classified
         // by the shared transition table (covers created→trialing/active and
         // updated→active from ANY non-active status, e.g. incomplete or
         // past_due recoveries). Idempotent on the subscription id.

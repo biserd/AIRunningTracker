@@ -376,9 +376,8 @@ async function isStripeTrialEligible(
     const existing = await stripe.subscriptions.list({ customer: user.stripeCustomerId, status: 'all', limit: 1 });
     return existing.data.length === 0;
   } catch (error) {
-    // Keep the offer and Checkout consistent during a transient Stripe lookup failure.
-    console.warn('[checkout] trial-eligibility lookup unavailable; defaulting to new-user trial', error);
-    return true;
+    // A transient failure must not promise a trial or silently start paid billing.
+    throw new Error('We could not verify trial eligibility. Please try again.');
   }
 }
 
@@ -1475,7 +1474,8 @@ ${allPages.map(page => `  <url>
       const stripe = await getUncachableStripeClient();
 
       // Create or get Stripe customer. Email is optional: if missing,
-      // Stripe Checkout collects it and the webhook syncs it back.
+      // Stripe Checkout collects billing email on the linked Stripe Customer.
+      // Only verified account flows may attach a sign-in address.
       let customerId = user.stripeCustomerId;
       if (!customerId) {
         const customer = await stripe.customers.create({
@@ -1488,6 +1488,9 @@ ${allPages.map(page => `  <url>
 
       // Quote and Checkout share the same first-time trial rule.
       const trialEligible = await isStripeTrialEligible({ ...user, stripeCustomerId: customerId }, stripe);
+      if (req.body.requireTrial === true && !trialEligible) {
+        return res.status(409).json({ message: 'Trial eligibility has changed. Refresh to review the current terms.' });
+      }
       const checkoutPrice = await stripe.prices.retrieve(resolvedPriceId!);
       const couponId = resolvedPriceId === canonicalPriceId ? await liveIntroCoupon(safeBillingPeriod, stripe) : undefined;
       const introOffer = resolvedPriceId === canonicalPriceId && checkoutPrice.unit_amount != null
@@ -7468,12 +7471,12 @@ ${allPages.map(page => `  <url>
           SELECT user_id,
             CASE
               WHEN event IN ('checkout_started', 'checkout_session_created') THEN 'checkout'
-              WHEN event IN ('trial_converted', 'subscription_activated') THEN 'paid'
+              WHEN event = 'subscription_payment_confirmed' THEN 'paid'
               ELSE event
             END AS stage
           FROM funnel_events
           WHERE occurred_at >= ${cutoff}
-            AND event IN ('offer_viewed', 'offer_clicked', 'preview_viewed', 'checkout_started', 'checkout_session_created', 'trial_started', 'trial_converted', 'subscription_activated', 'subscription_canceled')
+            AND event IN ('offer_viewed', 'offer_clicked', 'preview_viewed', 'checkout_started', 'checkout_session_created', 'trial_started', 'subscription_payment_confirmed', 'subscription_canceled')
         ) staged_events
         GROUP BY stage
       `);

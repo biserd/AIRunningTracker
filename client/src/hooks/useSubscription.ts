@@ -64,6 +64,7 @@ export interface CheckoutParams {
   /** Public Pricing checkout; Stripe collects the email before account creation. */
   guest?: boolean;
   requireIntroOffer?: boolean;
+  requireTrial?: boolean;
   /** Optional for direct checkout; the server resolves the tagged Premium price. */
   priceId?: string;
   billingPeriod?: 'monthly' | 'annual';
@@ -79,7 +80,7 @@ export interface CheckoutParams {
   experimentVariant?: string;
 }
 
-export function useCheckout(onRequiresEmail?: () => void) {
+export function useCheckout() {
   return useMutation({
     mutationFn: async (params: string | CheckoutParams) => {
       const { guest, priceId, billingPeriod, returnTo, source, capability, activityId, benefitKey, pendingResourceId, experimentVariant, requireIntroOffer } =
@@ -96,6 +97,7 @@ export function useCheckout(onRequiresEmail?: () => void) {
         credentials: "include",
         body: JSON.stringify({
           priceId,
+          ...(typeof params !== "string" && params.requireTrial ? { requireTrial: true } : {}),
           ...(requireIntroOffer ? { requireIntroOffer: true } : {}),
           ...(billingPeriod ? { billingPeriod } : {}),
           ...(returnTo ? { returnTo } : {}),
@@ -108,10 +110,6 @@ export function useCheckout(onRequiresEmail?: () => void) {
         }),
       });
       const data = await res.json();
-      if (res.status === 402 && data.requiresEmail) {
-        onRequiresEmail?.();
-        return null;
-      }
       if (!res.ok) throw new Error(data.message || "Checkout failed");
       return data as { url: string };
     },

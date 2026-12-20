@@ -4,7 +4,7 @@ import { trackStarterAction } from "@/lib/starterJourney";
 
 // Measure exposure, not merely a successful request or mounting under a dialog.
 // Attach this to a short, meaningful block, never to the entire scrollable page.
-export function useStarterVisibility(userId: number | undefined, action: StarterAction) {
+export function useStarterVisibility(userId: number | undefined, action: StarterAction, offer?: "trial" | "monthly") {
   const [node, setNode] = useState<HTMLElement | null>(null);
   useEffect(() => {
     if (!node || !userId || typeof IntersectionObserver === "undefined") return;
@@ -18,7 +18,7 @@ export function useStarterVisibility(userId: number | undefined, action: Starter
       timer = window.setTimeout(() => {
         if (!node?.isConnected || document.visibilityState !== "visible" || !inView ||
             node.closest('[aria-hidden="true"],[inert]') || document.querySelector('[role="dialog"][data-state="open"]')) return;
-        trackStarterAction(userId, action);
+        trackStarterAction(userId, action, offer ? {offer} : {});
         sent = true;
       }, 1000);
     }
@@ -36,6 +36,6 @@ export function useStarterVisibility(userId: number | undefined, action: Starter
       document.removeEventListener("visibilitychange", check);
       window.clearTimeout(timer);
     };
-  }, [node, userId, action]);
+  }, [node, userId, action, offer]);
   return setNode;
 }

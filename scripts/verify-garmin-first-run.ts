@@ -47,7 +47,7 @@ try {
         chartData:[],stravaConnected:mixed,unitPreference:'km',garminConnected:true,stats:{unitPreference:'km',weeklyTotalDistance:'0',monthlyTotalDistance:'0'}},
       '/api/garmin/onboarding':{connected:true,connectionStatus:'connected',activityCount:ready?2:0,hasEmail:false,hasPremium:false,
         state:ready?'ready':'waiting_for_run',preview:ready?garminRunPreview([run,previous],'km'):null},
-      '/api/training/plans':[], '/api/stripe/trial-offer':{trialEligible:true,trialDays:7},
+      '/api/training/plans':[], '/api/stripe/trial-offer':{trialEligible:true,trialDays:7,unitAmount:799,currency:"usd",estimatedFirstChargeAt:"2026-12-28T00:00:00Z"},
     };
     const body=req.method()==='GET'?data[path]:{success:true};
     void req.respond({status:body?200:404,contentType:'application/json',body:JSON.stringify(body??{})});
@@ -87,6 +87,8 @@ try {
     assert.match(await read(),/6 sec\/km faster/);
     assert.ok(await page.$(panel+' a[href="/runs/garmin/222"]'));
     assert.ok(await page.$(panel+' a[href*="garmin_dashboard"]'));
+    await page.waitForSelector(panel+' [data-testid="coaching-offer"]');
+    assert.match(await read(),/Start my 7-day trial/);
     await checkWidth();
     console.log(width,'OK: waiting, example, predictor, account handoff, comparison and plans');
   }

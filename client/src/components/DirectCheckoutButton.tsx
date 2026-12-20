@@ -1,8 +1,7 @@
-import { Children, cloneElement, isValidElement, useState, type MouseEvent, type ReactElement, type ReactNode } from "react";
+import { Children, cloneElement, isValidElement, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { AddEmailModal } from "@/components/AddEmailModal";
 import { useAuth } from "@/hooks/useAuth";
 import { useCheckout } from "@/hooks/useSubscription";
 import { useToast } from "@/hooks/use-toast";
@@ -18,19 +17,22 @@ export function DirectCheckoutButton({
   upgradeUrl,
   children,
   onBeforeCheckout,
+  requireIntroOffer,
+  requireTrial,
 }: {
   upgradeUrl: string;
   children: ReactNode;
+  requireIntroOffer?: boolean;
+  requireTrial?: boolean;
   onBeforeCheckout?: () => void;
 }) {
   const { isAuthenticated } = useAuth();
   const [, navigate] = useLocation();
   const { toast } = useToast();
-  const [showEmailModal, setShowEmailModal] = useState(false);
   const queryIndex = upgradeUrl.indexOf("?");
   const intent = queryIndex >= 0 ? parseUpgradeIntent(upgradeUrl.slice(queryIndex)) : null;
   const trackOfferClick = useOfferTracking(upgradeUrl);
-  const checkout = useCheckout(() => setShowEmailModal(true));
+  const checkout = useCheckout();
 
   const startCheckout = () => {
     onBeforeCheckout?.();
@@ -50,6 +52,8 @@ export function DirectCheckoutButton({
       activityId: intent.activityId,
     }, { dedupeParts: [intent.source, intent.capability, intent.activityId, Date.now()] });
     checkout.mutate({
+      requireIntroOffer,
+      requireTrial,
       billingPeriod: "monthly",
       returnTo: intent.returnTo,
       source: intent.source,
@@ -87,14 +91,6 @@ export function DirectCheckoutButton({
           ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Opening secure checkout…</>
           : label,
       })}
-      <AddEmailModal
-        open={showEmailModal}
-        onClose={() => setShowEmailModal(false)}
-        onSuccess={() => {
-          setShowEmailModal(false);
-          startCheckout();
-        }}
-      />
     </>
   );
 }

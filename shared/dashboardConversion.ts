@@ -17,6 +17,7 @@ export type Context = { device?: typeof devices[number]; provider?: typeof provi
 export type Pair = { count: number; total: number };
 export type Counts = {
   visitors: number; newVisitors: number; checkouts: number; trials: number; paid: number;
+  billingEmails: number; trialOffers: number;
   trialClicks: number; monthlyClicks: number; unclassifiedClicks: number;
   actions: Record<string, number>;
   engagement: Pair; interest: Pair; intent: Pair; completion: Pair; conversion: Pair; newConversion: Pair; retention: Pair;

@@ -97,7 +97,10 @@ try {
     await page.setViewport({width: 1366, height: 900});
     await open();
     await show("free-analysis-link");
-    await absent("trial-offer-details");
+    await show("trial-offer-details");
+    await show("dashboard-analysis");
+    await event("analysis_visible");
+    assert.match(await page.$eval(sel("dashboard-analysis"), e=>e.textContent!), /Give yourself an easy day/);
     await event("insight_visible");
     await event("dashboard_context");
     assert.equal(signals.find(e=>e.action==="dashboard_started").device,"desktop");
@@ -110,18 +113,17 @@ try {
     await show("coach-recap-full");
     await page.waitForFunction(()=>document.body.innerText.includes("No recorded splits available"));
     await absent("splits-table");
-    await absent("coaching-offer");
+    await show("coaching-offer");
     await absent("pwa-install-prompt");
     await scroll("free-analysis-result");
     await event("analysis_requested");
     await event("analysis_visible");
     await scroll("continue-coaching");
     await event("analysis_completed");
-    await page.click(sel("continue-coaching") + " button");
     await show("coaching-offer");
     assert.match(await page.$eval(sel("coaching-offer"), el => el.textContent!), /Start my 7-day trial/);
     await scroll("coaching-offer");
-    await event("coaching_requested");
+    assert.ok(!actions.includes("coaching_requested"));
     await event("coaching_offer_visible");
     if (!["stage0","stage1"].includes(process.argv[2])) {
       await page.click(sel("activity-premium-upsell-cta"));
@@ -132,8 +134,6 @@ try {
       checkouts.length=0;
       actions.splice(actions.indexOf("coaching_checkout_clicked"),1);
     }
-    await page.click(sel("continue-coaching") + " button");
-    await absent("coaching-offer");
     assert.equal(checkouts.length, 0);
 
     await page.setViewport({ width: 390, height: 844, isMobile: true });
@@ -153,40 +153,45 @@ try {
       await absent("coaching-offer");
       previewState = "ready";
     }
-    await show("verify-after-insight");
-    await show("premium-preview-first-insight");
-    await absent("free-analysis-link");
-    assert.equal(await page.$('[role="dialog"]'), null);
-    await capture("runner-dashboard-email");
-    await scroll("verify-after-insight");
-    await event("email_prompt_visible");
-    if (staging) {
-      // Staging blocks writes, including verification and checkout, in the client.
-      verified = true;
-      await open();
-    } else {
-      await page.type('input[type="email"]', "runner@example.test");
-      await page.click(sel("verify-after-insight") + ' button[type="submit"]');
-      await page.waitForFunction(() => document.body.innerText.includes("Check your inbox"));
-      verified = true;
-      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-    }
+    await show("dashboard-analysis");
+    await show("coaching-offer");
     await show("free-analysis-link");
     await absent("verify-after-insight");
-    assert.equal(page.url(), origin + "/dashboard");
+    assert.equal(await page.$('input[type="email"],[role="dialog"]'),null);
+    assert.equal(actions.includes("email_prompt_visible"),false);
     await page.evaluate(() => window.scrollTo(0,0));
     await capture("runner-dashboard-mobile");
+    if (!staging) {
+      await scroll("coaching-offer");
+      await delay(1350);
+      assert.ok(signals.some(e=>e.action==="coaching_offer_visible" && e.offer==="trial"));
+      await page.click(sel("activity-premium-upsell-cta"));
+      await event("coaching_checkout_clicked");
+      for(let i=0;i<30 && !checkouts.length;i++) await delay(100);
+      assert.equal(checkouts[0]?.source,"dashboard_free_analysis");
+      assert.equal(checkouts[0]?.requireTrial,true);
+      assert.equal(checkouts[0]?.returnTo,"/dashboard");
+      assert.equal(checkouts[0]?.billingPeriod,"monthly");
+      assert.equal(await page.$('input[type="email"]'),null);
+      checkouts.length=0;
+      actions.splice(actions.indexOf("coaching_checkout_clicked"),1);
+    }
+    assert.equal(page.url(), origin + "/dashboard");
+    await page.evaluate(() => window.scrollTo(0,0));
     await page.click(sel("free-analysis-link"));
     await show("free-analysis-result");
     await show("coach-recap-full");
     await capture("runner-dashboard-report");
-    await absent("coaching-offer");
+    await show("coaching-offer");
     recapReady = false;
+    await open();
+    await show("dashboard-analysis");
+    assert.match(await page.$eval(sel("dashboard-analysis"), e=>e.textContent!), /Keep your next run conversational/);
     await open("/activity/101?from=dashboard_starter&view=analysis");
     await show("free-analysis-result");
     await absent("coach-recap-full");
     assert.match(await page.$eval(sel("free-analysis-result"), el => el.textContent!), /Keep your next run conversational/);
-    await absent("coaching-offer");
+    await show("coaching-offer");
     recapReady = true;
     previewState = "waiting_for_run";
     await open();
@@ -195,13 +200,12 @@ try {
     if (!staging) assert.equal(await page.$$eval('main a[href*="/tools/race-predictor"]', links => links.length), 1);
     previewState = "ready";
     followUp = true;
+    eligible = false;
     await open();
     await show("new-run-comparison");
-    await absent("coaching-offer");
+    await show("coaching-offer");
     await event("next_run_visible");
     await capture("runner-dashboard-follow-up");
-    eligible = false;
-    await page.click(sel("continue-coaching") + " button");
     await show("coaching-offer");
     assert.match(await page.$eval(sel("coaching-offer"), el => el.textContent!), /Continue to monthly checkout/);
     if (!staging) {
@@ -216,7 +220,6 @@ try {
     unavailable = true;
     await open();
     await show("new-run-comparison");
-    await page.click(sel("continue-coaching") + " button");
     await page.waitForFunction(() => document.body.innerText.includes("Pricing is unavailable"));
     await absent("coaching-offer");
     await open("/activity/102?from=dashboard_starter&view=analysis");
@@ -237,9 +240,11 @@ try {
     await page.waitForSelector("main h1");
     await absent("new-run-comparison");
     await absent("free-analysis-link");
+    await absent("coaching-offer");
+    assert.equal(await page.$('[role="dialog"]'),null);
     assert.deepEqual(errors, []);
     console.log("PASS: desktop, mobile, deep dive, coaching, second run, eligibility, unavailable pricing, locked and paid",
-      staging ? "read-only staging (no generation, verification submission or checkout)" : "including waiting, verification and checkout fixtures", actions);
+      staging ? "read-only staging (no generation, verification submission or checkout)" : "including no-email account, waiting and checkout fixtures", actions);
   } catch (error) {
     console.error(page.url(), errors, actions, await page.evaluate(() => ({
       text: document.body.innerText.slice(0, 900), elements: [...document.querySelectorAll("[data-testid]")].slice(0,25).map(x => x.getAttribute("data-testid")),

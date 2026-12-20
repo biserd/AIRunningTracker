@@ -51,18 +51,18 @@ function Results({data:d, filters}:{data:ConversionReport;filters:Filters}) {
   const latest = filters.audience==="returning" ? a.conversion : a.newConversion;
   const pending = (filters.audience==="returning"?c.visitors:c.newVisitors)-kpi.total;
   const steps:[string,number][] = [
-    ["Saw email prompt",c.actions.email_prompt_visible],["Saw first insight",c.actions.insight_visible],
-    ["Opened free analysis",c.actions.analysis_requested],["Viewed free analysis",c.actions.analysis_visible],
+    ["Saw first insight",c.actions.insight_visible],
+    ["Opened run details",c.actions.analysis_requested],["Viewed free analysis",c.actions.analysis_visible],
     ["Completed analysis",c.actions.analysis_completed],["Saw next-run comparison",c.actions.next_run_visible],
-    ["Requested coaching",c.actions.coaching_requested],["Viewed offer",c.actions.coaching_offer_visible],
-    ["Clicked checkout",c.actions.coaching_checkout_clicked],
+    ["Viewed offer",c.actions.coaching_offer_visible],["Saw trial button",c.trialOffers],
+    ["Clicked checkout",c.actions.coaching_checkout_clicked],["Trials with billing email",c.billingEmails],
   ];
   const rates:[string,Pair,string][] = [
     ["Analysis engagement",c.engagement,"Viewed analysis / visitors since rollout"],
-    ["Premium interest",c.interest,"Requested coaching after viewing analysis"],
+    ["Offer reach",c.interest,"Viewed offer after viewing analysis"],
     ["Offer click-through",c.intent,"Clicked after viewing the offer"],
     ["Checkout completion",c.completion,"Matched trials / trial-eligible checkouts"],
-    ["Trial to paid",c.retention,"Active within 30 days / trials with full follow-up"],
+    ["Trial to paid",c.retention,"Paid invoice within 30 days / trials with full follow-up"],
   ];
   return <>
     <p className={note} role="status">{date(d.current.start)} to {date(d.asOf,true)} ET
@@ -153,7 +153,7 @@ function Results({data:d, filters}:{data:ConversionReport;filters:Filters}) {
         <p>Non-admin accounts only. New means the first recorded free dashboard visit was in this window and within seven days of signup. All others are returning. Screen and linked accounts are taken at entry. Mobile means under 768 px. Missing history stays unknown.</p>
         <p>Activity totals count each runner once per step within seven days of any qualifying visit. Rates labeled 7-day use only the first visit in each group and exclude unfinished weeks. Dashes mean no eligible denominator.</p>
         <p>Analysis and offer views require at least half the content on screen for one second. These signals began December 12; trial vs monthly click and segment tracking began later that day. Earlier activity cannot be reconstructed.</p>
-        <p>Checkouts are trial-eligible Stripe sessions, not button taps. Completion matches checkout and subscription references. {c.legacyMatches} older matches used the same account and source in order. Paid means Stripe reported trialing → active within 30 days, not an invoice or revenue total.</p>
+        <p>Checkouts are trial-eligible Stripe sessions, not button taps. Completion matches checkout and subscription references. {c.legacyMatches} older matches used the same account and source in order. Paid requires a positive Stripe payment for the same subscription within 30 days. Payment, billing email and trial-button visibility signals start with the new inline report; earlier records are not backfilled.</p>
       </div>
     </details>
   </>;

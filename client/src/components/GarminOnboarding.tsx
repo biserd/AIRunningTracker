@@ -5,6 +5,7 @@ import {ArrowRight, HeartPulse, Watch} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {apiRequest} from '@/lib/queryClient';
 import {VerifiedEmailForm} from '@/components/VerifiedEmailForm';
+import { CoachingOffer } from '@/components/dashboard/ContinueCoaching';
 import {DirectCheckoutButton} from '@/components/DirectCheckoutButton';
 import {TrialOfferDetails, useTrialOffer} from '@/components/TrialOfferDetails';
 import {trackFunnelEvent} from '@/lib/analytics';
@@ -131,6 +132,7 @@ export function GarminOnboardingContent({setup,surface='dashboard',account,email
       <p className="text-xs text-gray-600">Rules-based preview · No AI processing</p>
       {!setup.hasPremium&&surface==='dashboard'&&<div className="border-t pt-3">
         <p className="text-sm">Training for a race? Premium builds a schedule from your goals and available days. This report stays free.</p>
+        <CoachingOffer userId={tracked} garmin={{url:upgradeUrl,benefit:GARMIN_PREMIUM_BENEFIT}} />
         <Link className={textLink} href={upgradeUrl} onClick={()=>trackStarterAction(tracked,'garmin_plans')}>Explore Premium training plans</Link>
       </div>}
     </div> : <div className="space-y-4">

@@ -12,7 +12,6 @@ import { useEffect, useState } from "react";
 import { trackFunnelEvent } from "@/lib/analytics";
 import { useQuery } from "@tanstack/react-query";
 import { SEO } from "@/components/SEO";
-import { AddEmailModal } from "@/components/AddEmailModal";
 import { TrialOfferDetails, formatTrialAmount, useTrialOffer } from "@/components/TrialOfferDetails";
 import { DAY_SEVEN_RACE_SOURCE } from "@shared/dayOneCoach";
 import { DAY_SEVEN_RACE_REVIEW, daySevenPlanGoal, RACE_GOALS } from "@shared/daySevenRace";
@@ -34,9 +33,8 @@ export default function PricingPage() {
   const {isPremium}=subscription;
   const client=useQueryClient();
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
-  const [showEmailModal, setShowEmailModal] = useState(false);
   const searchString = useSearch();
-  const checkout = useCheckout(() => setShowEmailModal(true));
+  const checkout = useCheckout();
   const quote = useTrialOffer(billingCycle);
   const {data:trialOffer}=quote;
   const publicQuote = useQuery<PublicWebIntroOffer>({
@@ -207,14 +205,6 @@ export default function PricingPage() {
       </div>
       <p className="mt-6 text-sm"><a className="underline" href={APP_STORE_URL} rel={APP_STORE_LINK_REL}>Record for free on iPhone</a> · App Store pricing and cancellation are managed by Apple. <a className="underline" href="/contact">Ask a pricing question</a></p>
     </main><Footer/>
-      <AddEmailModal
-        open={showEmailModal}
-        onClose={() => setShowEmailModal(false)}
-        onSuccess={() => {
-          setShowEmailModal(false);
-          handleSubscribe();
-        }}
-      />
     </div>
   );
 }

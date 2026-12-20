@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useStarterVisibility } from "@/hooks/useStarterVisibility";
 import { trackStarterAction } from "@/lib/starterJourney";
 import { ContinueCoaching } from "./ContinueCoaching";
@@ -14,8 +14,13 @@ import { formatRunDistance, formatRunDuration, formatRunPace, runUnitLabels } fr
 import { runnerAssessment, type AssessmentInput, type NextRunSummary } from "@shared/runnerAssessment";
 import { isReadOnlyStaging } from '@/lib/runtime';
 
+interface Report extends AssessmentInput {
+  findings?: string[];
+  nextAction?: string;
+}
+
 interface PremiumPreviewTeaserData {
-  preview: AssessmentInput | null;
+  preview: Report | null;
   nextRun?: NextRunSummary | null;
   createdAt?: string | null;
   status?: "ready" | "preparing" | "waiting_for_run" | "not_connected" | "not_eligible" | "failed";
@@ -63,9 +68,7 @@ function FollowUp({ userId, run, original }: { userId: number; run: NextRunSumma
   </PreviewShell>;
 }
 
-export default function PremiumPreviewTeaser({ userId, verification }: { userId: number; verification?: React.ReactNode }) {
-  const needsEmail = !!verification;
-  const [allowVerification, setAllowVerification] = useState(false);
+export default function PremiumPreviewTeaser({ userId }: { userId: number }) {
   const visible = useStarterVisibility(userId, "insight_visible");
   const { isFree, isLoading: subscriptionLoading } = useSubscription();
   const queryClient = useQueryClient();
@@ -112,21 +115,8 @@ export default function PremiumPreviewTeaser({ userId, verification }: { userId:
     );
   }, [activityId]);
 
-  // Give the first result priority. Don't strand a runner if syncing stalls,
-  // or unmount the form once they have started entering their address.
-  const preparing = query.isPending || query.data?.status === "preparing";
-  useEffect(() => {
-    if (!needsEmail || allowVerification) return;
-    if (!preparing || query.isError) {
-      setAllowVerification(true);
-      return;
-    }
-    const timer = window.setTimeout(() => setAllowVerification(true), 10000);
-    return () => window.clearTimeout(timer);
-  }, [needsEmail, preparing, allowVerification, query.isError]);
-
   if (subscriptionLoading || !isFree) return null;
-  return <>{renderPreview()}{allowVerification && verification}</>;
+  return renderPreview();
 
   function renderPreview() {
 
@@ -160,7 +150,7 @@ export default function PremiumPreviewTeaser({ userId, verification }: { userId:
       );
     }
 
-    const predictor = !needsEmail && <Button asChild className="mt-4 min-h-11 bg-orange-700 hover:bg-orange-800">
+    const predictor = <Button asChild className="mt-4 min-h-11 bg-orange-700 hover:bg-orange-800">
       <Link href={`/tools/race-predictor?source=${STARTER_SOURCE}`}>Predict my race time</Link>
     </Button>;
 
@@ -211,9 +201,8 @@ export default function PremiumPreviewTeaser({ userId, verification }: { userId:
       );
     }
 
-    const { distanceUnit, paceUnit } = runUnitLabels(preview.unitPreference);
-    const { distanceMeters = 0, movingTimeSec = 0, averageHeartrate, name, startDate } = preview.sourceData;
-    if (!needsEmail && query.data?.nextRun && distanceMeters > 0 && movingTimeSec > 0) {
+    const { distanceMeters = 0, movingTimeSec = 0, name, startDate } = preview.sourceData;
+    if (query.data?.nextRun && distanceMeters > 0 && movingTimeSec > 0) {
       return <FollowUp userId={userId} run={query.data.nextRun} original={preview} />;
     }
     const assessment = runnerAssessment(preview);
@@ -226,25 +215,62 @@ export default function PremiumPreviewTeaser({ userId, verification }: { userId:
         <h2 className="mt-2 text-2xl font-bold tracking-tight text-gray-950 sm:text-3xl">{assessment.headline}</h2>
         <p className="mt-2 max-w-4xl leading-relaxed text-gray-800">{assessment.evidence}</p>
       </div>
-      <div className="my-5 grid items-stretch gap-3 lg:grid-cols-[2fr_3fr]">
-        <dl className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-200 bg-white p-4">
-          {distanceMeters > 0 && <div><dt className="text-sm text-gray-600">Distance</dt><dd className="font-bold tabular-nums">{formatRunDistance(distanceMeters,preview.unitPreference)} {distanceUnit}</dd></div>}
-          {distanceMeters > 0 && movingTimeSec > 0 && <div><dt className="text-sm text-gray-600">Avg. pace</dt><dd className="font-bold tabular-nums">{formatRunPace(movingTimeSec,distanceMeters,preview.unitPreference)}{paceUnit}</dd></div>}
-          {!!averageHeartrate && averageHeartrate > 0 && <div><dt className="text-sm text-gray-600">Avg. HR</dt><dd className="font-bold tabular-nums">{Math.round(averageHeartrate)} bpm</dd></div>}
-        </dl>
-        <div className="rounded-xl border border-teal-200 bg-teal-50/70 p-4" data-testid="free-coaching-tip">
-          <h3 className="font-bold text-teal-950">For your next run</h3>
-          <p className="mt-1 text-sm leading-relaxed text-gray-800">{assessment.tip}</p>
-        </div>
-      </div>
-      {!needsEmail && <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Button asChild className="min-h-12 w-full bg-orange-700 hover:bg-orange-800 sm:w-auto">
-          <Link href={freeAnalysisPath(activityId)} onClick={() => trackStarterAction(userId,"analysis_requested")} data-testid="free-analysis-link">
-            See my free analysis <ArrowUpRight className="ml-2 h-4 w-4" aria-hidden="true" />
-          </Link>
-        </Button>
-        <span className="text-sm text-gray-600">Deep Dive + Coach Insights. No card needed.</span>
-      </div>}
+      <InlineReport userId={userId} preview={preview} />
     </PreviewShell>;
   }
+}
+
+// Read only the already-authorized run. Never start a second analysis or send
+// activity data to another service when the dashboard opens.
+function InlineReport({userId, preview}: {userId:number; preview:Report}) {
+  const { activityId, distanceMeters = 0, movingTimeSec = 0, averageHeartrate } = preview.sourceData;
+  const units = preview.unitPreference;
+  const { distanceUnit, paceUnit } = runUnitLabels(units);
+  const viewed = useStarterVisibility(userId, "analysis_visible");
+  const completed = useStarterVisibility(userId, "analysis_completed");
+  const {data} = useQuery<{recap: {recapBullets?:string[]; coachingCue?:string; nextStepRationale?:string} | null}>({
+    queryKey:["/api/activities", activityId, "coach-recap", userId],
+    queryFn:async ({signal})=>{
+      const res=await fetch("/api/activities/"+activityId+"/coach-recap",{
+        signal, headers:{Authorization:"Bearer "+localStorage.getItem("auth_token")}
+      });
+      if (!res.ok) return {recap:null};
+      return res.json();
+    },
+    retry:false, staleTime:60_000,
+  });
+  const recap = data?.recap;
+  const findings = (recap?.recapBullets?.length ? recap.recapBullets : preview.findings)?.filter(Boolean) ?? [];
+  const cue = recap?.coachingCue || preview.nextAction || runnerAssessment(preview).tip;
+  const metrics = [
+    ["Time", movingTimeSec > 0 && formatRunDuration(movingTimeSec)],
+    ["Distance", distanceMeters > 0 && formatRunDistance(distanceMeters,units)+" "+distanceUnit],
+    ["Avg. pace", distanceMeters > 0 && movingTimeSec > 0 && formatRunPace(movingTimeSec,distanceMeters,units)+paceUnit],
+    ["Avg. HR", !!averageHeartrate && averageHeartrate > 0 && Math.round(averageHeartrate)+" bpm"],
+  ].filter(([,value])=>value);
+  return <section className="mt-4 space-y-4" aria-label="Your free run analysis" data-testid="dashboard-analysis">
+    <dl className="grid grid-cols-2 gap-3 border-y border-amber-200 py-3 sm:grid-cols-4">
+      {metrics.map(([label,value])=><div key={String(label)}><dt className="text-sm text-gray-600">{label}</dt>
+        <dd className="text-lg font-bold tabular-nums">{value}</dd></div>)}
+    </dl>
+    <div className="grid gap-4 md:grid-cols-2">
+      {findings.length>0 && <div>
+        <h3 className="font-bold text-gray-950">What stood out</h3>
+        <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed text-gray-800 marker:text-orange-700">
+          {findings.map((finding,index)=><li key={index} ref={index===0?viewed:undefined}>{finding}</li>)}
+        </ul>
+      </div>}
+      <div className="rounded-xl border border-teal-200 bg-teal-50 p-4" data-testid="free-coaching-tip">
+        <h3 className="font-bold text-teal-950">For your next run</h3>
+        <p ref={findings.length?undefined:viewed} className="mt-1 text-sm leading-relaxed text-gray-800">{cue}</p>
+        {recap?.nextStepRationale && recap.nextStepRationale!==cue && <p className="mt-2 text-sm text-teal-950">{recap.nextStepRationale}</p>}
+      </div>
+    </div>
+    <div ref={completed}>
+      <Link href={freeAnalysisPath(activityId)} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-teal-800 underline" onClick={()=>trackStarterAction(userId,"analysis_requested")} data-testid="free-analysis-link">
+        Explore this run in Deep Dive <ArrowUpRight className="h-4 w-4" aria-hidden="true"/>
+      </Link>
+    </div>
+    <ContinueCoaching userId={userId} activityId={activityId} dashboard />
+  </section>;
 }

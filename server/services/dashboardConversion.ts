@@ -35,7 +35,7 @@ SELECT f.user_id, f.event, f.occurred_at, x.first_at, u.created_at,
   f.properties->>'lifecycleCampaign' IS NOT NULL AS campaign
 FROM funnel_events f JOIN firsts x ON x.user_id=f.user_id JOIN users u ON u.id=f.user_id
 WHERE COALESCE(u.is_admin,0)=0
-  AND f.event IN ('starter_journey','trial_started','trial_converted','signup_email_trial_started','checkout_session_created')
+  AND f.event IN ('starter_journey','trial_started','subscription_payment_confirmed','billing_email_captured','signup_email_trial_started','checkout_session_created')
   AND f.occurred_at >= ? AND f.occurred_at <= ?
 ORDER BY f.occurred_at,f.id LIMIT 20001`;
 
@@ -98,9 +98,11 @@ function observe(events: Event[], start: number, end: number, now: number) {
     : !!c.source && c.source===trial.source && channel(c)!=="unknown"));
   const email = trial && events.some(e=>e.event==="signup_email_trial_started" && e.sub===trial.sub);
   const trialChannel = trial && (email ? "email" : channel(trial));
-  const paid = !!trial && events.some(e=>e.event==="trial_converted" && e.sub===trial.sub &&
+  const paid = !!trial && events.some(e=>e.event==="subscription_payment_confirmed" && e.sub===trial.sub &&
     e.time>=trial.time && e.time<trial.time+30*day);
   return {
+    billingEmail: !!trial && events.some(e=>e.event==="billing_email_captured" && e.sub===trial.sub),
+    trialOffer: actions.some(e=>e.action==="coaching_offer_visible" && e.offer==="trial"),
     audience, provider, device, watch, mature: visit.time+week<=now,
     currentDesign: visits.some(v=>v.time>=release), seen, followed, checkouts, trial, matched, trialChannel, paid,
     trialInWeek: !!trial && trial.time<visit.time+week,
@@ -127,12 +129,13 @@ function summarize(list:Runner[]): Counts {
     },
     visitors:list.length, newVisitors:count(r=>r.audience==="new"),
     checkouts:count(r=>r.checkouts.length), trials:count(r=>r.trial), paid:count(r=>r.paid),
+    billingEmails:count(r=>r.billingEmail), trialOffers:count(r=>r.trialOffer),
     trialClicks:count(r=>r.clicks.some(c=>c.offer==="trial")),
     monthlyClicks:count(r=>r.clicks.some(c=>c.offer==="monthly")),
     unclassifiedClicks:count(r=>r.clicks.some(c=>!c.offer)),
     actions:Object.fromEntries(actionNames.map(a=>[a,count(r=>r.seen(a))])),
     engagement:pair(r=>r.currentDesign,r=>r.seen("analysis_visible")),
-    interest:ordered("analysis_visible","coaching_requested"),
+    interest:ordered("analysis_visible","coaching_offer_visible"),
     intent:ordered("coaching_offer_visible","coaching_checkout_clicked"),
     completion:pair(r=>r.checkouts.length,r=>r.matched),
     conversion:pair(r=>r.mature,r=>r.trialInWeek),

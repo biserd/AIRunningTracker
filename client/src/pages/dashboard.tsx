@@ -28,9 +28,7 @@ import type {runningOverview} from '../../../server/garmin/runningFeed';
 import { FloatingAICoach } from "@/components/FloatingAICoach";
 import RecentConversations from "@/components/RecentConversations";
 import { CheckCircle2 } from "lucide-react";
-import EmailCaptureModal from "@/components/EmailCaptureModal";
 import { VerifiedEmailForm } from "@/components/VerifiedEmailForm";
-import { useStarterVisibility } from "@/hooks/useStarterVisibility";
 import { Link } from "wouter";
 import { useFeatureAccess, useSubscription } from "@/hooks/useSubscription";
 import { buildUpgradeUrl } from "@shared/upgradeIntent";
@@ -46,17 +44,6 @@ function getLocalCalendarDateKey(date: Date = new Date()) {
 
 function getLocalIsoDateKey(date: Date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-function VerifyAfterInsight({ userId }: { userId: number }) {
-  const visible = useStarterVisibility(userId, "email_prompt_visible");
-  return <section className="mx-auto max-w-lg rounded-xl border bg-white p-5" data-testid="verify-after-insight">
-    <div ref={visible} className="mb-4">
-      <h2 className="text-xl font-bold">Verify your email to continue</h2>
-      <p className="mt-1 text-sm text-gray-600">Return here for your free dashboard and run analysis. No card needed.</p>
-    </div>
-    <VerifiedEmailForm />
-  </section>;
 }
 
 export default function Dashboard() {
@@ -487,8 +474,6 @@ export default function Dashboard() {
     );
   }
 
-  const showEmailCaptureModal =
-    !!dashboardData?.user?.stravaConnected && !dashboardData?.user?.email && !user.email;
   const freeDashboard = isFree && !subscriptionLoading && !fromDayOne;
   const freeStrava = freeDashboard && dashboardData.user.stravaConnected;
   const member = isPremium && !fromDayOne;
@@ -561,7 +546,6 @@ export default function Dashboard() {
   // Members can use the coach while waiting for the first Strava import.
   const showSyncingScreen =
     !fromDayOne &&
-    !showEmailCaptureModal &&
     !!dashboardData?.user?.stravaConnected &&
     !dashboardData?.user?.lastSyncAt &&
     (dashboardData?.activities?.length ?? 0) === 0 && !runningFeed.data?.recent.length && !runningFeed.data?.garminConnected;
@@ -571,10 +555,8 @@ export default function Dashboard() {
     <div className="min-h-screen bg-light-grey">
       <AppHeader />
 
-      <EmailCaptureModal open={showEmailCaptureModal && !subscriptionLoading && !freeStrava} />
-
       <main className={`max-w-7xl mx-auto px-4 sm:px-6 sm:py-8 ${member ? "py-3" : "py-6"}`}>
-        {appHandoff && !watchOnly && !showEmailCaptureModal && (
+        {appHandoff && !watchOnly && (
           <section className="mb-5 rounded-xl border bg-white p-5" aria-label="Use your account in the app">
             {dashboardData.user.email || user.email
               ? <p role="status">This account already has an email. Return to the app and sign in with that same address.</p>
@@ -618,8 +600,7 @@ export default function Dashboard() {
             </div>
           </section>
         ) : <>
-          {dashboardData?.user?.stravaConnected && <PremiumPreviewTeaser userId={user.id}
-            verification={freeStrava && showEmailCaptureModal ? <VerifyAfterInsight userId={user.id} /> : null} />}
+          {dashboardData?.user?.stravaConnected && <PremiumPreviewTeaser userId={user.id} />}
           {!dashboardData?.user?.stravaConnected&&<GarminOnboarding/>}
         </>}
 
@@ -633,7 +614,6 @@ export default function Dashboard() {
           </div>
         </div>}
         {member && !dashboardData.user.stravaConnected && <GarminOnboarding/>}
-        {!(freeStrava && showEmailCaptureModal) && <>
         {freeDashboard && <StarterActions
           hasStrava={!!dashboardData?.user?.stravaConnected}
           watchOnly={watchOnly}
@@ -713,10 +693,9 @@ export default function Dashboard() {
             />
           )}
         </section>
-        </>}
       </main>
 
-      {user && !(freeStrava && showEmailCaptureModal) && (
+      {user && (
         <div className={member && !isChatOpen ? "hidden sm:contents" : "contents"}>
         <FloatingAICoach
           userId={user.id}
