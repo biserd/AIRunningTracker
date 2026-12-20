@@ -193,6 +193,7 @@ ${upcomingWorkouts.map((d: any) =>
       };
     } | undefined,
     hasPremiumChat: boolean,
+    language?: string,
   ): Promise<string> {
     // Get conversation history
     const messages = await storage.getMessagesByConversationId(conversationId, userId);
@@ -279,7 +280,7 @@ When the user asks about "this run", "this activity", "my run", or similar, answ
         input: [
           {
             role: "system",
-            content: `You are an AI running coach. Be conversational, supportive, and focus on actionable advice.
+            content: `You are an AI running coach. Be conversational, supportive, and focus on actionable advice.${responseLanguage(language)}
 
 ${userContext}
 
@@ -338,3 +339,4 @@ Place the block AFTER your conversational summary of the plan. Only include fiel
     }
   }
 }
+import {responseLanguage} from "../../shared/webLocale";

@@ -167,6 +167,7 @@ export default function TrainingPlan({ userId, batchData }: TrainingPlanProps) {
         const response = await fetch(`/api/ml/training-plan/${userId}`, {
           method: 'POST',
           headers: {
+            "X-RunAnalytics-Language":webLanguage,
             'Content-Type': 'application/json',
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
@@ -705,3 +706,4 @@ export default function TrainingPlan({ userId, batchData }: TrainingPlanProps) {
     </>
   );
 }
+import {language as webLanguage} from "@shared/webLanguage";

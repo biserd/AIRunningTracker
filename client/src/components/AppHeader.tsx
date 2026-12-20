@@ -1,5 +1,6 @@
 import { Activity, LogOut, Settings, Brain, Home, Shield, MessageCircle, CalendarCheck, List, Heart, Sparkles } from "lucide-react";
 import { Link, useLocation } from "wouter";
+import {LanguagePicker} from "@shared/LanguagePicker";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -95,7 +96,8 @@ export default function AppHeader() {
           </nav>
 
           {/* User Menu */}
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center gap-1">
+            <LanguagePicker/>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="flex items-center space-x-2">
@@ -152,7 +154,7 @@ export default function AppHeader() {
         <nav
           aria-label="Runner navigation"
           className="xl:hidden mt-3 grid grid-flow-col gap-1 overflow-x-auto"
-          style={{ gridAutoColumns: "minmax(51px, 1fr)" }}
+          style={{ gridAutoColumns: "minmax(max-content, 1fr)" }}
         >
           {navigationItems.map((item) => {
             const Icon = item.icon;

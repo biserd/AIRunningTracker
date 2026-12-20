@@ -146,7 +146,8 @@ function App() {
       <main>
         <header className="coach-topbar">
           <a className="coach-wordmark" href="/">AITracker<span>.</span></a>
-          <nav aria-label="Main navigation">
+          <nav aria-label="Main navigation" style={{flexWrap:"wrap"}}>
+            <LanguagePicker/>
             {data && <button className="secondary" disabled={busy} onClick={()=>void run(refresh)}>Refresh runs</button>}
             {tab !== "Coach" && <button className="secondary" onClick={()=>setTab("Coach")}>Back to coach</button>}
             <button className="secondary" aria-label="Settings" onClick={()=>setTab("Settings")}><Settings2 size={18}/> Settings</button>
@@ -532,9 +533,11 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(
+void startLanguage(true).then(()=>createRoot(document.getElementById("root")!).render(
   location.pathname === "/whatsapp/callback" ? <WhatsAppCallback/> :
   location.pathname === "/auth/magic-link" ? <AccountLogin/> :
   location.pathname === "/waitlist/unsubscribe" ? <WaitlistUnsubscribe/> :
   location.pathname === "/" ? <Landing/> : <App />
-);
+));
+import {LanguagePicker} from "../../../shared/LanguagePicker";
+import {startLanguage} from "../../../shared/webLanguage";

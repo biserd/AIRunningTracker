@@ -7,5 +7,6 @@
 **/.dev.vars*
 **/*.log
 .codex
+.web-l10n
 .agents
 apps

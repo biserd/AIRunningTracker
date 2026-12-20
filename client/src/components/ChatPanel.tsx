@@ -442,6 +442,7 @@ export function ChatPanel({ userId, onClose, initialConversationId, activityCont
       const response = await fetch(`/api/chat/${conversationId}/messages`, {
         method: "POST",
         headers: {
+          "X-RunAnalytics-Language":webLanguage,
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`,
         },
@@ -872,3 +873,4 @@ function ChatUpgrade({ activityId, compact, source }: { activityId?: number; com
     </div>
   );
 }
+import {language as webLanguage} from "@shared/webLanguage";

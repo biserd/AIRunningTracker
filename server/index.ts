@@ -1,5 +1,6 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
+import {publicLanguage} from "./publicLanguage";
 import { setupVite, serveStatic, log } from "./vite";
 import { isSensitiveEndpoint, performanceLogger } from "./middleware/performance-logger";
 import { runMigrations } from 'stripe-replit-sync';
@@ -102,6 +103,7 @@ app.use(express.json({
 app.use(express.urlencoded({ extended: false }));
 
 // Performance logging middleware - captures all API requests
+app.use(publicLanguage);
 app.use(performanceLogger);
 
 app.use((req, res, next) => {

@@ -1,4 +1,5 @@
 import {tasks} from "@shared/acquisition";
+import {LanguagePicker} from "@shared/LanguagePicker";
 import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -130,7 +131,8 @@ export default function AuthPage() {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex flex-col items-center justify-center p-4">
+      <div className="flex w-full max-w-md justify-end"><LanguagePicker/></div>
       <div className="w-full max-w-md">
         {/* Header: single line, no redundant subtitle */}
         <div className="text-center mb-6">

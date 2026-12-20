@@ -6,7 +6,7 @@ export function rememberSearch(){
     if(blocked()){sessionStorage.removeItem(key);return;}
     if(localStorage.getItem("auth_token"))return;
     if(sessionStorage.getItem(key))return;
-    const path=window.location.pathname.replace(/\/$/,"")||"/";
+    const path=parsePath(window.location.pathname).plain.replace(/\/$/,"")||"/";
     if(!/^\/[a-z0-9/-]*$/.test(path)||path.length>190)return;
     const params=new URLSearchParams(location.search);
     const medium=params.get("utm_medium")?.toLowerCase();
@@ -31,3 +31,4 @@ export async function claimSearch(token:string){
     if(res.ok||res.status===400)sessionStorage.removeItem(key);
   }catch{/* Attribution is optional and never blocks the account. */}finally{pending=false;}
 }
+import {parsePath} from "@shared/webLocale";

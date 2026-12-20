@@ -107,6 +107,7 @@ import { collections } from "@shared/shoeCollections";
 import { recipes } from "@shared/seoTools";
 import { publicAcquisitionPaths } from "@shared/acquisition";
 import { sitemapDate } from "./ssr/sitemapDates";
+import { languages, localizedURL, publicPaths } from "../shared/webLocale";
 import { registerPublicMarkdown } from './ssr/publicMarkdown';
 import { registerMcpRoutes } from "./mcp/router";
 import { toClientUser } from "./services/clientUser";
@@ -800,7 +801,9 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
 
       const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${allPages.map(page => `  <url>
+${allPages.flatMap(page => publicPaths.has(page.url)
+      ? languages.map(language=>({...page,url:localizedURL(page.url,language)}))
+      : [page]).map(page => `  <url>
     <loc>${baseUrl}${page.url}</loc>
     ${page.lastmod ? `<lastmod>${page.lastmod}</lastmod>` : ''}
     <changefreq>${page.changefreq}</changefreq>
@@ -3911,7 +3914,7 @@ ${allPages.map(page => `  <url>
       };
 
       try {
-        const aiResponse = await chatService.chat(userId, conversationId, message, onStream, context, hasPremiumChat);
+        const aiResponse = await chatService.chat(userId, conversationId, message, onStream, context, hasPremiumChat, req.get("X-RunAnalytics-Language"));
         if (!aiResponse.trim()) throw new Error("The coach returned an empty response");
         
         // Save AI message
@@ -6641,7 +6644,7 @@ ${allPages.map(page => `  <url>
       };
 
       console.log("[Training Plan] Generating plan with the configured coach model...");
-      const trainingPlan = await mlService.generateTrainingPlan(userId, params);
+      const trainingPlan = await mlService.generateTrainingPlan(userId, params, req.get("X-RunAnalytics-Language"));
       const generationTime = Date.now() - startTime;
       console.log(`[Training Plan] Model generation completed in ${generationTime}ms`);
       

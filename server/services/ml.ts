@@ -488,7 +488,7 @@ export class MLService {
     targetDistance?: number;
     raceDate?: string;
     fitnessLevel?: string;
-  }): Promise<TrainingPlan[]> {
+  }, language?: string): Promise<TrainingPlan[]> {
     const {
       weeks = 4,
       goal = 'general',
@@ -658,7 +658,7 @@ Remember:
         store: false,
         reasoning: { effort: NO_REASONING },
         input: [
-          { role: "system", content: systemPrompt },
+          { role: "system", content: systemPrompt + responseLanguage(language) },
           { role: "user", content: prompt }
         ],
         text: {
@@ -774,7 +774,7 @@ CRITICAL REQUIREMENTS:
           store: false,
           reasoning: { effort: NO_REASONING },
           input: [
-            { role: "system", content: `You are a running coach. CRITICAL: Use ${unit} (${isMetric ? 'kilometers' : 'miles'}) for ALL distances. Include 1 Long Run per week.` },
+            { role: "system", content: `You are a running coach. CRITICAL: Use ${unit} (${isMetric ? 'kilometers' : 'miles'}) for ALL distances. Include 1 Long Run per week.` + responseLanguage(language) },
             { role: "user", content: simplePrompt }
           ],
           text: {
@@ -981,3 +981,4 @@ CRITICAL REQUIREMENTS:
 }
 
 export const mlService = new MLService();
+import {responseLanguage} from "../../shared/webLocale";

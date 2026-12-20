@@ -1,6 +1,7 @@
 import { EditorialContext } from "@/lib/editorialContext";
 import { useEffect, useContext } from 'react';
 import { Helmet } from 'react-helmet';
+import {display,webHref} from "@shared/webLanguage";
 
 interface SEOProps {
   title: string;
@@ -26,7 +27,11 @@ export function SEO({
   ogDescription
 }: SEOProps) {
   const edition = useContext(EditorialContext);
-  title = edition.title ?? title;
+  title = display(edition.title ?? title);
+  description=display(description);
+  ogTitle=display(ogTitle);
+  ogDescription=display(ogDescription);
+  url=webHref(url);
   useEffect(() => {
     const resolvedUrl = url || `https://aitracker.run${window.location.pathname}`;
     // Search engines choose their own display width. Never damage authored copy

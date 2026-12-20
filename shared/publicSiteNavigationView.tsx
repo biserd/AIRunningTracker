@@ -1,4 +1,5 @@
 import { authFor, tasks } from "./acquisition";
+import { LanguagePicker } from "./LanguagePicker";
 import React, { useEffect, useRef } from "react";
 import { Activity, ChevronDown, Menu, X } from "lucide-react";
 import { currentSection, publicSiteNavigation, type Destination } from "./publicSiteNavigation";
@@ -40,7 +41,7 @@ const navigationCSS = `
 .ra-desktop .ra-sub {left:0;width:254px}
 .ra-desktop details:last-child .ra-sub {left:auto;right:0}
 .ra-header .ra-mobile {display:none}
-@media (max-width:1130px) {
+@media (max-width:1240px) {
  .ra-header .ra-desktop {display:none}
  .ra-header .ra-mobile {display:block}
  .ra-header .ra-bar {padding:8px 16px;min-height:64px;gap:6px}
@@ -58,7 +59,11 @@ const navigationCSS = `
  .ra-header .ra-bar {padding-inline:10px;gap:3px}
  .ra-header .ra-bar a.ra-sign {font-size:14px;padding:0 9px}
 }
-@media(max-width:350px){.ra-header .ra-bar a.ra-brand {font-size:16px}}
+@media(max-width:540px){.ra-header .ra-bar a.ra-sign {white-space:normal;text-align:center}}
+@media(max-width:380px){.ra-header .ra-bar a.ra-brand {font-size:0;gap:0}}
+@media(min-width:381px) and (max-width:540px){.ra-header .ra-bar a.ra-brand {font-size:16px;gap:6px}}
+html:not([lang=en]) .ra-header .ra-desktop{flex-wrap:wrap}
+html:not([lang=en]) .ra-header .ra-sub{overflow-wrap:anywhere}
 @media print {.ra-header,.ra-app-links{display:none}}
 
 .ios-site .ra-app-links {display:flex;justify-content:center;flex-wrap:wrap;gap:0 20px;padding-inline:10px;border-bottom:1px solid #e4e8ed;background:#f8fafb}
@@ -114,6 +119,7 @@ export function PublicNavigation({ path, origin = "", signedIn = false, signIn }
       <div className="ra-bar">
         <a className="ra-brand" href={origin+"/"} aria-label="RunAnalytics home"><span><Activity size={21} aria-hidden="true"/></span>RunAnalytics</a>
         <nav className="ra-desktop" aria-label="Main navigation">{items("ra-primary")}</nav>
+        <LanguagePicker/>
         <a className="ra-sign" href={signedIn ? origin+"/dashboard" : signInDestination}>
           {signedIn ? "Dashboard" : "Sign in"}
         </a>

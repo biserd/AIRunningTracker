@@ -29,7 +29,7 @@ async function request<T>(
 ): Promise<T> {
   const r = await fetch("/api/ai/" + path, {
     method: body === undefined ? "GET" : "POST",
-    headers: body === undefined ? {} : { "Content-Type": "application/json" },
+    headers: { "X-RunAnalytics-Language":language, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: signal || AbortSignal.timeout(120_000),
   });
@@ -487,3 +487,4 @@ export function CoachAI({
     </>
   );
 }
+import {language} from "../../../shared/webLanguage";

@@ -111,7 +111,7 @@ interface PublicToolAppProps {
 // load its own document/component instead of retaining the previous tool.
 const useToolLocation: typeof useBrowserLocation = (options) => {
   const [location] = useBrowserLocation(options);
-  return [location, (to, navigation) => {
+  return [parsePath(location).plain, (to, navigation) => {
     if (navigation?.replace) window.location.replace(to);
     else window.location.assign(to);
   }];
@@ -138,3 +138,4 @@ export function PublicToolApp({ Component, queryClient, ssrPath, edition }: Publ
     </EditorialContext.Provider>
   );
 }
+import {parsePath} from "@shared/webLocale";

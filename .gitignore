@@ -10,3 +10,4 @@ vite.config.ts.*
 
 # XcodeGen native app metadata
 apps/ios/Generated/
+/.web-l10n/
