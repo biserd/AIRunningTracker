@@ -81,7 +81,8 @@
   // Auto-filled owner poster highlights and mileage for eligible sources (1d240b2).
   // Inline first analysis, email-free dashboard and invoice-confirmed conversions (88585ab).
   // Apple subscription conversions and app activity (cef51cd); D1 0050 applied.
-  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:a081040028d7e687f903a54ab75f2cde673e012af382f56665f67a5a2816d99b",
+  // Localized Apple alerts and saved workout type (a5e715a), no migration.
+  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:3621e33fa5090599be8e414ba6cb91ae5f53c834b463aea0d930075bdc679999",
     "instance_type":"standard-1","max_instances":2 }],
   "durable_objects": { "bindings": [{ "name":"WEB","class_name":"RunAnalyticsProduction" }] },
   "migrations": [{ "tag":"v1","new_sqlite_classes":["RunAnalyticsProduction"] }],
