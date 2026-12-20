@@ -79,7 +79,8 @@
   // Interactive annual recap, training patterns and comparison charts (8a18356).
   // Larger Feed and Stories exports, running rhythm and updated public sample (2952092).
   // Auto-filled owner poster highlights and mileage for eligible sources (1d240b2).
-  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:10bb1239677da22d69c236705f7a8d3fa9e7373d8c2c9521f2d2dae9e8e9e37e",
+  // Inline first analysis, email-free dashboard and invoice-confirmed conversions (88585ab).
+  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:c5ebba65dd46355c0875912d82b25b1d216b6df1d379b8319316cd81f30b32aa",
     "instance_type":"standard-1","max_instances":2 }],
   "durable_objects": { "bindings": [{ "name":"WEB","class_name":"RunAnalyticsProduction" }] },
   "migrations": [{ "tag":"v1","new_sqlite_classes":["RunAnalyticsProduction"] }],

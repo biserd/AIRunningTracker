@@ -19,7 +19,7 @@ function render(overrides:Partial<GarminOnboarding>={}, surface:'dashboard'|'set
 test('Garmin dashboard shows trial terms below the free report',()=>{
  const html=render().replaceAll('<!-- -->','');assert.match(html,/Rules-based preview/);assert.match(html,/No AI processing/);assert.match(html,/5.00 km/);assert.match(html,/150 bpm/);assert.match(html,/href="\/runs\/garmin\/fixture"/);
  assert.match(html,/Add and verify email/);assert.match(html,/optional/);
- assert.match(html,/Rules-based preview.*Estimated first charge.*payment method.*Start my 7-day trial/s);
+ assert.match(html.replace(/\s+/g,' '),/Rules-based preview.*Estimated first charge.*payment method.*Start my 7-day trial/);
  assert.ok(html.includes(GARMIN_AI_NOTICE));assert.doesNotMatch(html,/Unlock my complete run analysis|Strava required/);
 });
 test('the Garmin offer outside the dashboard retains detailed terms',t=>{
