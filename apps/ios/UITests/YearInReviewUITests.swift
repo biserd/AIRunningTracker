@@ -2,6 +2,14 @@ import XCTest
 import UIKit
 
 final class YearInReviewUITests: XCTestCase {
+    func testRecapLinkOpensTheFreeStory() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--test-standalone", "--test-year-in-review", "--test-recap-entry"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Year in Review"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.buttons["year-in-review-full-story"].waitForExistence(timeout: 8))
+        capture("Direct recap destination")
+    }
     func testFreeRunnerCanOpenNativeRecap() { exercise(dark: false) }
     func testRecapRemainsAvailableAtAccessibilitySize() { exercise(dark: true) }
 

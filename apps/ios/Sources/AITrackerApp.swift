@@ -54,6 +54,10 @@ import SwiftUI
                         store.subscriptions=AppleSubscriptions(accountToken:accountToken) { _ in throw APIError.invalidResponse }
                     }
                     store.recorder.selectAccount(token)
+                    if ProcessInfo.processInfo.arguments.contains("--test-recap-entry"),
+                       let url = URL(string: "https://new.aitracker.run/open/recap") {
+                        store.receiveLink(url)
+                    }
                     store.recorder.applyProfileUnits(ProcessInfo.processInfo.arguments.contains("--test-profile-miles") ? "miles" : "km")
                     if ProcessInfo.processInfo.arguments.contains("--test-garmin-display") {
                         store.garminConnection = NativeGarminStatus(available: true, connected: true, status: "connected", activityCount: 0)

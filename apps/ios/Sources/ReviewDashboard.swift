@@ -100,6 +100,31 @@ struct ReviewCalendarGrid {
     }
 }
 
+/// A limited year-end split card. No routes, account identifiers or export changes.
+enum VictoryLap {
+    static func isOpen(year: Int, now: Date) -> Bool {
+        guard year == 2026, let start = ReviewDates.parse("2026-12-20"),
+              let end = ReviewDates.parse("2027-02-01") else { return false }
+        return start <= now && now < end
+    }
+
+    static func crossings(months: [NativeYearInReview.Month], total: Double) -> [Int] {
+        let rows = months.sorted { $0.month < $1.month }
+        guard total.isFinite, total > 0, Set(rows.map(\.month)).count == rows.count,
+              rows.allSatisfy({ (1...12).contains($0.month) && $0.distanceMeters.isFinite && $0.distanceMeters >= 0 }),
+              abs(rows.reduce(0.0) { $0 + $1.distanceMeters } - total) < 1,
+              let last = rows.last(where: { $0.distanceMeters > 0 }) else { return [] }
+        var sum = 0.0
+        var hits: [Int] = []
+        for row in rows where row.distanceMeters > 0 {
+            sum += row.distanceMeters
+            if hits.isEmpty && sum >= total * 0.25 { hits.append(row.month) }
+            if hits.count == 1 && sum >= total * 0.5 { hits.append(row.month) }
+        }
+        return hits.count == 2 ? hits + [last.month] : []
+    }
+}
+
 struct ReviewDashboard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.colorScheme) private var scheme
@@ -147,8 +172,9 @@ struct ReviewDashboard: View {
                     Spacer(minLength: 0)
                     if !wide && !typeSize.isAccessibilitySize { track(maxWidth: 105) }
                 }
-                Text(recap.seasonSummary).font(.subheadline.weight(.medium))
-                    .fixedSize(horizontal: false, vertical: true)
+                TimelineView(.periodic(from: NativeYearInReview.utc.startOfDay(for: .now), by: 86400)) { clock in
+                    seasonDetail(at: clock.date)
+                }
                 Button(action: openStory) {
                     Label("Explore my year", systemImage: "play.circle")
                 }
@@ -160,6 +186,37 @@ struct ReviewDashboard: View {
         .padding(16)
         .background(scheme == .dark ? RunDesign.highlight : Color(cgColor: ReviewFilmPalette.paper),
                     in: RoundedRectangle(cornerRadius: RunDesign.panelRadius))
+    }
+
+    @ViewBuilder private func seasonDetail(at date: Date) -> some View {
+        let hits = VictoryLap.crossings(months: recap.visibleMonths, total: recap.distanceMeters)
+        if VictoryLap.isOpen(year: recap.year, now: date), hits.count == 3, hits.first != hits.last {
+            VStack(alignment: .leading, spacing: 6) {
+                Label("2026 Victory Lap", systemImage: "flag.checkered")
+                    .font(.subheadline.bold()).accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("victory-lap")
+                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) :
+                    AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+                layout {
+                    ForEach(0..<3, id: \.self) { index in
+                        let title = ["25%", "Halfway", recap.inProgress ? "Latest" : "Finish"][index]
+                        let value = recap.distance(recap.distanceMeters * [0.25, 0.5, 1.0][index])
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(title).font(.caption.weight(.medium)).foregroundStyle(RunDesign.mutedText)
+                            Text(monthLabel(hits[index])).font(.headline)
+                            Text(value).font(.caption.monospacedDigit())
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(title + ", " + value + " in " + monthLabel(hits[index], full: true))
+                    }
+                }
+            }
+        } else {
+            Text(recap.seasonSummary).font(.subheadline.weight(.medium))
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     @ViewBuilder private func track(maxWidth: CGFloat) -> some View {

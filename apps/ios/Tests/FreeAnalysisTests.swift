@@ -2,6 +2,31 @@ import XCTest
 @testable import AITracker
 
 final class FreeAnalysisTests: XCTestCase {
+    func testVictoryLapWindowAndJanuaryDestination() throws {
+        for day in ["2026-12-20", "2027-01-01", "2027-01-31"] {
+            let date = try XCTUnwrap(ReviewDates.parse(day))
+            XCTAssertEqual(NativeYearInReview.initialYear(now: date), 2026)
+            XCTAssertTrue(VictoryLap.isOpen(year: 2026, now: date))
+            XCTAssertFalse(VictoryLap.isOpen(year: 2025, now: date))
+        }
+        for day in ["2026-12-19", "2027-02-01"] {
+            let date = try XCTUnwrap(ReviewDates.parse(day))
+            XCTAssertFalse(VictoryLap.isOpen(year: 2026, now: date))
+        }
+    }
+    func testVictoryLapCrossingsRequireCompleteHistory() {
+        let months: [NativeYearInReview.Month] = [
+            .init(month: 8, runCount: 4, distanceMeters: 5000),
+            .init(month: 1, runCount: 1, distanceMeters: 2500),
+            .init(month: 4, runCount: 2, distanceMeters: 2500),
+            .init(month: 12, runCount: 0, distanceMeters: 0)
+        ]
+        XCTAssertEqual(VictoryLap.crossings(months: months, total: 10000), [1,4,8])
+        XCTAssertEqual(VictoryLap.crossings(months: [months[0]], total: 5000), [8,8,8])
+        XCTAssertEqual(VictoryLap.crossings(months: months, total: 11000), [])
+        XCTAssertEqual(VictoryLap.crossings(months: months + [months[3]], total: 10000), [])
+        XCTAssertEqual(VictoryLap.crossings(months: [], total: 0), [])
+    }
     @MainActor func testStorePathsAreNavigationOnly() throws {
         let store = CoachStore()
         for destination in StoreDestination.allCases {
