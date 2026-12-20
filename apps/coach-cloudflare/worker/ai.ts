@@ -4,6 +4,7 @@ import { reminderContext, validateReminder, draftReminder } from "./reminders";
 import {draftPlan,validatePlanIntent} from './plan-actions';
 import {voiceDiagnostic, type VoiceStage} from './voice-diagnostics';
 import {accountKnowledge} from './coach-knowledge';
+import {languageInstructions} from './app-language';
 type RunnerRow = { id: string; state: string; version: number };
 type Limit = (
   env: Env,
@@ -38,6 +39,7 @@ export async function aiRoute(
 }
 async function runAIRoute(request:Request,env:Env,row:RunnerRow,input:Record<string,unknown>,limit:Limit,diagnostic:{stage:VoiceStage},token?:string) {
   const routeStarted=Date.now();
+  const language = request.headers.get('X-RunAnalytics-Language');
   const path = new URL(request.url).pathname;
   if (path === "/api/ai/voice/stop") {
     if (Object.keys(input).length) throw new AIError("Invalid request", 400);
@@ -161,6 +163,7 @@ async function runAIRoute(request:Request,env:Env,row:RunnerRow,input:Record<str
         state.trainingContext?.canWritePlans ? {validate:intent=>validatePlanIntent(intent,state.trainingContext!)} : undefined,
         env.AI_GATEWAY_BASE,
         token ? accountKnowledge(env,token,state,message,signal,conversation) : undefined,
+        language,
       );
       let proposal;
       if (generated.change) {
@@ -214,6 +217,7 @@ async function runAIRoute(request:Request,env:Env,row:RunnerRow,input:Record<str
       const voiceResult = await env.VOICE_LEASE.getByName(row.id).start(
         input.sdp as string,
         state,
+        languageInstructions(language) ? language : null,
       );
       if(!voiceResult.ok){
         diagnostic.stage=voiceResult.stage;

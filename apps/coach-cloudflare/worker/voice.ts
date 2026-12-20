@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { AIError, instructions, openai } from "./openai";
 import { VOICE_MODEL } from "../../../shared/aiModels";
 import {voiceInstructions} from './coach-instructions';
+import {languageInstructions} from './app-language';
 import type {State} from '../shared/coach';
 import {voiceDiagnostic, type VoiceStage} from './voice-diagnostics';
 
@@ -15,10 +16,10 @@ const NON_RETRYABLE_PROVIDER_CODES = new Set([
 
 // One durable lease per browser session. The provider ID never comes from the client.
 export class VoiceLease extends DurableObject<Env> {
-  async start(sdp: string, state: State) {
+  async start(sdp: string, state: State, language?: string | null) {
     const diagnostic={stage:'lease_storage' as VoiceStage};
     try {
-      return {ok:true as const,...await this.startSession(sdp,state,diagnostic)};
+      return {ok:true as const,...await this.startSession(sdp,state,diagnostic,language)};
     } catch(error) {
       // RPC does not preserve custom Error prototypes. Return only safe fields.
       return {ok:false as const,status:error instanceof AIError ? error.status : 503,
@@ -33,7 +34,7 @@ export class VoiceLease extends DurableObject<Env> {
           : 'Voice could not connect. Please try again shortly.'};
     }
   }
-  private async startSession(sdp: string, state: State, diagnostic:{stage:VoiceStage}) {
+  private async startSession(sdp: string, state: State, diagnostic:{stage:VoiceStage}, language?: string | null) {
     const started = Date.now();
     let stage: VoiceStage = 'lease_storage';
     try {
@@ -52,9 +53,9 @@ export class VoiceLease extends DurableObject<Env> {
           session: {
             model: VOICE_MODEL,
             store: false,
-            instructions: state.source==='production_account'?voiceInstructions(state):
+            instructions: languageInstructions(language) + (state.source==='production_account'?voiceInstructions(state):
               instructions.replace("This is a fictional sample runner, NOT the user's real training history. All supplied activity and plan data is SAMPLE DATA. Never imply Strava, weather, heart rate, recovery measurements or real accounts are connected.", "The client coach retrieves the authenticated runner's data. Use its returned source and freshness information. Never invent missing measurements.") +
-              " You are the AI voice interface. Delegate all training questions and reminder requests to the client coach. Do not invent answers before a delegation result arrives. Speak briefly. Spoken agreement never confirms a reminder. Real training plan edits must be made on aitracker.run/training-plans.",
+              " You are the AI voice interface. Delegate all training questions and reminder requests to the client coach. Do not invent answers before a delegation result arrives. Speak briefly. Spoken agreement never confirms a reminder. Real training plan edits must be made on aitracker.run/training-plans."),
             delegation: { type: "client" },
             audio: { output: { voice: "marin" } },
             client: {

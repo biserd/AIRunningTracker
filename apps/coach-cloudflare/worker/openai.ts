@@ -2,6 +2,7 @@ import { changePlan, evidence, type Change, type State } from "../shared/coach";
 import type { ReminderIntent } from "../shared/reminders";
 import { ReminderError } from "./reminders";
 import {realCoachInstructions} from './coach-instructions';
+import {languageInstructions} from './app-language';
 import type {PlanIntent} from '../shared/training';
 import {coachKnowledgeTools, knowledgeInstructions, collectSources, withSources, type KnowledgeSource} from './knowledge-tools';
 export type PlanTools={validate:(input:unknown)=>PlanIntent};
@@ -251,6 +252,7 @@ export async function coach(
   plans?: PlanTools,
   gatewayBase?: string,
   knowledge?: KnowledgeTools,
+  language?: string | null,
 ) {
   const input: unknown[] = [...history, { role: "user", content: message }];
   let change: Change | undefined;
@@ -262,7 +264,7 @@ export async function coach(
     const requestBody = (includeKnowledge: boolean) => ({
         model: TEXT_MODEL,
         store: false,
-        instructions: (state.source==='production_account'?realCoachInstructions(state):instructions) + (knowledge && includeKnowledge ? '\n'+knowledgeInstructions : knowledge ? '\nWeather and public research tools are temporarily unavailable for this reply. Say so if asked; do not invent forecasts, sources or current product information.' : '') +
+        instructions: (state.source==='production_account'?realCoachInstructions(state):instructions) + languageInstructions(language) + (knowledge && includeKnowledge ? '\n'+knowledgeInstructions : knowledge ? '\nWeather and public research tools are temporarily unavailable for this reply. Say so if asked; do not invent forecasts, sources or current product information.' : '') +
           (reminders
             ? " You can also PREPARE a one-time email reminder or cancellation for separate on-screen confirmation. A draft is not scheduled. Read reminder context including actual current time, verified timezone and existing reminders. The sample plan date is not the actual date for reminders. Ask the runner to verify email in the reminders panel if unverified, and clarify missing dates or times. Never request or choose a recipient: the server controls it. Never say a reminder is set, cancelled, or an email was sent; tell the runner to review and confirm on screen. Recurring reminders are not supported."
             : " This channel is read-only. You cannot create or cancel reminders here. For scheduling or changes, ask the runner to open the preview and confirm there. Never claim an action has been performed."),
