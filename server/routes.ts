@@ -747,6 +747,7 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
         { url: "/tools/shoes", changefreq: "weekly", priority: "0.9" },
         { url: "/tools/shoes/compare", changefreq: "weekly", priority: "0.8" },
         { url: "/tools/shoe-finder", changefreq: "weekly", priority: "0.8" },
+        { url: "/tools/shoe-compare", changefreq: "weekly", priority: "0.8" },
         { url: "/tools/rotation-planner", changefreq: "weekly", priority: "0.8" },
         
         // Developer API

@@ -1,3 +1,4 @@
+const reviewLocale=()=>typeof document==="undefined"?"en-US":document.documentElement.lang||"en-US";
 import { reviewWeekStart, type ReviewStreak, type YearInReview } from "./yearInReview";
 import { recapDistance } from "./yearReviewNarrative";
 
@@ -10,15 +11,15 @@ export const annualPosterSizes = {
 export const reviewDayMs = 86_400_000;
 export const reviewWeekMs = reviewDayMs * 7;
 export const reviewDayKey = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-export const reviewNumber = (n: number) => n.toLocaleString("en-US");
-const shortDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-const longDay = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+export const reviewNumber = (n: number) => n.toLocaleString(reviewLocale());
+const shortDay = new Intl.DateTimeFormat(reviewLocale(), { month: "short", day: "numeric", timeZone: "UTC" });
+const longDay = new Intl.DateTimeFormat(reviewLocale(), { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 export const reviewShortDay = (date: string) => shortDay.format(Date.parse(date));
 export const reviewLongDay = (date: string) => longDay.format(Date.parse(date));
 export const reviewStreakRange = (streak: ReviewStreak) =>
   `${reviewShortDay(streak.startDate)} – ${reviewShortDay(streak.endDate)}`;
-const longMonth = new Intl.DateTimeFormat("en-US", {month:"long",timeZone:"UTC"});
-const shortMonth = new Intl.DateTimeFormat("en-US", {month:"short",timeZone:"UTC"});
+const longMonth = new Intl.DateTimeFormat(reviewLocale(), {month:"long",timeZone:"UTC"});
+const shortMonth = new Intl.DateTimeFormat(reviewLocale(), {month:"short",timeZone:"UTC"});
 export const reviewMonth = (n: number, short = false) => (short ? shortMonth : longMonth).format(Date.UTC(2024,n-1,1));
 export const reviewUnits = (r: YearInReview) => r.unitPreference === "miles" ? "mi" : "km";
 export const reviewDistance = (meters: number, r: YearInReview) => recapDistance(meters, r);
@@ -127,7 +128,7 @@ export function figmaReviewShareData(r: YearInReview, entries: PosterEntries = {
   const validDays = elapsedDays > 0 && elapsedDays <= 366 && r.activeDays > 0 &&
     r.activeDays <= elapsedDays && r.activeDays <= r.runCount;
   const fraction = validDays ? r.activeDays / elapsedDays : 0;
-  const oneDecimal = (n:number) => n.toLocaleString("en-US",{maximumFractionDigits:1});
+  const oneDecimal = (n:number) => n.toLocaleString(reviewLocale(),{maximumFractionDigits:1});
   const totals = (label:string,value:string) => highlights.push({label,value,source:"totals"});
   if (r.runCount > 1) {
     if (r.distanceMeters > 0) totals("Distance / run", recapDistance(r.distanceMeters / r.runCount, r));

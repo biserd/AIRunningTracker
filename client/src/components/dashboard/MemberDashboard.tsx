@@ -1,3 +1,4 @@
+import {language} from "@shared/webLanguage";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CalendarDays, Check, ChevronRight, MessageCircle, Sparkles } from "lucide-react";
@@ -23,7 +24,7 @@ interface Props {
   feedFailed: boolean;
   weekly?: { weeklyTotalDistance: string; weeklyTotalActivities: number; weeklyTotalMinutes: number };
 }
-const dateLabel = (date: string) => new Date(date).toLocaleDateString(undefined, {month:"short", day:"numeric"});
+const dateLabel = (date: string) => new Date(date).toLocaleDateString(language, {month:"short", day:"numeric"});
 const cta = "min-h-11 h-auto whitespace-normal bg-orange-700 px-3 sm:px-5 text-white hover:bg-orange-800 sm:w-auto";
 
 function DistanceChart({runs, units}: Pick<Props,"runs"|"units">) {
@@ -96,7 +97,7 @@ export default function MemberDashboard(props: Props) {
     props.syncing ? "Your analysis will appear after the import. You can ask your coach a question now." :
     "Tell your coach what you’re working toward, or connect a running service below.";
   const trialDate = trialEndsAt && Number.isFinite(trialEndsAt.getTime()) ?
-    trialEndsAt.toLocaleDateString(undefined, { month:"short", day:"numeric" }) : null;
+    trialEndsAt.toLocaleDateString(language, { month:"short", day:"numeric" }) : null;
   const useReport = trial && trialRun;
   return <section className="mb-5" data-testid={trial ? "trial-dashboard" : "paid-dashboard"}>
     <header className="mb-2 flex flex-wrap items-center justify-between gap-x-2 sm:mb-3">
@@ -104,9 +105,9 @@ export default function MemberDashboard(props: Props) {
         {trial ? "Your Premium trial" : "Your training today"}
       </h1>
       {trial ? <Link href="/billing" className="inline-flex min-h-11 flex-col items-end justify-center text-xs text-gray-600 sm:flex-row sm:items-center sm:gap-1.5 sm:text-sm">
-        {trialDate && <>Ends {trialDate}<span className="hidden sm:inline"> ·</span> </>}<span className="font-semibold text-teal-800 underline underline-offset-4">Manage trial</span>
+        {trialDate && <span>Ends {trialDate}<span className="hidden sm:inline"> ·</span> </span>}<span className="font-semibold text-teal-800 underline underline-offset-4">Manage trial</span>
       </Link> : <p className="flex items-center gap-1 py-2 text-xs sm:gap-2 sm:text-sm text-gray-600"><CalendarDays size={16} aria-hidden="true"/>
-        {new Date().toLocaleDateString(undefined,{weekday:"short", month:"short", day:"numeric"})}
+        {new Date().toLocaleDateString(language,{weekday:"short", month:"short", day:"numeric"})}
       </p>}
     </header>
     <div className={`grid items-center gap-4 rounded-2xl border p-4 sm:gap-6 sm:p-6 lg:grid-cols-[1.35fr_1fr] lg:gap-10 ${trial ? "border-orange-200 bg-orange-50" : "border-teal-200 bg-teal-50"}`}>
