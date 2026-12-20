@@ -10,6 +10,7 @@ async function list(endpoint, fields) {
   } catch(e) { console.error(e.message);return []; }
 }
 const versions=await list(app+'/appStoreVersions?filter[platform]=IOS',['versionString','appStoreState','appVersionState']);
+if(versions.some(v=>v.versionString==='1.3'&&v.appStoreState==='PREPARE_FOR_SUBMISSION')) await import('./localize-draft.mjs');
 for(const version of versions.filter(v=>['1.2','1.3'].includes(v.versionString))){
   const localizations=await list('/v1/appStoreVersions/'+version.id+'/appStoreVersionLocalizations',['locale','promotionalText','keywords']);
   for(const loc of localizations.filter(l=>l.locale==='en-US')){

@@ -24,52 +24,24 @@ const {supportUrl,marketingUrl}=copies.get('en-US').attributes;
 const privacy='https://aitracker.run/ios-app/privacy';
 const terms='https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 assert(privacyPolicyUrl?.startsWith('https://aitracker.run/'));
-const expected=new Map();
-const changes=[];
-function plan(type,locale,attributes){
-  const isInfo=type==='appInfoLocalizations';
-  const old=(isInfo?names:copies).get(locale);
-  const field=isInfo?'appInfo':'appStoreVersion';
-  const parent=isInfo?info:version;
-  if(!isInfo){
-    assert(attributes.description.includes(terms)&&attributes.description.includes(privacy));
-    assert(attributes.promotionalText.length<=170 && attributes.whatsNew.length<=4000 && attributes.description.length<=4000);
-    if(attributes.keywords) assert(attributes.keywords.length<=100);
-  }else assert(attributes.name.length<=30&&attributes.subtitle.length<=30);
-  expected.set(type+'/'+locale,attributes);
-  if(!old) {
-    changes.push(['POST','/v1/'+type,{data:{type,attributes:{locale,...attributes},relationships:{[field]:{data:{type:parent.type,id:parent.id}}}}}]);
-    return;
-  }
-  const diff=Object.fromEntries(Object.entries(attributes).filter(([k,v])=>old.attributes[k]!==v));
-  if(Object.keys(diff).length) changes.push(['PATCH','/v1/'+type+'/'+old.id,{data:{type,id:old.id,attributes:diff}}]);
+const issues=[];
+for(const [locale,copy] of copies){
+  const name=names.get(locale)?.attributes;
+  const data=copy.attributes;
+  for(const [k,v] of Object.entries({name:name?.name,subtitle:name?.subtitle,keywords:data.keywords,promo:data.promotionalText,news:data.whatsNew})) if(!v?.trim())issues.push([locale,k]);
+  if(!data.description?.includes(terms)||!data.description?.includes(privacy))issues.push([locale,'policy links']);
+  if(!name?.privacyPolicyUrl)console.warn('Check privacy inheritance',locale);
+  if(additional[locale]){
+    const [title,subtitle,keywords,promotionalText,body,note,news,legal]=additional[locale];
+    const desired={keywords,promotionalText,description:[body,note,legal,privacy+'\n'+terms].join('\n\n'),whatsNew:note+'\n'+news,supportUrl,marketingUrl};
+    for(const [k,v] of Object.entries(desired)) if(data[k]!==v)issues.push([locale,k]);
+    if(name?.name!==title||name?.subtitle!==subtitle)issues.push([locale,'name/subtitle']);
+  }else if(existing[locale]){
+    const [intro,tail,note,tab]=existing[locale];
+    if(data.description.includes(intro)||data.promotionalText.includes(tail)||!data.whatsNew.includes(tab)||!data.description.includes(note))issues.push([locale,'stale language notice']);
+  }else if(locale.startsWith('en-')&&!data.whatsNew.includes('12 languages'))issues.push([locale,'release notes']);
 }
-for(const [locale,[name,subtitle,keywords,promotionalText,body,note,news,legal]] of Object.entries(additional)){
-  plan('appInfoLocalizations',locale,{name,subtitle,privacyPolicyUrl});
-  plan('appStoreVersionLocalizations',locale,{keywords,promotionalText,description:[body,note,legal,privacy+'\n'+terms].join('\n\n'),whatsNew:note+'\n'+news,supportUrl,marketingUrl});
-}
-for(const [locale,[intro,tail,note,tab]] of Object.entries(existing)){
-  const old=copies.get(locale).attributes;
-  const description=old.description.replace(intro,'').trim();
-  plan('appStoreVersionLocalizations',locale,{
-    description:description.includes(note)?description:note+'\n\n'+description,
-    promotionalText:old.promotionalText.replace(tail,'').trim(),
-    whatsNew:old.whatsNew.includes(note)?old.whatsNew:note+'\n'+old.whatsNew.replace('Run',tab)
-  });
-}
-for(const locale of ['en-US','en-GB','en-AU']){
-  const old=copies.get(locale).attributes;
-  const note='The interface now supports 12 languages. Some coaching content may still appear in English.';
-  plan('appStoreVersionLocalizations',locale,{description:old.description,promotionalText:old.promotionalText,whatsNew:old.whatsNew.includes(note)?old.whatsNew:note+'\n'+old.whatsNew});
-}
-console.log('Draft localization changes',changes.length);
-if(process.argv.includes('--apply-draft')){
-  for (const change of changes) await api(...change);
-  const result={appInfoLocalizations:await index(infoPath),appStoreVersionLocalizations:await index(copyPath)};
-  for(const [key,fields] of expected){
-    const [type,locale]=key.split('/');
-    const saved=result[type].get(locale).attributes;
-    for(const [k,v] of Object.entries(fields)) assert.equal(saved[k],v,key+'/'+k);
-  }
-  for(const [type,set] of Object.entries(result)) console.log('Verified',type,[...set.keys()].sort().join(','));
-}
+for(const locale of ['en-US','en-GB','en-AU',...Object.keys(existing),...Object.keys(additional)])if(!copies.has(locale)||!names.has(locale)) issues.push([locale,'missing locale']);
+console.log('Verified app listing locales',copies.size,names.size,[...copies.keys()].sort().join(','));
+console.log('Draft localization issues',JSON.stringify(issues));
+assert.equal(issues.length,0);
