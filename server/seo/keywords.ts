@@ -16,15 +16,20 @@ async function remote(url:string,headers:Record<string,string>,body:string){
   return r.json();
 }
 type Row={path:string;query:string;position:number;impressions:number;clicks:number};
-async function consoleData(day:string){
+export async function searchToken():Promise<string|null>{
   const {SEO_GOOGLE_CLIENT_ID:client_id,SEO_GOOGLE_CLIENT_SECRET:client_secret,SEO_GOOGLE_REFRESH_TOKEN:refresh_token}=process.env;
   if(!client_id||!client_secret||!refresh_token)return null;
   const token=await remote("https://oauth2.googleapis.com/token",{"Content-Type":"application/x-www-form-urlencoded"},
     new URLSearchParams({client_id,client_secret,refresh_token,grant_type:"refresh_token"}).toString());
   if(!token.access_token)throw Error("no-access-token");
+  return token.access_token;
+}
+async function consoleData(day:string){
+  const token=await searchToken();
+  if(!token)return null;
   async function period(offset:number,span=28){
     const r=await remote("https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Aaitracker.run/searchAnalytics/query",
-      {Authorization:"Bearer "+token.access_token,"Content-Type":"application/json"},
+      {Authorization:"Bearer "+token,"Content-Type":"application/json"},
       JSON.stringify({startDate:ago(day,offset+span-1),endDate:ago(day,offset),dimensions:["page","query"],rowLimit:10000,
         dimensionFilterGroups:[{filters:[{dimension:"country",operator:"equals",expression:"usa"}]}]}));
     const rows:Row[]=[];

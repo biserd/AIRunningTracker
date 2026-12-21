@@ -107,7 +107,8 @@ import { collections } from "@shared/shoeCollections";
 import { recipes } from "@shared/seoTools";
 import { publicAcquisitionPaths } from "@shared/acquisition";
 import { sitemapDate } from "./ssr/sitemapDates";
-import { languages, localizedURL, publicPaths } from "../shared/webLocale";
+import { languages } from "../shared/webLocale";
+import { mapRoutes, indexPath, languageMap, sitemapIndex, sitemapXML } from "./seo/sitemaps";
 import { registerPublicMarkdown } from './ssr/publicMarkdown';
 import { registerMcpRoutes } from "./mcp/router";
 import { toClientUser } from "./services/clientUser";
@@ -702,7 +703,8 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
     res.type("html").send(renderYearReviewLanding());
   });
 
-  app.get("/sitemap.xml", async (req, res) => {
+  app.get(indexPath, (_req,res) => res.type("application/xml").send(sitemapIndex("https://aitracker.run")));
+  app.get(mapRoutes, async (req, res) => {
     try {
       const baseUrl = "https://aitracker.run";
       
@@ -800,17 +802,8 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
       const byUse=collections(shoes).map(c=>({url:c.path,changefreq:"weekly",priority:"0.7",lastmod:undefined}));
       const allPages = [...byUse,...liveGuides, ...staticPages.map(page => ({ ...page, lastmod: undefined })), ...blogPages, ...shoePages, ...comparisonPages];
 
-      const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${allPages.flatMap(page => publicPaths.has(page.url)
-      ? languages.map(language=>({...page,url:localizedURL(page.url,language)}))
-      : [page]).map(page => `  <url>
-    <loc>${baseUrl}${page.url}</loc>
-    ${page.lastmod ? `<lastmod>${page.lastmod}</lastmod>` : ''}
-    <changefreq>${page.changefreq}</changefreq>
-    <priority>${page.priority}</priority>
-  </url>`).join('\n')}
-</urlset>`;
+      const language = languages.find(lang=>languageMap(lang)===req.path.toLowerCase().replace(/\/$/,""));
+      const sitemap = sitemapXML(baseUrl,allPages,language);
 
       res.header("Content-Type", "application/xml");
       res.send(sitemap);

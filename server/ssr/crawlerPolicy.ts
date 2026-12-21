@@ -105,6 +105,7 @@ export function buildRobotsTxt(baseUrl = "https://aitracker.run"): string {
     groups.join("\n\n"),
     "",
     `Sitemap: ${baseUrl}/sitemap.xml`,
+    `Sitemap: ${baseUrl}/sitemap-index.xml`,
   ].join("\n");
 }
 

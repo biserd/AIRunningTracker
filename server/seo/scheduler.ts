@@ -5,7 +5,8 @@ import type { Express,RequestHandler } from "express";
 import type { SqlDatabase } from "../d1/activities";
 import {database,eastern,enabled} from "./catalog";
 import {auditBatch} from "./audit";
-import {configuredSources,plan,jobDetail,optimize,report} from "./keywords";
+import {configuredSources,plan,jobDetail,optimize,report,searchToken} from "./keywords";
+import {checkMaps,internationalSearch,monday} from "./international";
 import {initial,publish,readiness} from "./publish";
 
 type Result=Record<string,unknown>;
@@ -31,7 +32,7 @@ export function slots(now:Date){
     hour===9&&(weekday===2||weekday===4)?"publish":undefined;
   return {date,hour,minute,weekday,job:minute<15?job:undefined};
 }
-let finishedDay="",busy=false;
+let finishedDay="",internationalWeek="",busy=false;
 export async function tick(db:SqlDatabase,now:Date){
   const {date,hour,weekday,job}=slots(now);
   if(hour<6)return;
@@ -47,6 +48,16 @@ export async function tick(db:SqlDatabase,now:Date){
       const brief=weekly?.briefs?.[idx]??initial[idx];
       return publish(db,date,brief);
     });
+  }
+  const period=monday(date);
+  if(!job && internationalWeek!==period){
+    await once(db,"international:"+period,async()=>{
+      const maps=await checkMaps(date);
+      const search=await searchToken().then(token=>internationalSearch(date,token))
+        .catch(e=>({status:"unavailable",reason:safe(e)}));
+      return {date,maps,search,alerts:maps.problems.length+maps.reports.filter(r=>r.errors.length).length};
+    });
+    internationalWeek=period;
   }
   if(finishedDay===date)return;
   await once(db,"acquisitions:"+date,()=>reconcile(db));
@@ -87,7 +98,8 @@ export function registerSearchJobs(app:Express,admin:RequestHandler){
       const jobs=await db.prepare("SELECT job_key,state,started_at,finished_at,detail FROM seo_jobs ORDER BY started_at DESC LIMIT 16").all<{detail:string}>();
       const scans=await db.prepare("SELECT day,cursor,json_array_length(urls) AS total,updated_at FROM seo_crawls ORDER BY day DESC LIMIT 7").all();
       const providers=await db.prepare("SELECT job_key,finished_at,json_extract(detail,'$.providerStatus') AS sources FROM seo_jobs WHERE json_extract(detail,'$.providerStatus') IS NOT NULL ORDER BY started_at DESC LIMIT 6").all<{sources:string}>();
-      res.json({timezone:"America/New_York",configured:configuredSources(),recentChecks:providers.results.map(p=>({...p,sources:JSON.parse(p.sources)})),scans:scans.results,jobs:jobs.results.map(j=>({...j,detail:JSON.parse(j.detail)}))});
+      const international=await db.prepare("SELECT job_key,state,finished_at,detail FROM seo_jobs WHERE job_key LIKE 'international:%' ORDER BY started_at DESC LIMIT 2").all<{detail:string}>();
+      res.json({timezone:"America/New_York",configured:configuredSources(),international:international.results.map(j=>({...j,detail:JSON.parse(j.detail)})),recentChecks:providers.results.map(p=>({...p,sources:JSON.parse(p.sources)})),scans:scans.results,jobs:jobs.results.map(j=>({...j,detail:JSON.parse(j.detail)}))});
     }catch{res.sendStatus(503)}
   });
 }
