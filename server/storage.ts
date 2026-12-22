@@ -40,6 +40,8 @@ export interface IStorage {
   getActivitiesByUserIdPaginated(userId: number, options: {
     page: number;
     pageSize: number;
+    freeHistoryLimit?: number;
+    excludeLockedForFree?: boolean;
     minDistance?: number;
     maxDistance?: number;
     startDate?: string;
@@ -610,6 +612,7 @@ export class DatabaseStorage implements IStorage {
   async getActivitiesByUserIdPaginated(userId: number, options: {
     page: number;
     pageSize: number;
+    freeHistoryLimit?: number;
     minDistance?: number;
     maxDistance?: number;
     startDate?: string;
@@ -626,6 +629,14 @@ export class DatabaseStorage implements IStorage {
     
     // Build where conditions - filter to running activities only
     const conditions = [eq(activities.userId, userId), inArray(activities.type, RUNNING_ACTIVITY_TYPES)];
+
+    if (options.freeHistoryLimit !== undefined) {
+      const history = db.select({id: activities.id}).from(activities)
+        .where(and(eq(activities.userId, userId), inArray(activities.type, RUNNING_ACTIVITY_TYPES),
+          or(eq(activities.lockedForFree, false), isNull(activities.lockedForFree))))
+        .orderBy(desc(activities.startDate), desc(activities.id)).limit(options.freeHistoryLimit);
+      conditions.push(or(eq(activities.lockedForFree, true), inArray(activities.id, history))!);
+    }
 
     if (excludeLockedForFree) {
       conditions.push(or(eq(activities.lockedForFree, false), isNull(activities.lockedForFree))!);
@@ -659,10 +670,14 @@ export class DatabaseStorage implements IStorage {
     // Get paginated activities
     const offset = (page - 1) * pageSize;
     const userActivities = await db
-      .select()
+      .select(options.freeHistoryLimit === undefined ? getTableColumns(activities) : {
+        ...getTableColumns(activities),
+        streamsData: sql<null>`NULL`, lapsData: sql<null>`NULL`,
+        polyline: sql<null>`NULL`, detailedPolyline: sql<null>`NULL`,
+      })
       .from(activities)
       .where(and(...conditions))
-      .orderBy(desc(activities.startDate))
+      .orderBy(desc(activities.startDate), desc(activities.id))
       .limit(pageSize)
       .offset(offset);
 

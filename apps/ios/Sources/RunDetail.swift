@@ -18,6 +18,8 @@ struct RunDetail:Decodable {
     let detailedPolyline:String?
     let locked:Bool?
     let deepDiveLocked:Bool?
+    let coachingTip:String?
+    var summaryOnly:Bool { locked == true || deepDiveLocked == true }
     var laps:[RunLap] {
         guard let data=lapsData?.data(using:.utf8) else { return [] }
         return (try? JSONDecoder().decode([RunLap].self,from:data)) ?? []
@@ -56,6 +58,17 @@ func runRoute(_ encoded:String)->[CLLocationCoordinate2D] {
     }
     return points
 }
+struct RunCoachingTip:View {
+    let tip: String
+    var body: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 8) {
+                Label("Focus for your next run", systemImage: "scope").font(.headline).foregroundStyle(RunBrand.orange)
+                Text(tip).fixedSize(horizontal: false, vertical: true)
+            }.padding(.vertical, 4).accessibilityElement(children: .combine)
+        }
+    }
+}
 struct RunDetailView:View {
     @EnvironmentObject var store:CoachStore
     let run:RunSummary
@@ -72,23 +85,27 @@ struct RunDetailView:View {
                 LabeledContent("Distance",value:runnerDistance(run.km,units:miles ? "miles" : "km"))
                 LabeledContent("Moving time",value:detail?.formattedDuration ?? (run.minutes > 0 ? "\(Int(run.minutes)) min" : (loading ? "Loading…" : "Not recorded")))
                 LabeledContent("Average pace",value:detail?.formattedPace.map { "\($0) \(detail?.paceUnit ?? (miles ? "/mi" : "/km"))" } ?? runPace(minutes:run.minutes,km:run.km,miles:miles))
-                LabeledContent("Average HR",value:heartRate(detail?.averageHeartrate))
-                LabeledContent("Max HR",value:heartRate(detail?.maxHeartrate))
+                if detail?.summaryOnly == false {
+                    LabeledContent("Average HR",value:heartRate(detail?.averageHeartrate))
+                    LabeledContent("Max HR",value:heartRate(detail?.maxHeartrate))
+                }
                 LabeledContent("Elevation gain",value:detail?.totalElevationGain.map { "\(Int(($0 * (miles ? 3.28084 : 1)).rounded())) \(miles ? "ft" : "m")" } ?? "Not recorded")
             }
-            Section {
+            if let tip = detail?.coachingTip { RunCoachingTip(tip: tip) }
+            if detail?.summaryOnly == false {
+              Section {
                 Button("Ask coach about this run") {
                     store.requestedCoach=UUID()
                     Task { await store.send("Explain my run ID \(run.id) on \(run.date). Use actual data and relate it to my training plan.") }
                 }.buttonStyle(.borderedProminent).disabled(store.busy || store.voice.active)
             }
-            Section("Coach analysis") { RunAnalysisView(activityID:run.id,refreshID:analysisRefresh) }
+              Section("Coach analysis") { RunAnalysisView(activityID:run.id,refreshID:analysisRefresh) }
+            }
             if loading { ProgressView("Loading run details…") }
             if let failure { Section { Text(failure); Button("Retry") { Task { await load() } } } }
-            if let detail {
-                if detail.locked == true || detail.deepDiveLocked == true {
-                    Text("Some run details require an eligible subscription.").foregroundStyle(.secondary)
-                }
+            if detail?.summaryOnly == true {
+                Text("Some run details require an eligible subscription.").foregroundStyle(.secondary)
+            } else if let detail {
                 Section("Recorded laps") {
                     if !detail.lapsFetched && preparingLaps { ProgressView("Loading laps from Strava…") }
                     else if !detail.lapsFetched {

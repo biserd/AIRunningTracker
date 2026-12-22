@@ -13,7 +13,7 @@ export async function coachExperience(userId: number, now = new Date()) {
   const cutoff = new Date(now.getTime() - 90 * 86400000);
   const freeLimit = getFreeActivityLimit(user.subscriptionPlan ?? null, user.subscriptionStatus ?? null);
   const activities = await storage.getActivitiesByUserId(userId, freeLimit ?? 200, cutoff, {
-    summaryOnly: true, excludeLockedForFree: freeLimit !== null,
+    summaryOnly: true,
   });
   const plans = await storage.getTrainingPlansByUserId(userId);
   const plan = plans.find(p => p.userId === userId && p.status === "active");

@@ -47,6 +47,7 @@ import { accountDormancyWorker, reactivateDormantAccount } from "./services/acco
 import { stravaWebhookService } from "./services/stravaWebhook";
 import { canViewRunAnalysis, isFreeAnalysisRun, savedPreviewRunId } from "./services/runAnalysisAccess";
 import { nextRunSummary } from "./services/nextRunSummary";
+import { previewCoachingTip } from "@shared/previewCoachingTip";
 import { proactiveCoachWorker, ensureProactiveCoachSchema, isValidTimezone } from "./services/proactiveCoach";
 import { notificationDeliveryWorker } from "./services/notificationProcessor";
 import { insertUserSchema, loginSchema, registerSchema, insertFeedbackSchema, insertGoalSchema, emailWaitlist, users, funnelEvents, stravaWebhookLogs, type Activity, type RunningShoe } from "@shared/schema";
@@ -3170,14 +3171,8 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
       // Get sync state to determine insights status
       const syncState = await storage.getSyncState(userId);
 
-      // Dashboard widget always shows the most-recent 10 runs. For free
-      // users, webhook-ingested activities are hidden (lockedForFree):
-      // they're surfaced only via the post-run email link → blurred
-      // detail page with upgrade CTA.
-      const dashUserForCap = await storage.getUser(userId);
-      const { isPaidPlan: dashIsPaidPlanFn } = await import("./rateLimits");
-      const dashIsPaidUser = dashIsPaidPlanFn(dashUserForCap?.subscriptionPlan ?? null, dashUserForCap?.subscriptionStatus ?? null);
-      const activities = await storage.getActivitiesByUserId(userId, 10, undefined, { excludeLockedForFree: !dashIsPaidUser });
+      const dashIsPaidUser = hasPremiumAccess(user);
+      const activities = await storage.getActivitiesByUserId(userId, 10, undefined, { summaryOnly: true });
       
       const insights = await storage.getAIInsightsByUserId(userId);
       
@@ -3188,8 +3183,8 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
       // Calendar totals must not inherit the activity-list pagination or
       // entitlement cap. A card labelled "this month" must include every
       // eligible imported run in that month, even when the list view shows a
-      // smaller recent subset. Locked free-tier webhook rows remain excluded.
-      const recentActivities = await storage.getActivitiesByUserId(userId, 500, threeMonthsAgo, { excludeLockedForFree: !dashIsPaidUser });
+      // smaller recent subset.
+      const recentActivities = await storage.getActivitiesByUserId(userId, 500, threeMonthsAgo, { summaryOnly: true });
       
       // Filter to running activities only for stats (exclude walks, weight training, etc.)
       const runningActivities = recentActivities.filter(a => RUNNING_ACTIVITY_TYPES.includes(a.type));
@@ -3367,7 +3362,7 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
               startDate: activity.startDate,
               // Only show a grade generated from the complete activity
               // analysis. Page/filter-relative fallback grades were unstable.
-              grade: activity.cachedGrade || null,
+              grade: dashIsPaidUser ? activity.cachedGrade || null : null,
             };
           });
         })(),
@@ -5763,11 +5758,8 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
         startDate.setMonth(startDate.getMonth() - 3);
       }
       
-      // Fetch activities within the date range. Free users must NOT see
-      // webhook-ingested locked runs in the heatmap: those are paid-only.
-      const { isPaidPlan: heatmapIsPaid } = await import("./rateLimits");
-      const heatmapIsPaidUser = heatmapIsPaid(user?.subscriptionPlan ?? null, user?.subscriptionStatus ?? null);
-      const activities = await storage.getActivitiesByUserId(userId, 1000, startDate, { excludeLockedForFree: !heatmapIsPaidUser, summaryOnly: true });
+      const heatmapIsPaidUser = !!user && hasPremiumAccess(user);
+      const activities = await storage.getActivitiesByUserId(userId, 1000, startDate, { summaryOnly: true });
       
       // Aggregate activities by day
       const dailyData: Map<string, { totalDistanceKm: number; activities: Array<{ id: number; name: string; distanceKm: number; grade?: string }> }> = new Map();
@@ -5791,7 +5783,7 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
           id: activity.id,
           name: activity.name,
           distanceKm: distanceKm,
-          grade: activity.cachedGrade || undefined
+          grade: heatmapIsPaidUser ? activity.cachedGrade || undefined : undefined
         });
       }
       
@@ -5854,65 +5846,24 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
         maxDistanceMeters = unitPreference === 'miles' ? maxDistance * 1609.34 : maxDistance * 1000;
       }
 
-      // Free users only see their most-recent N activities (the count cap
-      // for the free-tier funnel). We enforce by computing the cutoff date
-      // of the user's Nth-most-recent activity FIRST (independent of any
-      // filters the client supplied) and using it as a floor on startDate.
-      // This prevents free users from bypassing the cap by paging or
-      // distance/date-filtering into older activities.
+      // Limit historical imports before filters. Webhook summaries remain available
+      // even when the user has no initial imports or more than one page of runs.
       const freeLimit = getFreeActivityLimit(user?.subscriptionPlan ?? null, user?.subscriptionStatus ?? null);
-      let effectiveStartDate = startDate;
-      let freeCapInfo: { capped: true; limit: number } | undefined;
-
-      if (freeLimit !== null) {
-        // Webhook-ingested activities (marked lockedForFree) are excluded
-        // from the visible cap: free users see only their original 10-run
-        // window, and new post-run activities are unlocked behind the
-        // upgrade CTA on the detail page.
-        const newestN = await storage.getActivitiesByUserId(userId, freeLimit, undefined, { excludeLockedForFree: true });
-        if (newestN.length === 0) {
-          return res.json({
-            activities: [],
-            total: 0,
-            page,
-            pageSize,
-            totalPages: 0,
-            freeTier: { capped: true, limit: freeLimit },
-          });
-        }
-        // Activities are returned newest-first; the last entry is the oldest
-        // one inside the allowed window.
-        const cutoff = new Date(newestN[newestN.length - 1].startDate);
-        const cutoffIso = cutoff.toISOString();
-        if (!effectiveStartDate || new Date(effectiveStartDate) < cutoff) {
-          effectiveStartDate = cutoffIso;
-        }
-        freeCapInfo = { capped: true, limit: freeLimit };
-      }
-
       const result = await storage.getActivitiesByUserIdPaginated(userId, {
-        page,
-        pageSize,
-        minDistance: minDistanceMeters,
-        maxDistance: maxDistanceMeters,
-        startDate: effectiveStartDate,
-        endDate,
-        excludeLockedForFree: freeLimit !== null,
+        page, pageSize, minDistance: minDistanceMeters, maxDistance: maxDistanceMeters,
+        startDate, endDate, freeHistoryLimit: freeLimit ?? undefined,
       });
-
-      if (freeCapInfo) {
-        // Belt-and-suspenders: never report more than the cap to the client.
-        result.total = Math.min(result.total, freeCapInfo.limit);
-        result.totalPages = Math.ceil(result.total / pageSize);
-      }
-
-      // A grade is only trustworthy after the complete verdict pipeline has
-      // analyzed the activity. Do not invent a grade from the current page or
-      // filters; that made the same run change grade as the user browsed.
-      const activitiesWithGrades = (result.activities || []).map((activity: any) => ({
-        ...activity,
-        grade: activity.cachedGrade || null,
-      }));
+      const activitiesWithGrades = result.activities.map(activity => {
+        if (freeLimit === null) return { ...activity, grade: activity.cachedGrade || null };
+        return {
+          id: activity.id, name: activity.name, startDate: activity.startDate, type: activity.type,
+          distance: activity.distance, movingTime: activity.movingTime, elapsedTime: activity.elapsedTime,
+          averageSpeed: activity.averageSpeed, totalElevationGain: activity.totalElevationGain,
+          grade: null, coachingTip: previewCoachingTip({distanceMeters: activity.distance, movingTimeSec: activity.movingTime}),
+        };
+      });
+      const freeCapInfo = freeLimit === null ? undefined : { capped: true, limit: freeLimit };
+      res.set('Cache-Control', 'private, no-store');
 
       res.json({ ...result, activities: activitiesWithGrades });
     } catch (error: any) {
@@ -6201,6 +6152,8 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
             formattedDistance: formatRunDistance(activity.distance, user.unitPreference),
             formattedDuration: formatRunDuration(activity.movingTime),
             formattedPace: formatRunPace(activity.movingTime, activity.distance, user.unitPreference),
+            coachingTip: previewCoachingTip({distanceMeters: activity.distance, movingTimeSec: activity.movingTime}),
+            totalElevationGain: activity.totalElevationGain,
             distanceUnit: units.distanceUnit,
             paceUnit: units.paceUnit,
             unitPreference: user.unitPreference,
@@ -6260,6 +6213,7 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
         endLongitude: activity.endLongitude,
         locked: isLocked,
         deepDiveLocked: !mayViewDeepDive,
+        coachingTip: !mayViewDeepDive ? previewCoachingTip({distanceMeters: activity.distance, movingTimeSec: activity.movingTime}) : undefined,
       };
 
       res.json({ activity: formattedActivity, locked: isLocked, freeRunAnalysis });

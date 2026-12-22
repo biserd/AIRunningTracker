@@ -126,11 +126,7 @@ export class StravaWebhookService {
         return "skipped:strava_not_connected";
       }
 
-      // Active free users still get the AI coach email as a retention path.
-      // We mark the activity as
-      // `lockedForFree=true` so it doesn't appear in their visible 10-run
-      // list; the email link routes to the activity page where the data is
-      // rendered behind a blur + upgrade CTA.
+      // Free webhook runs appear in the feed. The lock protects advanced details.
       // Enforce the 30-day free-account pause before making any Strava API
       // call or doing any activity processing. Paid and trial users are
       // explicitly exempt inside the dormancy policy.

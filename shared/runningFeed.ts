@@ -6,6 +6,7 @@ export interface FeedRun {
   averageHeartrate:number|null; totalElevationGain:number|null; grade:string|null;
   garminActivityId:string|null; stravaRecordId:number|null; detailUrl:string; deleteUrl:string;
   effort?:number;notes?:string;splits?:unknown;laps?:unknown;
+  coachingTip?:string;
   reviewEffort?: { steps?:number; cadenceSpm?:number; activeKilocalories?:number };
   reviewHighestPoint?: number;
   /** Private recap input. Never included in public feeds or posters. */

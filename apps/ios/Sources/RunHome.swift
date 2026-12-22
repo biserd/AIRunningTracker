@@ -11,6 +11,7 @@ struct NativeRun: Codable, Identifiable {
     let movingTime: Double
     let averageHeartrate: Double?
     let stravaRecordId: Int?
+    var coachingTip: String?
     var effort: Int?
     var notes: String?
     var splits: [RunSplit]?
@@ -247,6 +248,7 @@ struct NativeRunSummary: View {
                 LabeledContent("Average pace", value: runPace(distance: run.distance, seconds: run.movingTime, miles: miles) + (miles ? " /mi" : " /km"))
                 if let heart = run.averageHeartrate { LabeledContent("Average heart rate", value: "\(Int(heart)) bpm") }
             }
+            if let tip = run.coachingTip { RunCoachingTip(tip: tip) }
             if let effort = recording?.effort ?? run.effort { Section("Effort") { Text("\(effort) / 10") } }
             if let notes = recording?.notes ?? run.notes, !notes.isEmpty { Section("Your notes") { Text(notes) } }
             RunSplitSection(title: "Splits", splits: recording?.splits(unit: miles ? 1609.344 : 1000) ?? run.splits ?? [], miles: miles)

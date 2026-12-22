@@ -4,6 +4,7 @@ import {garminFeedRun,mergeRunningFeed,type FeedRun} from '../../shared/runningF
 import {phoneFeedRun,type PhoneRunRow} from '../services/phoneRuns';
 import type {GarminRun} from '../../shared/garmin';
 import {FREE_ACTIVITY_LIMIT,hasPremiumAccess} from '../../shared/entitlements';
+import {previewCoachingTip} from '../../shared/previewCoachingTip';
 import {getDashboardCalendarPeriods,getLastMonthComparisonEnd,partitionDashboardActivities} from '../services/dashboardPeriods';
 import {recapPeriods,reviewWeekStart,trainingRecapPath,defaultReviewYear,summarizeYear,yearInReviewPath} from '../../shared/yearInReview';
 import {yearReviewEditorialPath} from '../../shared/yearReviewNarrative';
@@ -44,14 +45,23 @@ export class RunningFeed {
     ];
     const within = window.length ? ' AND start_date >= ? AND start_date < ?' : '';
     const strava:FeedRun[]=[];
+    const visibleStrava:FeedRun[]=[];
+    let historicalCount=0;
     const recapFormatters = new Map<string, Intl.DateTimeFormat>();
     // Fetch bounded transport pages, not a truncated history. Deduplicate before
     // distance/date filtering or pagination so page boundaries cannot double-count.
     for(let offset=0;recapYear===undefined||user.strava_connected;offset+=1000){
       const rows=await this.db.prepare(`SELECT id,name,start_date,type,distance,moving_time,elapsed_time,average_speed,average_heartrate,total_elevation_gain,cached_grade,locked_for_free${window.length?",elev_high,timezone,strava_id":""} FROM activities
-        WHERE user_id=? AND type IN ('Run','TrailRun','VirtualRun') AND (?=0 OR coalesce(locked_for_free,0)=0)${within} ORDER BY start_date DESC,id DESC LIMIT 1000 OFFSET ?`).bind(userId,cap===null?0:1,...window,offset).all<StravaRow>();
+        WHERE user_id=? AND type IN ('Run','TrailRun','VirtualRun')${within} ORDER BY start_date DESC,id DESC LIMIT 1000 OFFSET ?`).bind(userId,...window,offset).all<StravaRow>();
       strava.push(...rows.results.map(row=>{
         const run=stravaRun(row);
+        // A webhook lock restricts analysis, not the athlete's own run summary.
+        // New syncs never displace the initial history allowance.
+        if(cap!==null){
+          run.grade=null;
+          if(row.locked_for_free)run.averageHeartrate=null;
+          if(row.locked_for_free || ++historicalCount<=cap)visibleStrava.push(run);
+        }
         if(window.length) {
           run.reviewHighestPoint=row.elev_high??undefined;
           run.reviewLocalStart=stravaLocalStart(row.start_date,row.timezone,recapFormatters);
@@ -95,8 +105,12 @@ export class RunningFeed {
     const combine=(rows:FeedRun[])=>[...rows,...phone].sort((a,b)=>Date.parse(b.startDate)-Date.parse(a.startDate)||a.id.localeCompare(b.id));
     const exclusions=await this.db.prepare('SELECT strava_record_id,garmin_activity_id FROM garmin_run_match_exclusions WHERE user_id=?').bind(userId).all<{strava_record_id:number;garmin_activity_id:string}>();
     const all=combine(mergeRunningFeed(strava,garmin,exclusions.results));
+    const visible=cap===null?all:combine(mergeRunningFeed(visibleStrava,garmin,exclusions.results));
+    if(cap!==null)for(const run of visible){
+      run.coachingTip=previewCoachingTip({distanceMeters:run.distance,movingTimeSec:run.movingTime});
+    }
     return {unitPreference:user.unit_preference||'km',garminConnected:connection?.status==='connected',stravaConnected:!!user.strava_connected,
-      all,visible:cap===null?all:combine(mergeRunningFeed(strava.slice(0,cap),garmin,exclusions.results)),freeTier:cap!==null&&strava.length>cap?{capped:true as const,limit:cap,source:'strava'}:undefined};
+      all,visible,freeTier:cap!==null&&historicalCount>cap?{capped:true as const,limit:cap,source:'strava'}:undefined};
   }
 }
 const distance=(rows:FeedRun[])=>rows.reduce((sum,row)=>sum+row.distance,0);

@@ -15,6 +15,7 @@ const sqlite=new DatabaseSync(':memory:');
 for(const file of readdirSync('apps/d1-migration/migrations').filter(f=>f.endsWith('.sql')).sort()){
   sqlite.exec(readFileSync(`apps/d1-migration/migrations/${file}`,'utf8'));
 }
+sqlite.exec(readFileSync('migrations/20260919_native_onboarding.sql','utf8'));
 sqlite.prepare('INSERT INTO users(id,email,password,username) VALUES(?,?,?,?)').run(1,'smoke@example.test',await bcrypt.hash('test-password-123',10),'smoke');
 sqlite.prepare('INSERT INTO users(id,email,username) VALUES(?,?,?)').run(2,'other@example.test','other');
 sqlite.exec("UPDATE users SET subscription_plan='premium',subscription_status='active' WHERE id=1");
@@ -139,11 +140,18 @@ try {
   assert.equal(withPlan.state.days[0].minutes,30);
   assert.ok(!JSON.stringify(coach).includes('test-password'));
   assert.equal((await fetch(base+'/api/coach/experience')).status,401);
-  // Calendar's existing free-user lock filter must still be enforced.
+  // Calendar, coach and detail must agree on the free summary, without paid data.
   sqlite.exec("UPDATE users SET subscription_plan='free',subscription_status=NULL WHERE id=1; UPDATE activities SET locked_for_free=1 WHERE id=10");
   const calendar=await (await request('/api/activities/heatmap')).json();
   const ids=calendar.days.flatMap((day:any)=>day.activities.map((a:any)=>a.id));
-  assert.ok(ids.includes(11));assert.ok(!ids.includes(10));
+  assert.ok(ids.includes(11));assert.ok(ids.includes(10));
+  const summary=await (await request('/api/activities/10')).json();
+  assert.ok(summary.activity.coachingTip);
+  assert.equal(summary.activity.deepDiveLocked,true);
+  for(const key of ['lapsData','polyline','streamsData','averageHeartrate','cachedGrade'])assert.ok(!(key in summary.activity),key);
+  const feedPage=await (await request('/api/activities?page=1&pageSize=50')).json();
+  assert.ok(feedPage.activities.some((run:any)=>run.id===10&&run.coachingTip));
+  assert.equal((await request('/api/activities/10/coach-recap')).status,403);
   console.log(JSON.stringify({test:'hydrated_dashboard_summaries_and_ownership',passed:true}));
 } catch(error) { failures++;console.error('DASHBOARD_SUMMARY_ASSERTION_FAILED',error); }
 try {

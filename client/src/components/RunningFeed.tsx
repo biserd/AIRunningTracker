@@ -80,6 +80,11 @@ export function RecentFeedRuns({runs, units}: {runs: FeedRun[]; units: string}) 
                     </dl>
                     <ChevronRight className="col-start-2 row-start-1 h-5 w-5 text-gray-500 group-hover:text-orange-800 sm:col-start-3" aria-hidden="true" />
                   </Link>
+                  {run.id === runs[0]?.id && run.coachingTip && (
+                    <p className="px-3 pb-3 text-sm leading-6 text-teal-950">
+                      <strong>For your next run: </strong>{run.coachingTip}
+                    </p>
+                  )}
                 </li>
               );
             })}

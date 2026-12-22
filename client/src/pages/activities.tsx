@@ -243,7 +243,7 @@ export default function ActivitiesPage() {
             <CardContent className="py-5 pr-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
                 <p className="font-semibold text-gray-900">
-                  Your Strava preview includes up to {freeCap.limit} runs
+                  New Strava runs plus up to {freeCap.limit} past imports
                 </p>
                 <p className="text-sm text-gray-600">
                   Garmin summaries remain available here. Upgrade to Premium to unlock your full Strava history, AI

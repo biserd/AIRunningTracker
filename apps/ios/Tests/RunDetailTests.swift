@@ -2,6 +2,16 @@ import XCTest
 @testable import AITracker
 
 final class RunDetailTests:XCTestCase {
+    func testWebhookSummaryAndCachedFeedDecode() throws {
+        let json = #"{"activities":[{"id":"strava:123","name":"Run","startDate":"2026-12-22T20:30:24Z","source":"strava","sources":["strava"],"distance":5000,"movingTime":1800,"coachingTip":"Easy start"}],"total":1,"totalPages":1,"page":1,"unitPreference":"km"}"#
+        let feed = try JSONDecoder().decode(NativeRunFeed.self, from: Data(json.utf8))
+        XCTAssertEqual(feed.activities.first?.coachingTip, "Easy start")
+        let cached = json.replacingOccurrences(of: #","coachingTip":"Easy start""#, with: "")
+        XCTAssertNil(try JSONDecoder().decode(NativeRunFeed.self, from: Data(cached.utf8)).activities.first?.coachingTip)
+        let response = try JSONDecoder().decode(RunDetailResponse.self, from: Data(#"{"activity":{"locked":true,"deepDiveLocked":true,"coachingTip":"Easy start"}}"#.utf8))
+        XCTAssertTrue(response.activity.summaryOnly)
+        XCTAssertEqual(response.activity.coachingTip, feed.activities.first?.coachingTip)
+    }
     func testPaceUsesRunnerUnits() {
         XCTAssertEqual(runPace(minutes:30,km:5,miles:false),"6:00 /km")
         XCTAssertEqual(runPace(minutes:10,km:1.609344,miles:true),"10:00 /mi")

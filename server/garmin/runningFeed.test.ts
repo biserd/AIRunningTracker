@@ -74,7 +74,16 @@ test('owner-scoped storage supports Garmin-only users, caps Strava before filter
     f.sqlite.prepare("UPDATE users SET subscription_plan='free' WHERE id=1").run();
     for(let i=0;i<FREE_ACTIVITY_LIMIT+3;i++)f.addS(1,100+i,g('n'+i,{startDate:new Date(Date.parse('2026-11-07T18:00:00Z')-i*86400000).toISOString()}));
     f.addG(1,g('locked',{startDate:'2026-11-07T20:00:00Z'}));f.addS(1,999,g('locked',{startDate:'2026-11-07T20:00:00Z'}),1);
-    const feed=await f.feed.read(1);assert.equal(feed.visible.filter(run=>run.source==='strava').length,FREE_ACTIVITY_LIMIT);assert.ok(feed.freeTier);assert.equal(feed.visible.find(run=>run.garminActivityId==='locked')?.grade,null);assert.equal(feed.visible.find(run=>run.garminActivityId==='locked')?.source,'garmin');
+    const feed=await f.feed.read(1);
+    assert.equal(feed.visible.filter(run=>run.source==='strava').length,FREE_ACTIVITY_LIMIT+1);
+    assert.ok(feed.freeTier);
+    const latest=feed.visible[0];
+    assert.equal(latest.stravaRecordId,999);
+    assert.deepEqual(latest.sources,['strava','garmin']);
+    assert.equal(latest.grade,null);
+    assert.equal(latest.averageHeartrate,null);
+    assert.match(latest.coachingTip!,/next easy run/);
+    assert.equal(feed.visible.filter(run=>run.garminActivityId==='locked').length,1);
     f.sqlite.prepare("UPDATE garmin_connections SET status='disconnect_pending' WHERE user_id=2").run();assert.equal((await f.feed.read(2)).visible.length,0);
   }finally{f.sqlite.close();}
 });

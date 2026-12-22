@@ -35,6 +35,7 @@ import { trackFunnelEvent } from "@/lib/analytics";
 import { normalizeCadenceToSpm } from "@shared/cadenceNormalization";
 import { formatRunDistance, formatRunPace, runUnitLabels } from "@shared/runFormatting";
 
+import { RunCoachingTip } from "@/components/RunCoachingTip";
 type ViewMode = "story" | "deep_dive";
 
 function CappedKPIRibbon({
@@ -727,6 +728,7 @@ export default function ActivityPage() {
                 <div><dt className="text-gray-600">Time</dt><dd className="font-semibold">{a.formattedDuration || "Not available"}</dd></div>
                 <div><dt className="text-gray-600">Pace</dt><dd className="font-semibold">{paceDisplay || "Not available"}</dd></div>
               </dl>
+              <RunCoachingTip tip={a.coachingTip} />
               {viewMode === "story" ? (
                 <Button variant="outline" className="min-h-11 h-auto whitespace-normal" onClick={() => handleViewModeChange("deep_dive")} data-testid="toggle-deep-dive">
                   Explore Deep Dive and Coach Insights with Premium
@@ -939,6 +941,7 @@ export default function ActivityPage() {
         {/* Story Mode: Simplified Layout */}
         {viewMode === 'story' && (
           <>
+            <RunCoachingTip tip={activity.coachingTip} />
             {subscriptionReady && !canViewRunAnalysis && (
               <Button variant="outline" className="mb-4" onClick={() => handleViewModeChange("deep_dive")} data-testid="request-other-run-coach">
                 Show Coach Insights for this run
