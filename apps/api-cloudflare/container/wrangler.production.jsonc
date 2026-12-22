@@ -82,7 +82,7 @@
   // Inline first analysis, email-free dashboard and invoice-confirmed conversions (88585ab).
   // Apple subscription conversions and app activity (cef51cd); D1 0050 applied.
   // Localized Apple alerts and saved workout type (a5e715a), no migration.
-  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:99db83f69fa11b6bdc5684cdc8e90edb062800cbc764ec5681bbfcfe09aa16b5",
+  "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:44fd0acd5c2dff147587da803104c8e2439674b87e9ba71836e162b7cb128a43",
     "instance_type":"standard-1","max_instances":2 }],
   "durable_objects": { "bindings": [{ "name":"WEB","class_name":"RunAnalyticsProduction" }] },
   "migrations": [{ "tag":"v1","new_sqlite_classes":["RunAnalyticsProduction"] }],
