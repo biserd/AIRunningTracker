@@ -16,6 +16,7 @@ for(const file of readdirSync('apps/d1-migration/migrations').filter(f=>f.endsWi
   sqlite.exec(readFileSync(`apps/d1-migration/migrations/${file}`,'utf8'));
 }
 sqlite.exec(readFileSync('migrations/20260919_native_onboarding.sql','utf8'));
+sqlite.exec(readFileSync('migrations/20260919_coach_companion.sql','utf8'));
 sqlite.prepare('INSERT INTO users(id,email,password,username) VALUES(?,?,?,?)').run(1,'smoke@example.test',await bcrypt.hash('test-password-123',10),'smoke');
 sqlite.prepare('INSERT INTO users(id,email,username) VALUES(?,?,?)').run(2,'other@example.test','other');
 sqlite.exec("UPDATE users SET subscription_plan='premium',subscription_status='active' WHERE id=1");
@@ -145,6 +146,15 @@ try {
   const calendar=await (await request('/api/activities/heatmap')).json();
   const ids=calendar.days.flatMap((day:any)=>day.activities.map((a:any)=>a.id));
   assert.ok(ids.includes(11));assert.ok(ids.includes(10));
+  const freeCoach=await (await request('/api/coach/experience')).json();
+  assert.ok(freeCoach.state.activities.some((run:any)=>run.id===10));
+  for(const path of ['/api/runs?pageSize=50','/api/runs/overview']){
+    const body=await (await request(path)).json();
+    const run=(body.activities??body.recent).find((row:any)=>row.stravaRecordId===10);
+    assert.ok(run?.coachingTip,path);
+    assert.equal(run.averageHeartrate,null);
+    assert.equal(run.grade,null);
+  }
   const summary=await (await request('/api/activities/10')).json();
   assert.ok(summary.activity.coachingTip);
   assert.equal(summary.activity.deepDiveLocked,true);
