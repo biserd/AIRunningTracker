@@ -18,7 +18,10 @@ function PlatformProof(){
 const link="inline-flex min-h-11 items-center font-semibold underline underline-offset-4 text-teal-800";
 export default function LandingPage(){
   useEffect(()=>signal("/","home"),[]);
-  return <><SEO title="What Should I Run Tomorrow? | RunAnalytics Running Coach"
+  return <><SEO structuredData={{"@context":"https://schema.org","@graph":[
+    {"@type":"Organization","@id":"https://aitracker.run/#publisher",name:"RunAnalytics",url:"https://aitracker.run/"},
+    {"@type":"SoftwareApplication","@id":"https://aitracker.run/#app",name:"RunAnalytics",url:"https://aitracker.run/",applicationCategory:"HealthApplication",operatingSystem:"Web, iOS, iPadOS",publisher:{"@id":"https://aitracker.run/#publisher"},description:"Review runs, estimate race times and plan your next session.",offers:{"@type":"Offer",name:"Free account",price:0,priceCurrency:"USD",url:"https://aitracker.run/pricing"}}
+  ]}} title="What Should I Run Tomorrow? | RunAnalytics Running Coach"
     description="See a sample run analysis, compare your pace with recent runs and plan tomorrow’s effort. Record for free on iPhone or use Strava and Garmin Connect."
     url="https://aitracker.run/"/>
     <PublicHeader/><main>

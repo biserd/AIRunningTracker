@@ -24,6 +24,7 @@ import {
 } from "@shared/shoeEvidence";
 import PublicHeader from "@/components/PublicHeader";
 import Footer from "@/components/Footer";
+import { trackFunnelEvent } from "@/lib/analytics";
 import { ToolResultActions } from "@/components/ToolResultActions";
 import { ShoeSeriesCharts } from "./ShoeSeriesCharts";
 import { ShoeGenerationPicker, ShoeProfileExplorer } from "./ShoeProfileExplorer";
@@ -585,7 +586,10 @@ export function ShoeComparisonPage() {
       {[a.slug,b.slug].includes("nike-pegasus-39") && [a.slug,b.slug].includes("nike-pegasus-40") &&
         (data.relatedComparisons || []).some(pair => `/tools/shoes/compare/${pair.slug}` === pegasusComparisonPath) &&
         <p>Looking for the ReactX update? <Link className="text-orange-800 underline" href={pegasusComparisonPath}>Compare Pegasus 39 and Pegasus 41</Link>.</p>}
-      <ShoeHeadToHead key={slug} a={a} b={b} />
+      <div onClickCapture={e=>{
+        if(e.target instanceof Element && e.target.closest("button,input,select,[role=tab]"))
+          trackFunnelEvent("tool_action",{source:"shoe_guide_result",capability:"shoe_comparison",action:"compare_interaction"},{oncePerSession:true,dedupeParts:["shoe_guide_result","interaction"]});
+      }}><ShoeHeadToHead key={slug} a={a} b={b} /></div>
       <div className="grid gap-5 md:grid-cols-2">
         {[a, b].map((s) => (
           <Section key={s.id} title={shoeName(s)}>

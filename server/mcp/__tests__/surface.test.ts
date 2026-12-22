@@ -8,13 +8,13 @@ process.env.MCP_TOKEN_HASH_SECRET ||= "test-only-secret-with-at-least-thirty-two
 
 test("registered MCP surface contains only explicitly read-only tools", async () => {
   const { MCP_TOOL_DESCRIPTORS } = await import("../tools");
-  assert.equal(MCP_TOOL_DESCRIPTORS.length, 17);
+  assert.equal(MCP_TOOL_DESCRIPTORS.length, 24);
   assert.ok(MCP_TOOL_DESCRIPTORS.every((tool) => tool.readOnly === true));
   const forbidden = /(create|update|delete|remove|write|sync|send|email|subscribe|checkout|process|import|sql|route)/i;
   assert.ok(MCP_TOOL_DESCRIPTORS.every((tool) => !forbidden.test(tool.name)));
   assert.deepEqual(
     MCP_TOOL_DESCRIPTORS.filter((tool) => tool.visibility === "public").map((tool) => tool.name),
-    ["search_running_shoes", "get_running_shoe", "list_running_shoe_filters", "compare_running_shoes", "list_runanalytics_tools"],
+    ["search_running_shoes", "get_running_shoe", "list_running_shoe_filters", "compare_running_shoes", "get_pricing", "compare_plans", "get_integrations", "get_sample_run_analysis", "predict_race_time", "calculate_running_pace", "calculate_marathon_fueling", "list_runanalytics_tools"],
   );
 });
 
@@ -81,7 +81,7 @@ test("public shoe and tool catalog schemas are discoverable without private scop
     "get_running_shoe",
     "list_running_shoe_filters",
     "compare_running_shoes",
-    "list_runanalytics_tools",
+    "get_pricing", "compare_plans", "get_integrations", "get_sample_run_analysis", "predict_race_time", "calculate_running_pace", "calculate_marathon_fueling", "list_runanalytics_tools",
   ]);
   assert.ok(result.tools.every((tool) => tool.annotations?.readOnlyHint === true));
   await client.close();

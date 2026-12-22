@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { buildUpgradeUrl } from "@shared/upgradeIntent";
 
 const privateTools = ["get_runner_profile", "list_activities", "get_activity", "get_dashboard_trends", "get_fitness_metrics", "get_recovery_status", "get_runner_score", "get_runner_coach_snapshot", "get_post_run_brief", "list_goals", "list_training_plans", "get_training_plan"];
-const publicTools = ["search_running_shoes", "get_running_shoe", "list_running_shoe_filters", "compare_running_shoes", "list_runanalytics_tools"];
+const publicTools = ["search_running_shoes", "get_running_shoe", "list_running_shoe_filters", "compare_running_shoes", "get_pricing", "compare_plans", "get_integrations", "get_sample_run_analysis", "predict_race_time", "calculate_running_pace", "calculate_marathon_fueling", "list_runanalytics_tools"];
 const scopes = [
   ["mcp:profile.read", "Profile and preferences"],
   ["mcp:activities.read", "Visible activities and bounded details"],

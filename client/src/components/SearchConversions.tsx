@@ -13,7 +13,7 @@ export function SearchConversions(){
           <thead><tr>{["Keyword or topic","Evidence","Signups","Paid","30-day rate"].map(x=><th className="p-2" key={x} scope="col">{x}</th>)}</tr></thead>
           <tbody>{data.map(g=><tr className="border-t" key={g.path+":"+g.channel+":"+g.keyword}>
             <td className="p-2"><a className="underline" href={g.path}>{g.keyword}</a><div className="break-all">{g.path}</div></td>
-            <td className="p-2">{g.channel==="organic"?"Landing topic":"Tagged term"}</td>
+            <td className="p-2">{g.channel==="organic"?"Landing topic":g.keyword.startsWith("ai:")?"AI referral":"Tagged term"}</td>
             <td className="p-2">{g.signups}</td><td className="p-2">{g.paid}</td>
             <td className="p-2">{g.mature?(100*g.maturePaid/g.mature).toFixed(1)+"% ("+g.maturePaid+"/"+g.mature+")":"Pending"}</td>
           </tr>)}</tbody>

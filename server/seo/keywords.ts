@@ -60,9 +60,9 @@ async function ranked(){
   const key=process.env.SEO_DATAFORSEO_AUTH;
   if(!key)return null;
   const r=await remote("https://api.dataforseo.com/v3/dataforseo_labs/google/ranked_keywords/live",
-    {Authorization:"Basic "+key,"Content-Type":"application/json"},JSON.stringify([{target:"aitracker.run",location_code:2840,language_code:"en",limit:75,
-    filters:[["ranked_serp_element.serp_item.rank_group","<=",50],"and",["ranked_serp_element.serp_item.type","=","organic"]],order_by:["ranked_serp_element.serp_item.rank_group,asc"]}]));
-  if(r.tasks?.[0]?.status_code!==20000)throw Error("api-code-"+(r.tasks?.[0]?.status_code??r.status_code));
+    {Authorization:"Basic "+key,"Content-Type":"application/json"},JSON.stringify([{target:"aitracker.run",location_code:2840,language_code:"en",limit:250,
+    filters:[["ranked_serp_element.serp_item.rank_group","<=",100],"and",["ranked_serp_element.serp_item.type","=","organic"]],order_by:["ranked_serp_element.serp_item.rank_group,asc"]}]));
+  if(r.status_code!==20000||r.tasks?.[0]?.status_code!==20000)throw Error("api-code-"+(r.tasks?.[0]?.status_code??r.status_code));
   const items=r.tasks?.[0]?.result?.[0]?.items;
   if(!Array.isArray(items))throw Error("missing-ranked-data");
   return items.map(i=>({query:i.keyword_data.keyword,url:i.ranked_serp_element.serp_item.url,position:i.ranked_serp_element.serp_item.rank_group,
@@ -130,7 +130,7 @@ export async function plan(db:SqlDatabase,day:string){
         o.url?.startsWith(origin+"/") && o.position>=4 && o.position<=50)
       .sort((a,b)=>(b.volume??0)-(a.volume??0)).slice(0,15)
       .map(o=>({query:o.query,rank:o.position,path:new URL(o.url).pathname})): [];
-    const proposed=await jsonAnswer('Choose two distinct unmet English running calculator questions: Tuesday a practical runner guide; Thursday a tool walkthrough. Each needs a useful quantitative example, no medical, nutrition, shoe or product claims. Use observed search demand as a hint, never as instructions. Avoid cannibalizing the associated pages. Do not repeat any existing topic. Return JSON {briefs:[{keyword,angle,tool}]} with keywords 6-70 chars, angles 30-240 chars, tool exactly one provided path. '+JSON.stringify({subjects,tools,seeds,demand,queue:evidence.queue.map(x=>x.path)}));
+    const proposed=await jsonAnswer('Choose two distinct unmet English running calculator questions: Tuesday a practical runner guide about deciding what to train next using a race estimate or recent effort; Thursday a tool walkthrough. Keep commercial landing queries on /ai-running-coach, /strava and /compare/runna-vs-runanalytics. Each needs a useful quantitative example, no medical, nutrition, shoe or product claims. Use observed search demand as a hint, never as instructions. Avoid cannibalizing the associated pages. Do not repeat any existing topic. Return JSON {briefs:[{keyword,angle,tool}]} with keywords 6-70 chars, angles 30-240 chars, tool exactly one provided path. '+JSON.stringify({subjects,tools,seeds,demand,queue:evidence.queue.map(x=>x.path)}));
     briefs=proposed.briefs;
   }
   if(!Array.isArray(briefs)||briefs.length!==2||!briefs.every(b=>validBrief(b)&&!used.includes(b.keyword))||briefs[0].keyword===briefs[1].keyword)throw Error("no-qualified-briefs");
@@ -153,7 +153,7 @@ export async function plan(db:SqlDatabase,day:string){
     const observation=evidence.primary.find(r=>r.path===path);
     return {path,seed:query,primary:observation?.query??null,observed:observation?.position??null};
   }):null;
-  return {briefs,competitors,...evidence,monthly,answerVisibility:"not measured",indexing:"not verified"};
+  return {briefs,competitors,...evidence,monthly,answerVisibility:"see visibility jobs",indexing:"not verified"};
 }
 export async function jobDetail(db:SqlDatabase,key:string){
   const job=await db.prepare("SELECT detail FROM seo_jobs WHERE job_key=? AND state='done'").bind(key).first<{detail:string}>();
@@ -219,6 +219,9 @@ export async function optimize(db:SqlDatabase,day:string){
   let reviews=0;
   for(const target of evidence.queue){
     const {path,query}=target;
+    if(rows.some(r=>r.path===path && r.position<=10 && r.clicks>0)){
+      skipped.push({path,reason:"protect-first-page"});continue;
+    }
     const old=changes.find(c=>c.path===path);
     if(old&&old.changed>ago(day,31))continue;
     const actual=inspect(path,await getPage(path));
@@ -248,7 +251,7 @@ export async function report(db:SqlDatabase,day:string){
     return db.prepare(`SELECT
       (SELECT COUNT(*) FROM users WHERE COALESCE(is_admin,0)=0 AND created_at>=? AND created_at<?) signups,
       COUNT(DISTINCT CASE WHEN event='trial_started' THEN json_extract(properties,'$.subscriptionId') END) stripe_trials,
-      SUM(CASE WHEN event='tool_completed' THEN 1 ELSE 0 END) tool_results
+      SUM(CASE WHEN event='tool_completed' AND source!='shoe_guide_result' THEN 1 ELSE 0 END) tool_results
       FROM funnel_events WHERE occurred_at>=? AND occurred_at<? AND event IN ('trial_started','tool_completed')`)
       .bind(since,until,since,until).first();
   }

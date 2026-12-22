@@ -104,7 +104,10 @@ export default function RacePredictor() {
   const search = new URLSearchParams(useSearch());
   // The public tool is server-rendered without query-specific markup.
   const [clientReady, setClientReady] = useState(false);
-  useEffect(() => setClientReady(true), []);
+  useEffect(() => {
+    setClientReady(true);
+    trackFunnelEvent("tool_viewed",{source:"race_predictor_result",capability:"race_prediction"},{oncePerSession:true,dedupeParts:["race_predictor_result"]});
+  }, []);
   const fromDayOne = clientReady && search.get("source") === DAY_ONE_COACH_SOURCE;
   const fromDaySeven = clientReady && search.get("source") === DAY_SEVEN_RACE_SOURCE;
   const reviewDaySeven = fromDaySeven && search.get("mode") === "review";
@@ -174,6 +177,7 @@ export default function RacePredictor() {
   });
 
   const onSubmit = (data: ManualInputFormData) => {
+    trackFunnelEvent("tool_action",{source:"race_predictor_result",capability:"race_prediction",action:"estimate_requested"},{oncePerSession:true,dedupeParts:["race_predictor_result","estimate"]});
     const totalSeconds = (data.baseTimeHours * 3600) + (data.baseTimeMinutes * 60) + data.baseTimeSeconds;
     if (totalSeconds < 180) {
       toast({

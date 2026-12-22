@@ -21,6 +21,7 @@ import { SignupResultTrialOffer } from "@/components/SignupResultTrialOffer";
 import { STARTER_COACH_PROMPT, STARTER_SOURCE } from "@shared/starterJourney";
 import { trackStarterAction } from "@/lib/starterJourney";
 import { trackFunnelEvent } from "@/lib/analytics";
+import { readLoginResult } from "@/lib/toolJourney";
 import { publicCoachSource } from "@shared/publicCoach";
 import { buildUpgradeUrl } from "@shared/upgradeIntent";
 import { FREE_COACH_CHAT_LIMIT_REACHED, FREE_COACH_CHAT_MESSAGES, type CoachChatAllowance } from "@shared/coachChatAllowance";
@@ -341,7 +342,16 @@ export function ChatPanel({ userId, onClose, initialConversationId, activityCont
   const fromStarter = pageContext?.entrySource === STARTER_SOURCE;
   const publicEntry = publicCoachSource(pageContext?.entrySource);
   const [currentConversationId, setCurrentConversationId] = useState<number | null>(initialConversationId || null);
-  const [inputMessage, setInputMessage] = useState(fromStarter && !initialConversationId ? STARTER_COACH_PROMPT : "");
+  const [inputMessage, setInputMessage] = useState(()=>{
+    if(initialConversationId)return "";
+    if(publicEntry==="race_predictor_result"){
+      const result=readLoginResult();
+      if(result?.source===publicEntry&&result.path==="/tools/race-predictor"){
+        return result.summary.slice(0,320)+"\nWhat pace should I practice next, and how can I tell whether this goal is realistic?";
+      }
+    }
+    return fromStarter ? STARTER_COACH_PROMPT : "";
+  });
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingMessage, setStreamingMessage] = useState("");
   const [isWaitingForResponse, setIsWaitingForResponse] = useState(false);

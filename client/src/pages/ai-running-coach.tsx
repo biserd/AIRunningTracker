@@ -35,7 +35,8 @@ export default function AICoachLanding() {
         <header className="max-w-2xl">
           <p className="mb-2 text-sm font-semibold text-orange-800 dark:text-orange-300">RunAnalytics Coach</p>
           <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">AI Running Coach</h1>
-          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">Get a clear answer about your last run, your next workout, or how to adjust the week when training doesn’t go to plan.</p>
+          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">RunAnalytics is an AI running coach for runners who want to turn their Strava runs into a plan for tomorrow. Ask a question for free, no Strava connection or trial required. Sign in to chat.</p>
+                  <p className="mt-4 text-sm leading-6">Start with <a className="font-semibold underline" href="/sample-run-analysis">a sample run analysis</a> without signing in. With <a className="underline" href="/strava">Strava</a>, import up to 20 activities once and analyze one eligible run free. Premium adds ongoing sync, deeper coaching and training plans. <a className="underline" href="/pricing">Compare plans and trial terms</a>.</p>
         </header>
 
         <section className="rounded-2xl border bg-card p-5 sm:p-7" aria-labelledby="coach-example">

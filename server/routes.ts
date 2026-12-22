@@ -329,7 +329,7 @@ async function liveIntroCoupon(billingPeriod: 'monthly' | 'annual',
   }
 }
 
-async function publicWebIntroQuote(billingPeriod: 'monthly' | 'annual') {
+export async function publicWebIntroQuote(billingPeriod: 'monthly' | 'annual') {
   const couponId = await liveIntroCoupon(billingPeriod);
   const [priceId, products] = await Promise.all([resolvePremiumPriceId(billingPeriod), billingCatalog.publicProducts()]);
   const price = products.flatMap(product => product.prices).find(candidate => candidate.id === priceId);

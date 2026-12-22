@@ -49,6 +49,12 @@ export default function RunnerGuides(){
  <a className={link} href={vendor?"/compare":"/blog"}>{vendor?"Compare running apps":"Runner guides"}</a>
  <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mt-4">{title}</h1>
  <p className="mt-4 text-lg">{description}</p>
+ {match==="runna"&&<section className="my-6 rounded-xl border border-orange-200 bg-orange-50 p-5">
+   <h2 className="text-xl font-bold">Is RunAnalytics a good Runna alternative?</h2>
+   <p className="mt-2">If you want to know why yesterday’s run felt harder and how to adjust tomorrow, try the <a className={link} href="/ai-running-coach">AI running coach</a>. If your main priority is following a structured race schedule, start by comparing the workout plans below.</p>
+   <p className="mt-2"><a className={link} href="/sample-run-analysis">Read a sample run review</a> without signing in, then <a className={link} href="/pricing">compare free access and Premium</a>.</p>
+ </section>}
+ {guide?.slug==="ai-running-coach-vs-training-plan"&&<p className="mt-4">Want to see a follow-up question in action? <a className={link} href="/ai-running-coach">Try the RunAnalytics AI running coach</a>.</p>}
  <p className="mt-4 text-sm text-slate-600">By RunAnalytics · {guide?"Published "+dateLabel(guide.published):"Last checked December 12, 2026"}. {guide?"Examples use fictional runs.":"We sell RunAnalytics Premium. This comparison uses vendor documentation, not hands-on ratings. Prices, taxes, trials and availability vary by region, store and account."}</p>
  {guide?<>{edition.guide&&<GuideCalculator guide={guide} key={guide.slug}/>}
    {guide.sections.map(([head,body])=><section key={head}><h2 className={heading}>{head}</h2><p>{body}</p></section>)}

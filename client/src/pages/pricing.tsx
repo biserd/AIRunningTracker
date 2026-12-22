@@ -8,7 +8,8 @@ import { parseUpgradeIntent, capabilityLabel } from "@shared/upgradeIntent";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription, useCheckout } from "@/hooks/useSubscription";
-import { useEffect, useState } from "react";
+import { EditorialContext } from "@/lib/editorialContext";
+import { useContext, useEffect, useState } from "react";
 import { trackFunnelEvent } from "@/lib/analytics";
 import { useQuery } from "@tanstack/react-query";
 import { SEO } from "@/components/SEO";
@@ -27,6 +28,7 @@ interface PublicWebIntroOffer {
   offerEndsAt?: string;
 }
 export default function PricingPage() {
+  const {prices}=useContext(EditorialContext);
   const launchWindow = useWebIntroOfferWindow();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const subscription=useSubscription();
@@ -154,10 +156,11 @@ export default function PricingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50"><SEO title="RunAnalytics Pricing | Free Tools and Premium Coaching" url="https://aitracker.run/pricing"
+    <div className="min-h-screen bg-slate-50"><SEO structuredData={prices?{"@context":"https://schema.org","@type":"SoftwareApplication",name:"RunAnalytics Premium",operatingSystem:"Web",applicationCategory:"HealthApplication",offers:Object.entries(prices).map(([period,cents])=>({"@type":"Offer",name:"Premium per "+period,price:cents/100,priceCurrency:"USD",url:"https://aitracker.run/pricing"}))}:undefined} title="RunAnalytics Pricing | Free Tools and Premium Coaching" url="https://aitracker.run/pricing"
       description="Compare free calculators, iPhone recording, Garmin summaries and your first eligible Strava analysis with ongoing sync and Premium coaching."/>
     <PublicHeader/><main className="mx-auto max-w-5xl px-4 py-10">
       <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Choose how you want to run</h1>
+      {prices&&<p className="mt-3 text-base font-medium">Standard web pricing: {formatTrialAmount(prices.month,"usd")}/month or {formatTrialAmount(prices.year,"usd")}/year. Eligible first-time subscribers can try Premium for 7 days with a card. Cancel before renewal to avoid a charge.</p>}
       <p className="mb-6 mt-3">Try a <a className="font-medium text-teal-800 underline" href="/sample-run-analysis">sample run analysis</a> before deciding. No login or card needed.</p>
       <div className="grid items-start gap-6 lg:grid-cols-[1.1fr_1fr]">
         <section className="rounded-2xl border bg-white p-5 sm:p-7">

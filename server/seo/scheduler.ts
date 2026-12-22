@@ -1,3 +1,5 @@
+import {growthReport} from "./growth";
+import {watch,measure} from "./visibility";
 import { expand } from "./expansion";
 import { reconcile,searchGroups } from "./conversions";
 import { timingSafeEqual } from "node:crypto";
@@ -32,6 +34,7 @@ export function slots(now:Date){
     hour===9&&(weekday===2||weekday===4)?"publish":undefined;
   return {date,hour,minute,weekday,job:minute<15?job:undefined};
 }
+let visibilityWeek="";
 let finishedDay="",internationalWeek="",busy=false;
 export async function tick(db:SqlDatabase,now:Date){
   const {date,hour,weekday,job}=slots(now);
@@ -59,6 +62,14 @@ export async function tick(db:SqlDatabase,now:Date){
     });
     internationalWeek=period;
   }
+  if(!job && visibilityWeek!==period){
+    // Claim one check per tick. One immutable slot per keyword/week, even on cold starts.
+    const prior=await db.prepare("SELECT job_key FROM seo_jobs WHERE job_key LIKE ?").bind("visibility:"+period+":%").all<{job_key:string}>();
+    const seen=new Set(prior.results.map(r=>r.job_key));
+    const next=watch.findIndex((_,i)=>!seen.has("visibility:"+period+":"+i));
+    if(next<0)visibilityWeek=period;
+    else await once(db,"visibility:"+period+":"+next,()=>measure(next));
+  }
   if(finishedDay===date)return;
   await once(db,"acquisitions:"+date,()=>reconcile(db));
   const week=new Date(Date.parse(date)-((weekday+6)%7)*86400000).toISOString().slice(0,10);
@@ -84,6 +95,11 @@ export function registerSearchJobs(app:Express,admin:RequestHandler){
       console.error(JSON.stringify({event:"seo_tick_failed",reason:safe(e)}));
       res.sendStatus(503);
     }finally{busy=false}
+  });
+  app.get("/api/admin/seo/growth",admin,async(req,res)=>{
+    res.set("Cache-Control","private, no-store");
+    if(!enabled())return res.sendStatus(404);
+    try{res.json(await growthReport(await database(),req.query.days==="7"?7:28))}catch{res.sendStatus(503)}
   });
   app.get("/api/admin/seo/conversions",admin,async(_req,res)=>{
     res.set("Cache-Control","private, no-store");

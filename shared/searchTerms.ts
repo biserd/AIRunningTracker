@@ -92,3 +92,15 @@ export const campaigns:Record<string,string>={
   "aid station pace calculator": "/tools/aid-station-pace-calculator"
 };
 export type SearchGroup={path:string;keyword:string;channel:"tagged"|"organic";signups:number;paid:number;mature:number;maturePaid:number};
+// Reserved attribution tags. Never store referrer paths, prompts or arbitrary UTM values.
+export const aiHosts:Record<string,string>={
+  "chatgpt.com":"chatgpt","chat.openai.com":"chatgpt","perplexity.ai":"perplexity",
+  "gemini.google.com":"gemini","claude.ai":"claude","copilot.microsoft.com":"copilot"
+};
+export function assistantSource(host:string){
+  const key=host.toLowerCase().replace(/^www\./,"");
+  return Object.hasOwn(aiHosts,key) ? "ai:"+aiHosts[key] : "";
+}
+export function isAssistantTag(tag:unknown){
+  return typeof tag==="string" && Object.values(aiHosts).some(name=>tag==="ai:"+name);
+}

@@ -1,3 +1,6 @@
+import {pricing,plans,integrations,sample} from "./publicFacts";
+import {predictRaceTime} from "../../shared/racePrediction";
+import {calculateFeedingEvents,calculateFuelingPlan} from "../../client/src/lib/fuelingCalculator";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { MCP_SERVER_NAME, MCP_SERVER_VERSION, type McpScope } from "./contract";
@@ -104,6 +107,13 @@ export const MCP_TOOL_DESCRIPTORS: readonly McpToolDescriptor[] = Object.freeze(
   { name: "get_running_shoe", visibility: "public", readOnly: true },
   { name: "list_running_shoe_filters", visibility: "public", readOnly: true },
   { name: "compare_running_shoes", visibility: "public", readOnly: true },
+  { name: "get_pricing", visibility: "public", readOnly: true },
+  { name: "compare_plans", visibility: "public", readOnly: true },
+  { name: "get_integrations", visibility: "public", readOnly: true },
+  { name: "get_sample_run_analysis", visibility: "public", readOnly: true },
+  { name: "predict_race_time", visibility: "public", readOnly: true },
+  { name: "calculate_running_pace", visibility: "public", readOnly: true },
+  { name: "calculate_marathon_fueling", visibility: "public", readOnly: true },
   { name: "list_runanalytics_tools", visibility: "public", readOnly: true },
 ]);
 
@@ -354,6 +364,35 @@ export function createPublicMcpServer(): McpServer {
     }),
     annotations: READ_ONLY_ANNOTATIONS,
   }, publicHandler("compare_running_shoes", (args) => comparePublicShoes(args.slugs)));
+
+  for(const [name,description,read] of [
+    ["get_pricing","Standard web subscription prices and trial terms",pricing],
+    ["compare_plans","Compare free and Premium features",()=>plans],
+    ["get_integrations","Supported connections and restrictions",()=>integrations],
+    ["get_sample_run_analysis","See a fictional worked run analysis",()=>sample]
+  ] as const){
+    server.registerTool(name,{description,inputSchema:z.object({}).strict(),annotations:READ_ONLY_ANNOTATIONS},
+      publicHandler(name,async()=>({...await read()})));
+  }
+  const effort={distanceMeters:z.number().min(100).max(200000),timeSeconds:z.number().min(10).max(172800)};
+  server.registerTool("predict_race_time",{description:"Riegel estimate from a manual effort. Not a guarantee.",annotations:READ_ONLY_ANNOTATIONS,
+    inputSchema:z.object({...effort,targetMeters:z.number().min(800).max(100000)}).strict()},
+    publicHandler("predict_race_time",({distanceMeters,timeSeconds,targetMeters}:{distanceMeters:number;timeSeconds:number;targetMeters:number})=>{
+      const r=predictRaceTime({baseEffort:{distance:distanceMeters,time:timeSeconds},targetDistance:targetMeters});
+      return {estimatedSeconds:r.predictedTime,secondsPerKm:r.predictedPace,lowerSeconds:r.confidenceLower,upperSeconds:r.confidenceUpper};
+    }));
+  server.registerTool("calculate_running_pace",{description:"Average pace from distance and elapsed time",annotations:READ_ONLY_ANNOTATIONS,inputSchema:z.object(effort).strict()},
+    publicHandler("calculate_running_pace",({distanceMeters,timeSeconds}:{distanceMeters:number;timeSeconds:number})=>({
+      secondsPerKm:timeSeconds*1000/distanceMeters,secondsPerMile:timeSeconds*1609.344/distanceMeters
+    })));
+  server.registerTool("calculate_marathon_fueling",{description:"Illustrative carbohydrate schedule: 30g gels, water only, no pre-start gel, last 15 min excluded. Not individualized advice.",annotations:READ_ONLY_ANNOTATIONS,
+    inputSchema:z.object({finishMinutes:z.number().int().min(120).max(480),intervalMinutes:z.number().int().min(20).max(60)}).strict()},
+    publicHandler("calculate_marathon_fueling",({finishMinutes,intervalMinutes}:{finishMinutes:number;intervalMinutes:number})=>{
+      const inputs={finishTimeMinutes:finishMinutes,feedingIntervalMinutes:intervalMinutes,firstGelMinutes:intervalMinutes,lastGelCutoffMinutes:15,preStartGel:false,carbTargetPerHour:60,sodiumTargetPerHour:500,drinkVolumePerHour:0,drinkSodiumPerLiter:0,drinkCarbsPerLiter:0};
+      const events=calculateFeedingEvents(inputs).map(e=>({...e,gelId:"precision-fuel-30"}));
+      const plan=calculateFuelingPlan(inputs,events);
+      return {minutes:events.map(e=>e.timeMinutes),carbsPerGelGrams:30,totalCarbsGrams:plan.totalCarbs,gramsPerHour:plan.carbsPerHour,url:"https://aitracker.run/tools/marathon-fueling"};
+    }));
 
   server.registerTool("list_runanalytics_tools", {
     title: "List RunAnalytics tools",

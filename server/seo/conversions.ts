@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
 import type { SqlDatabase } from "../d1/activities";
-import { campaigns, type SearchGroup } from "../../shared/searchTerms";
+import { campaigns, isAssistantTag, type SearchGroup } from "../../shared/searchTerms";
 import { recipes } from "../../shared/seoTools";
 import { database, enabled } from "./catalog";
 
@@ -11,7 +11,7 @@ export async function recordLanding(db:SqlDatabase,id:number,body:any){
   if(typeof path!=="string"||path.length>190||!/^\/[a-z0-9/-]*$/.test(path)||
     !Number.isSafeInteger(at)||Math.abs(Date.now()-at)>DAY||
     (channel!=="organic"&&channel!=="tagged")||
-    (channel==="tagged"&&(typeof term!=="string"||campaigns[term]!==path)))return false;
+    (channel==="tagged"&&(typeof term!=="string"||(!isAssistantTag(term)&&campaigns[term]!==path))))return false;
   // The nightly crawl is the allow-list. Newly published URLs are also valid on launch day.
   const registered=recipes.some(r=>r.path===path);
   const keyword=channel==="tagged"?term:topic(path);
@@ -82,7 +82,7 @@ export async function reconcile(db:SqlDatabase,read:(account:Pending)=>Promise<I
 export function priority(rows:SearchGroup[]){
   const scores=new Map<string,number>();
   for(const g of rows){
-    if(g.mature<10||g.maturePaid<3)continue;
+    if(isAssistantTag(g.keyword)||g.mature<10||g.maturePaid<3)continue;
     const key=g.path;
     scores.set(key,Math.max(scores.get(key)||0,g.maturePaid/(g.mature+10)));
   }

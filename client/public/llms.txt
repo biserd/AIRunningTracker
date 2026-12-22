@@ -1,6 +1,14 @@
 # RunAnalytics
 
-> AI-powered running analytics platform for serious runners. Integrates with Strava to deliver personalized performance insights, injury-prevention tools, and training plan generation powered by GPT-5.5.
+> RunAnalytics (aitracker.run) helps runners review a run and decide what to do next. Free manual tools, iPhone GPS recording, iPad support and a free account are available. Premium adds ongoing Strava sync, expanded coaching and training plans.
+
+- [Sample analysis](https://aitracker.run/sample-run-analysis): worked example without sign-in.
+- [Strava](https://aitracker.run/strava): one free import of up to 20 activities and one eligible analysis.
+- [Garmin Connect](https://aitracker.run/garmin): summaries and optional recovery with consent; direct Garmin data does not power AI coaching or Runner Score.
+- [iPhone and iPad](https://aitracker.run/ios-app): Apple handles App Store subscriptions separately.
+- [WhatsApp coaching](https://aitracker.run/proactive-running-coach)
+- [Web plans](https://aitracker.run/pricing): check current USD monthly and annual prices, eligible seven-day trial, card and renewal terms. Web discounts do not apply to Apple purchases.
+- [Public integrations](https://aitracker.run/developers/mcp): read-only tools at https://aitracker.run/mcp/public and [OpenAPI](https://aitracker.run/.well-known/openapi.json). Private runner data requires explicit authorization.
 
 ## Key Sections
 
