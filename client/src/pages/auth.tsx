@@ -1,4 +1,3 @@
-import {tasks} from "@shared/acquisition";
 import {LanguagePicker} from "@shared/LanguagePicker";
 import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -39,8 +38,6 @@ export default function AuthPage() {
   const { toast } = useToast();
   const requestedRedirect = sanitizeReturnTo(new URLSearchParams(window.location.search).get("redirect"));
 
-  const purpose = requestedRedirect && Object.prototype.hasOwnProperty.call(tasks,requestedRedirect.split("?")[0])
-    ? tasks[requestedRedirect.split("?")[0] as keyof typeof tasks] : null;
   // Handle Strava OAuth error redirects: e.g., user denied Strava access
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -146,11 +143,6 @@ export default function AuthPage() {
           </Link>
         </div>
 
-        {purpose && <aside className="mb-4 rounded-xl bg-white p-4 text-sm">
-          <h2 className="mb-1 font-semibold text-slate-950">{purpose}</h2>
-          Sign in to continue. Connecting run data is a separate permission. Only Strava history supports run coaching and Runner Score.
-          <a className="mt-2 block py-2 font-medium text-teal-800 underline" href={requestedRedirect?.startsWith("/tools/")||requestedRedirect==="/running-pace-calculator"?requestedRedirect:"/sample-run-analysis"}>Continue without signing in</a>
-        </aside>}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-center text-xl">
