@@ -84,7 +84,7 @@
   // Localized Apple alerts and saved workout type (a5e715a), no migration.
   // Web sign-in panel removal (4dda621); verified staged mobile and desktop.
   "containers": [{ "class_name":"RunAnalyticsProduction","image":"registry.cloudflare.com/73d71a2bef58f7469ecb48e2b8e84c0e/aitracker-api-staging-runanalyticsweb@sha256:68f59ce74a1c496a13b9439f2c6daf84e225dddad3c59029392d774a4f249011",
-    "instance_type":"standard-1","max_instances":2 }],
+    "instance_type":{"vcpu":1,"memory_mib":3072,"disk_mb":4000},"max_instances":2 }],
   "durable_objects": { "bindings": [{ "name":"WEB","class_name":"RunAnalyticsProduction" }] },
   "migrations": [{ "tag":"v1","new_sqlite_classes":["RunAnalyticsProduction"] }],
   "observability": { "enabled":true,"head_sampling_rate":0.1,
