@@ -1,0 +1,204 @@
+name: Recover Run Analytics TestFlight 1.3 (72)
+on:
+  push:
+    branches: [codex/testflight-72-recovery]
+    paths: ['.github/workflows/ios-testflight-72-recovery.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+# One-build exception approved by the app owner. The iPhone, compact iPhone,
+# and compact iPad suites passed; the full iPad suite was cancelled by GitHub
+# before acquiring a runner. The normal release workflow remains unchanged.
+env:
+  EXPECTED_MARKETING_VERSION: '1.3'
+  RECOVERY_BUILD_NUMBER: '72'
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    outputs:
+      build_exists: ${{ steps.apple.outputs.build_exists }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a813907577cdf8eb00577f33a62db540a00e7ed3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify the original release and completed simulator gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = a813907577cdf8eb00577f33a62db540a00e7ed3
+          gh api repos/biserd/AIRunningTracker/actions/runs/51336323512/attempts/4/jobs | node -e '
+            const r = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            const expected = new Map([["version", "success"], ["simulator-check / ios (iPhone)", "success"], ["simulator-check / ios (Compact iPhone)", "success"], ["simulator-check / ios (Compact iPad)", "success"], ["simulator-check / ios (iPad)", "cancelled"], ["testflight", "skipped"]]);
+            if (r.total_count !== expected.size || r.jobs.length !== expected.size || r.jobs.some(j => j.head_sha !== "a813907577cdf8eb00577f33a62db540a00e7ed3" || !expected.has(j.name) || expected.get(j.name) !== j.conclusion) || new Set(r.jobs.map(j => j.name)).size !== expected.size) throw new Error("Original run does not match the authorized build 72 recovery conditions");
+            console.log("Original build 72: three simulator suites passed; full iPad cancelled; upload skipped.");
+          '
+          node --test apps/ios/scripts/*testflight*.test.mjs
+      - name: Validate marketing version, exact internal group, and duplicate build status
+        id: apple
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync, readFileSync } from 'node:fs';
+          import { appleAPI } from './apps/ios/scripts/prepare-testflight-signing.mjs';
+          import { configuredMarketingVersion, assertUploadableVersion, readIOSVersions, findAppID } from './apps/ios/scripts/testflight-version.mjs';
+          import { chooseInternalGroup } from './apps/ios/scripts/testflight-testers.mjs';
+          const api = appleAPI(process.env);
+          const version = configuredMarketingVersion(readFileSync('apps/ios/project.yml', 'utf8'));
+          if (version !== '1.3') throw new Error('Unexpected configured marketing version');
+          const appID = await findAppID(api);
+          const groups = await api('GET', `/v1/apps/${encodeURIComponent(appID)}/betaGroups?limit=200&fields%5BbetaGroups%5D=name,isInternalGroup,hasAccessToAllBuilds,publicLinkEnabled`);
+          if (!Array.isArray(groups.data) || groups.links?.next || chooseInternalGroup(groups.data).attributes.name !== 'AITracker Internal') throw new Error('The intended internal tester group could not be verified');
+          const response = await api('GET', `/v1/builds?filter%5Bapp%5D=${encodeURIComponent(appID)}&filter%5Bversion%5D=72&include=preReleaseVersion&limit=200`);
+          if (!Array.isArray(response.data) || response.links?.next) throw new Error('Could not confirm existing build status');
+          const trains = new Set(response.included?.filter(item => item.type === 'preReleaseVersions' && item.attributes?.platform === 'IOS' && item.attributes.version === '1.3').map(item => item.id));
+          const build = response.data.find(item => item.attributes?.version === '72' && trains.has(item.relationships?.preReleaseVersion?.data?.id));
+          if (build && !['VALID', 'PROCESSING'].includes(build.attributes.processingState)) throw new Error(`Existing 1.3 (72) has state ${build.attributes.processingState}; do not re-upload`);
+          if (!build) assertUploadableVersion(version, await readIOSVersions(api));
+          console.log(build ? `Existing build 1.3 (72): ${build.attributes.processingState}; will verify, not upload again.` : 'Build 1.3 (72) is not yet present. Upload permitted.');
+          appendFileSync(process.env.GITHUB_OUTPUT, `build_exists=${Boolean(build)}\n`);
+          NODE
+  upload:
+    needs: preflight
+    if: needs.preflight.outputs.build_exists == 'false'
+    runs-on: macos-15-intel
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a813907577cdf8eb00577f33a62db540a00e7ed3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Select the same Xcode used by the passed simulator suites
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = a813907577cdf8eb00577f33a62db540a00e7ed3
+          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+          xcodebuild -version
+          test "$(xcodebuild -version | head -1)" = 'Xcode 26.3'
+      - name: Generate project and existing artwork
+        working-directory: apps/ios
+        run: |
+          brew install xcodegen
+          swift scripts/prepare-icon.swift ../mobile/assets/icon.png Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          xcodegen generate
+      - name: Install temporary signing credentials
+        env:
+          P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12 }}
+          P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_PASSWORD }}
+          IOS_PROVISIONING_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+          IOS_WIDGET_PROVISIONING_PROFILE: ${{ secrets.IOS_WIDGET_PROVISIONING_PROFILE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          KEYCHAIN_PATH="$RUNNER_TEMP/aitracker-signing.keychain-db"
+          KEYCHAIN_PASSWORD=$(openssl rand -hex 32)
+          echo "::add-mask::$KEYCHAIN_PASSWORD"
+          printf '%s' "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/distribution.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$RUNNER_TEMP/distribution.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN_PATH" "$HOME/Library/Keychains/login.keychain-db"
+          security find-certificate -c "Apple Distribution" -p "$KEYCHAIN_PATH" > "$RUNNER_TEMP/distribution-certificate.pem"
+          export SIGNING_CERTIFICATE_PATH="$RUNNER_TEMP/distribution-certificate.pem"
+          node apps/ios/scripts/prepare-testflight-signing.mjs
+      - name: Archive and export exact signed build 72
+        working-directory: apps/ios
+        run: |
+          set -euo pipefail
+          xcodebuild -quiet -project AITracker.xcodeproj -scheme AITracker -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/AITracker.xcarchive" MARKETING_VERSION="$EXPECTED_MARKETING_VERSION" CURRENT_PROJECT_VERSION="$RECOVERY_BUILD_NUMBER" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY='Apple Distribution' DEVELOPMENT_TEAM=DB5JRGGB6A RUNANALYTICS_APP_PROFILE="$RUNANALYTICS_APP_PROFILE" RUNANALYTICS_WIDGET_PROFILE="$RUNANALYTICS_WIDGET_PROFILE" archive
+          xcodebuild -quiet -exportArchive -archivePath "$RUNNER_TEMP/AITracker.xcarchive" -exportPath "$RUNNER_TEMP/ios-export" -exportOptionsPlist "$RUNNER_TEMP/RunAnalytics-ExportOptions.plist"
+      - name: Verify archived version, build number and encryption declaration
+        run: |
+          set -euo pipefail
+          PLIST="$RUNNER_TEMP/AITracker.xcarchive/Products/Applications/AITracker.app/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")" = '1.3'
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")" = '72'
+          test "$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$PLIST")" = 'false'
+      - name: Upload to App Store Connect for TestFlight only
+        env:
+          API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          API_ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          API_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          printf '%s' "$API_PRIVATE_KEY" > "$HOME/.appstoreconnect/private_keys/AuthKey_$API_KEY_ID.p8"
+          xcrun altool --upload-app --type ios --file "$RUNNER_TEMP/ios-export/AITracker.ipa" --apiKey "$API_KEY_ID" --apiIssuer "$API_ISSUER" 2>&1 | tee "$RUNNER_TEMP/testflight-upload.log"
+          node apps/ios/scripts/verify-testflight-build.mjs --receipt "$RUNNER_TEMP/testflight-upload.log"
+      - name: Remove temporary signing material
+        if: always()
+        env:
+          API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+        run: |
+          security delete-keychain "$RUNNER_TEMP/aitracker-signing.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/distribution.p12" "$RUNNER_TEMP/aitracker.mobileprovision" "$RUNNER_TEMP/profile.plist"
+          rm -f "$RUNNER_TEMP/distribution-certificate.pem" "$RUNNER_TEMP/RunAnalytics-ExportOptions.plist"
+          rm -f "$RUNNER_TEMP/runanalytics-profiles/app.mobileprovision" "$RUNNER_TEMP/runanalytics-profiles/widget.mobileprovision"
+          rmdir "$RUNNER_TEMP/runanalytics-profiles" 2>/dev/null || true
+          for PROFILE_UUID in "${RUNANALYTICS_APP_PROFILE:-}" "${RUNANALYTICS_WIDGET_PROFILE:-}"; do
+            if [[ "$PROFILE_UUID" =~ ^[0-9A-Fa-f-]{36}$ ]]; then
+              rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+            fi
+          done
+          if [[ "${API_KEY_ID:-}" =~ ^[A-Za-z0-9]+$ ]]; then
+            rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_$API_KEY_ID.p8"
+          fi
+  verify-and-distribute:
+    needs: [preflight, upload]
+    if: always() && needs.preflight.result == 'success' && (needs.upload.result == 'success' || (needs.preflight.outputs.build_exists == 'true' && needs.upload.result == 'skipped'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a813907577cdf8eb00577f33a62db540a00e7ed3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm Apple processing and exact internal group membership
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from 'node:fs';
+          import { appleAPI } from './apps/ios/scripts/prepare-testflight-signing.mjs';
+          import { waitForBuild } from './apps/ios/scripts/verify-testflight-build.mjs';
+          import { chooseInternalGroup, assignInternalTesters } from './apps/ios/scripts/testflight-testers.mjs';
+          const api = appleAPI(process.env);
+          const build = await waitForBuild(api, '72', '1.3');
+          const message = `TestFlight 1.3 (72): ${build.state}. App Store Connect build ID: ${build.buildID}.`;
+          console.log(message);
+          const groups = await api('GET', `/v1/apps/${encodeURIComponent(build.appID)}/betaGroups?limit=200&fields%5BbetaGroups%5D=name,isInternalGroup,hasAccessToAllBuilds,publicLinkEnabled`);
+          if (!Array.isArray(groups.data) || groups.links?.next) throw new Error('Could not verify complete beta group list');
+          const group = chooseInternalGroup(groups.data);
+          if (group.attributes.name !== 'AITracker Internal') throw new Error('Refusing to assign to any group other than AITracker Internal');
+          const allowedPath = `/v1/betaGroups/${encodeURIComponent(group.id)}/relationships/builds`;
+          const restrictedAPI = (method, path, body) => {
+            if (method !== 'GET' && (method !== 'POST' || path !== allowedPath || body?.data?.length !== 1 || body.data[0].id !== build.buildID || body.data[0].type !== 'builds')) throw new Error('Unexpected Apple write operation');
+            return api(method, path, body);
+          };
+          const assigned = await assignInternalTesters(restrictedAPI, build);
+          if (assigned.groupID !== group.id || assigned.groupName !== 'AITracker Internal') throw new Error('Incorrect internal group');
+          const assignment = 'TestFlight 1.3 (72) is assigned to internal group "AITracker Internal".';
+          console.log(assignment);
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${message}\n${assignment}\n`);
+          NODE
