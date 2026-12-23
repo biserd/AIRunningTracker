@@ -9912,8 +9912,8 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
   notificationDeliveryWorker.start();
   const {startApplePush}=await import('./services/applePush');
   startApplePush();
-  if(runtime?.schedulerDatabase && !isMigrationStaging()){
-    const db=runtime.schedulerDatabase;
+  if(isCloudflareRuntime() && !isMigrationStaging()){
+    const db=runtime?.schedulerDatabase ?? (await import("./d1/runtimeDatabase")).applicationSqlDatabase;
     const {testRecapTick}=await import("./services/postRunDelivery");
     setInterval(()=>void testRecapTick(db,id=>stravaWebhookService.generateUnsubscribeToken(id))
       .catch(()=>console.warn("[PostRun] Preview request unavailable")),60000).unref();

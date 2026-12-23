@@ -171,6 +171,18 @@ export function registerRunningFeed(app:Express,deps:{authenticate:RequestHandle
   garminExportApproved?:()=>boolean;
   recorded5k?:(owner:number, rows:FeedRun[],year:number,now:Date)=>Promise<void>}){
   const read=async(userId:number)=>new RunningFeed(await deps.db()).read(userId);
+  const withRecaps=async(userId:number,activities:FeedRun[])=>{
+      const ids=activities.flatMap(r=>r.stravaRecordId?[r.stravaRecordId]:[]);
+      if(ids.length){
+        try{
+          const rows=await (await deps.db()).prepare(`SELECT activity_id,tip FROM post_run_recaps WHERE user_id=? AND activity_id IN (${ids.map(()=>"?").join(",")}) AND tip IS NOT NULL ORDER BY created_at`)
+            .bind(userId,...ids).all<{activity_id:number;tip:string}>();
+          const tips=new Map(rows.results.map(r=>[r.activity_id,r.tip]));
+          for(const run of activities)if(run.stravaRecordId)run.coachingTip=tips.get(run.stravaRecordId)??run.coachingTip;
+        }catch{ /* Keep the base feed available during migration. */ }
+      }
+      return activities;
+  };
   app.get(yearReviewEditorialPath,deps.authenticate,async(_req,res)=>{
     res.set({'Cache-Control':'private, no-store','X-Robots-Tag':'noindex'});
     return res.json({tone:await selectYearReviewTone()});
@@ -223,7 +235,7 @@ export function registerRunningFeed(app:Express,deps:{authenticate:RequestHandle
   app.get('/api/runs/overview',deps.authenticate,async(req,res)=>{
     res.set('Cache-Control','private, no-store');const range=String(req.query.range||'30days');
     if(!['7days','30days','3months','6months','year','1year'].includes(range))return res.status(400).json({message:'Invalid date range.'});
-    try{const feed=await read((req as any).user.id);return res.json({...runningOverview(feed.all,feed.unitPreference,range,deps.now?.()||new Date()),recent:feed.visible.slice(0,10),garminConnected:feed.garminConnected,stravaConnected:feed.stravaConnected,unitPreference:feed.unitPreference});}
+    try{const feed=await read((req as any).user.id);return res.json({...runningOverview(feed.all,feed.unitPreference,range,deps.now?.()||new Date()),recent:await withRecaps((req as any).user.id,feed.visible.slice(0,10)),garminConnected:feed.garminConnected,stravaConnected:feed.stravaConnected,unitPreference:feed.unitPreference});}
     catch{return res.status(503).json({message:'Your running overview is temporarily unavailable.'});}
   });
   app.get('/api/runs/calendar',deps.authenticate,async(req,res)=>{
@@ -250,15 +262,7 @@ export function registerRunningFeed(app:Express,deps:{authenticate:RequestHandle
       if(linked!==null&&(!Number.isSafeInteger(linked)||linked<1))return res.status(400).json({message:"Invalid run."});
       const filtered=feed.visible.filter(run=>(linked===null||run.stravaRecordId===linked)&&(min===undefined||run.distance>=min*divisor)&&(max===undefined||run.distance<=max*divisor)&&(!start||run.startDate>=start)&&(!end||run.startDate<=end+'T23:59:59.999Z'));
       const activities=filtered.slice((page-1)*pageSize,page*pageSize);
-      const ids=activities.flatMap(r=>r.stravaRecordId?[r.stravaRecordId]:[]);
-      if(ids.length){
-        try{
-          const rows=await (await deps.db()).prepare(`SELECT activity_id,tip FROM post_run_recaps WHERE user_id=? AND activity_id IN (${ids.map(()=>"?").join(",")}) AND tip IS NOT NULL ORDER BY created_at`)
-            .bind((req as any).user.id,...ids).all<{activity_id:number;tip:string}>();
-          const tips=new Map(rows.results.map(r=>[r.activity_id,r.tip]));
-          for(const run of activities)if(run.stravaRecordId)run.coachingTip=tips.get(run.stravaRecordId)??run.coachingTip;
-        }catch{ /* Keep the base feed available during migration. */ }
-      }
+      await withRecaps((req as any).user.id,activities);
       return res.json({activities,total:filtered.length,page,pageSize,totalPages:Math.ceil(filtered.length/pageSize),freeTier:feed.freeTier,unitPreference:feed.unitPreference,garminConnected:feed.garminConnected,stravaConnected:feed.stravaConnected});
     }catch{return res.status(503).json({message:'Your activities are temporarily unavailable.'});}
   });

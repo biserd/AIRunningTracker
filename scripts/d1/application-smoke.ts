@@ -155,7 +155,16 @@ try {
     assert.equal(run.averageHeartrate,null);
     assert.equal(run.grade,null);
   }
+  const recap="8ec66bbc-fb22-4a31-a19c-9e4eb3f38537";
+  sqlite.prepare("INSERT INTO post_run_recaps(id,user_id,activity_id,free,state,tip,created_at,accepted_at) VALUES(?,1,10,1,'accepted','A verified pacing tip',?,?)").run(recap,Date.now(),Date.now());
+  const exact=await (await request('/api/runs?stravaRecordId=10')).json();
+  assert.equal(exact.activities.length,1);
+  assert.equal(exact.activities[0].coachingTip,'A verified pacing tip');
+  assert.equal((await request('/api/post-run/events','POST',{recap,activity:10,platform:'ios',event:'viewed'})).status,200);
+  assert.ok(sqlite.prepare('SELECT viewed_at FROM post_run_recaps WHERE id=?').get(recap)?.viewed_at);
+  assert.equal((await request('/api/admin/post-run')).status,403);
   const summary=await (await request('/api/activities/10')).json();
+  assert.equal(summary.activity.coachingTip,'A verified pacing tip');
   assert.ok(summary.activity.coachingTip);
   assert.equal(summary.activity.deepDiveLocked,true);
   for(const key of ['lapsData','polyline','streamsData','averageHeartrate','cachedGrade'])assert.ok(!(key in summary.activity),key);
@@ -168,6 +177,7 @@ try {
   // Admin reads must work through the strict D1 parameter boundary, not just PG.
   assert.equal((await request('/api/admin/performance')).status,403);
   sqlite.exec('UPDATE users SET is_admin=1 WHERE id=1');
+  assert.equal((await request('/api/admin/post-run')).status,200);
   sqlite.prepare("INSERT INTO performance_logs(user_id,endpoint,method,status_code,elapsed_time,timestamp,error_message) VALUES(1,'/synthetic','GET',500,12001,?,'Synthetic error')").run(new Date().toISOString());
   const statsResponse=await request('/api/admin/stats');assert.equal(statsResponse.status,200);
   const stats=await statsResponse.json();
