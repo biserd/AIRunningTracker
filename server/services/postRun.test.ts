@@ -44,6 +44,25 @@ test("unit consistency, split evidence, safe owned link and plain text",()=>{
   assert.match(mail.html,/&lt;user&gt;/);
   assert.match(mail.text,/Stop post-run emails/);
 });
+test("recap presentation is self-contained if the email client drops the document wrapper",()=>{
+  const mail=recapEmail(runCard(run,[],null,false),"Runner <sample>",123,"abc","unsubscribe");
+  const fragment=mail.html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1];
+  assert.ok(fragment);
+  assert.match(fragment,/<table[^>]+role="presentation"[^>]+bgcolor="#fbf5ed"/);
+  for(const element of fragment.matchAll(/<(?:p|h1|h2|strong|span|a)\b[^>]*>/g)){
+    assert.match(element[0],/font-family:Arial,Helvetica,sans-serif;/,element[0]);
+    assert.match(element[0],/font-size:/,element[0]);
+    assert.match(element[0],/color:/,element[0]);
+  }
+  for(const background of ["#fbf5ed","#ffffff","#edf8f5","#fff4e9","#bd3b00"]){
+    assert.ok(fragment.includes(`bgcolor="${background}"`),background);
+    assert.ok(fragment.includes(`background-color:${background}`),background);
+  }
+  assert.doesNotMatch(fragment,/\bfont:|\bbackground:|display:(?:grid|flex)/);
+  assert.match(fragment,/href="https:\/\/aitracker\.run\/activity\/123\?recap=abc"/);
+  assert.match(fragment,/href="https:\/\/aitracker\.run\/api\/notifications\/unsubscribe\?token=unsubscribe&amp;recap=abc"/);
+  assert.match(fragment,/Runner &lt;sample&gt;/);
+});
 test("no invented comparisons or missing heart rate",()=>{
   const card=runCard({...run,average_heartrate:null},[],null,true);
   assert.match(card.observation,/benchmark/);

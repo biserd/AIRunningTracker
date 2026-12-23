@@ -64,17 +64,55 @@ export function recapEmail(card:ReturnType<typeof runCard>, name:string, activit
   const progress=card.weekly+(card.highlight!==card.observation?" · "+card.highlight:"");
   const cta="See my run & coaching tip";
   const text=[intro,card.metrics.map(([key,value])=>key+": "+value).join(" · "),progress,...sections.map(([k,v])=>k+": "+v),cta+": "+url,"Open in Run Analytics or sign in on the web. No trial required.","Stop post-run emails: "+unsubscribe].join("\n\n");
-  const html=`<!doctype html><html lang="en"><body style="margin:0;background:#fff8ef;color:#252627;font:16px/1.5 Arial,sans-serif">
-  <div style="max-width:540px;margin:auto;padding:24px 18px">
-  <b style="color:#ae3e09">RUN ANALYTICS / POST-RUN</b>
-  <p>${escape(intro)}</p>
-  <h1 style="font-size:28px;margin:0 0 8px">${escape(card.metrics[0][1])} in ${escape(card.metrics[1][1])}</h1>
-  <p>${card.metrics.slice(2).map(([key,value])=>escape(key)+" <b>"+escape(value)+"</b>").join(" · ")}</p>
-  <p style="color:#57514b">${escape(progress)}</p>
-  ${sections.map(([key,value],i)=>`<div style="padding:14px 18px;margin:10px 0;border-left:4px solid ${i===1?"#057568":"#c74100"};background:#fff"><h2 style="font-size:17px;margin:0 0 4px">${escape(key)}</h2>${escape(value)}</div>`).join("")}
-  <a style="display:block;text-align:center;padding:14px;background:#bd3b00;color:white;text-decoration:none;border-radius:9px;font-weight:bold;margin-top:20px" href="${escape(url)}">${escape(cta)}</a>
-  <p style="font-size:14px">Open in Run Analytics or sign in on the web. No trial required.</p>
-  <a style="font-size:14px;color:#5b5147" href="${escape(unsubscribe)}">Stop post-run emails</a>
-  </div></body></html>`;
+  // Webmail and provider previews can render only the contents of <body>.
+  // Keep every text style and background inside the message, using table
+  // attributes and inline longhand CSS that don't depend on inherited styles.
+  const font="font-family:Arial,Helvetica,sans-serif;";
+  const regular=font+"font-size:16px;line-height:24px;color:#252627;";
+  const muted=font+"font-size:14px;line-height:21px;color:#57514b;";
+  const table='role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"';
+  const metricText=card.metrics.slice(2).map(([key,value])=>
+    `<span style="${muted}display:inline-block;white-space:nowrap;padding:0 12px 0 0;">${escape(key)} <strong style="${regular}font-weight:700;">${escape(value)}</strong></span>`).join(" ");
+  const panels=sections.map(([key,value],i)=>{
+    const color=i===1?"#05675b":"#a43c09";
+    const surface=i===1?"#edf8f5":i===2?"#fff4e9":"#ffffff";
+    return `<tr><td style="padding:0 0 12px 0;">
+      <table ${table} style="width:100%;border-collapse:separate;">
+        <tr><td bgcolor="${surface}" style="background-color:${surface};border-left:4px solid ${color};border-radius:8px;padding:16px 18px;${regular}">
+          <h2 style="${font}font-size:18px;line-height:24px;font-weight:700;color:${color};margin:0 0 6px 0;">${escape(key)}</h2>
+          <p style="${regular}margin:0;">${escape(value)}</p>
+        </td></tr>
+      </table>
+    </td></tr>`;
+  }).join("");
+  const html=`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;padding:0;background-color:#fbf5ed;${regular}">
+<table ${table} bgcolor="#fbf5ed" style="width:100%;background-color:#fbf5ed;${regular}">
+  <tr><td align="center" bgcolor="#fbf5ed" style="background-color:#fbf5ed;padding:24px 12px;${regular}">
+    <!--[if mso]><table role="presentation" width="560" align="center" cellspacing="0" cellpadding="0" border="0"><tr><td><![endif]-->
+    <table ${table} align="center" style="width:100%;max-width:560px;border-collapse:separate;${regular}">
+      <tr><td bgcolor="#ffffff" style="background-color:#ffffff;border-top:4px solid #c74100;border-radius:10px;padding:24px 20px;${regular}">
+        <p style="${font}font-size:12px;line-height:18px;font-weight:700;letter-spacing:1px;color:#a43c09;margin:0 0 14px 0;">RUN ANALYTICS / POST-RUN</p>
+        <p style="${regular}margin:0 0 14px 0;">${escape(intro)}</p>
+        <h1 style="${font}font-size:30px;line-height:37px;font-weight:700;color:#252627;margin:0 0 8px 0;">${escape(card.metrics[0][1])} in ${escape(card.metrics[1][1])}</h1>
+        <p style="${regular}margin:0;">${metricText}</p>
+        <p style="${muted}border-top:1px solid #eaded3;padding-top:14px;margin:16px 0 0 0;">${escape(progress)}</p>
+      </td></tr>
+      <tr><td style="height:16px;font-size:1px;line-height:16px;">&nbsp;</td></tr>
+      ${panels}
+      <tr><td align="center" style="padding:4px 0 0 0;${regular}">
+        <table ${table} bgcolor="#bd3b00" style="width:100%;background-color:#bd3b00;border-radius:8px;">
+          <tr><td align="center" bgcolor="#bd3b00" style="background-color:#bd3b00;border-radius:8px;mso-padding-alt:14px 20px;">
+            <a href="${escape(url)}" style="${font}display:block;color:#ffffff;font-size:16px;line-height:24px;font-weight:700;text-decoration:none;padding:14px 20px;border-radius:8px;">${escape(cta)}</a>
+          </td></tr>
+        </table>
+        <p style="${muted}text-align:center;margin:12px 0 20px 0;">Open in Run Analytics or sign in on the web. No trial required.</p>
+        <p style="${muted}text-align:center;margin:0;"><a href="${escape(unsubscribe)}" style="${muted}text-decoration:underline;">Stop post-run emails</a></p>
+      </td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table></body></html>`;
   return {subject,text,html};
 }
