@@ -1,6 +1,78 @@
 import XCTest
 import UIKit
 final class StandaloneTests:XCTestCase {
+    func testBrandedOpeningWhileLoading() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--test-opening-preview"]
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["opening-run-analytics"].firstMatch.waitForExistence(timeout: 6))
+        capture("Branded running-track launch, light appearance")
+        XCTAssertTrue(app.buttons["Email me a sign-in link"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.descendants(matching: .any)["opening-run-analytics"].firstMatch.exists)
+    }
+
+    func testOpeningReducedMotionAtAccessibilityTextSize() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--test-opening-preview", "--test-dark-accessibility", "--test-reduced-motion"]
+        app.launch()
+        let status = app.descendants(matching: .any)["opening-run-analytics"].firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: 6))
+        XCTAssertTrue(status.isHittable)
+        capture("Static opening artwork, dark appearance and accessibility size 5")
+        XCTAssertTrue(app.buttons["Email me a sign-in link"].waitForExistence(timeout: 15))
+    }
+
+    func testDashboardRefreshHintSupportsPullAndTap() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--test-standalone", "--test-home-refresh"]
+        app.launch()
+        let refresh = app.buttons["dashboard-refresh"]
+        XCTAssertTrue(refresh.waitForExistence(timeout: 10))
+        XCTAssertTrue(refresh.isHittable)
+        capture("Dashboard with visible pull-to-refresh hint")
+        let start = refresh.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 240)))
+        let updated = NSPredicate(format: "value BEGINSWITH %@", "Updated")
+        expectation(for: updated, evaluatedWith: refresh)
+        waitForExpectations(timeout: 6)
+        capture("Dashboard after native pull-to-refresh")
+        app.terminate()
+        app.launchArguments.append("--test-dark-accessibility")
+        app.launch()
+        XCTAssertTrue(refresh.waitForExistence(timeout: 10))
+        capture("Refresh hint at accessibility size 5")
+        refresh.tap()
+        expectation(for: updated, evaluatedWith: refresh)
+        waitForExpectations(timeout: 6)
+    }
+
+    func testDiscardBesidePauseAndConfirmationPreservesDraftOnCancel() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--test-standalone", "--test-run-display", "--test-run-active"]
+        app.launch()
+        let pause = app.buttons["run-pause-resume"]
+        let discard = app.buttons["discard-phone-run"]
+        XCTAssertTrue(pause.waitForExistence(timeout: 10))
+        XCTAssertTrue(discard.isHittable)
+        XCTAssertGreaterThanOrEqual(discard.frame.height, 44)
+        XCTAssertEqual(pause.frame.midY, discard.frame.midY, accuracy: 4)
+        capture("Discard beside pause, all recording controls visible")
+        discard.tap()
+        let confirmation = app.alerts["Discard this unfinished run?"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        capture("Confirmation before destructive action")
+        confirmation.buttons["Cancel"].tap()
+        XCTAssertEqual(pause.label, "Pause")
+        pause.tap()
+        XCTAssertEqual(pause.label, "Resume")
+        XCTAssertTrue(discard.isHittable)
+        discard.tap()
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons["Discard run"].tap()
+        XCTAssertTrue(app.buttons["start-phone-run"].waitForExistence(timeout: 8))
+        XCTAssertFalse(discard.exists)
+    }
+
     func testNewRunnerCanContinueWithoutOpeningConnections() {
         let app=XCUIApplication()
         app.launchArguments=["--test-standalone", "--test-first-run-setup"]
@@ -99,6 +171,7 @@ final class StandaloneTests:XCTestCase {
         XCTAssertTrue(pause.waitForExistence(timeout: 10))
         XCTAssertTrue(pause.isHittable)
         XCTAssertTrue(finish.isHittable)
+        XCTAssertTrue(app.buttons["discard-phone-run"].isHittable)
         XCTAssertGreaterThanOrEqual(finish.frame.height, 44)
         capture("Recording controls in dark appearance with accessibility size 5")
         pause.tap()

@@ -22,7 +22,7 @@ enum RunDesign {
 
 /// Styling only: Button still supplies system focus, roles and accessibility traits.
 struct RunActionStyle: ButtonStyle {
-    enum Prominence { case primary, secondary }
+    enum Prominence { case primary, secondary, destructive }
     var prominence: Prominence = .primary
     @Environment(\.isEnabled) private var enabled
 
@@ -34,7 +34,7 @@ struct RunActionStyle: ButtonStyle {
             .padding(.horizontal, RunDesign.gap)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: RunDesign.actionHeight)
-            .foregroundStyle(primary ? RunDesign.actionLabel : enabled ? Color.primary : Color.secondary)
+            .foregroundStyle(primary ? RunDesign.actionLabel : enabled ? (prominence == .destructive ? RunBrand.rose : Color.primary) : Color.secondary)
             .background(primary ? RunDesign.action : RunDesign.inset, in: RoundedRectangle(cornerRadius: RunDesign.radius))
             .opacity(configuration.isPressed ? 0.83 : 1)
             .contentShape(.interaction, RoundedRectangle(cornerRadius: RunDesign.radius))

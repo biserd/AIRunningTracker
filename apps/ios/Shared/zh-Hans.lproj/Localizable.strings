@@ -1125,3 +1125,5 @@
 "Training plan: {0}" = "训练计划：{0}";
 "Show original" = "查看原文";
 "Translate workout" = "翻译训练内容";
+"Pull down to refresh" = "下拉刷新";
+"Refresh running data" = "刷新跑步数据";

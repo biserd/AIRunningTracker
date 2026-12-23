@@ -231,8 +231,20 @@ import Combine
         UserDefaults.standard.set(true,forKey:"native-setup-"+onboarding.appAccountToken)
         setupComplete=true
     }
-    func refreshRuns() async {
+    func refreshRuns(manual: Bool = false) async {
         #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--test-standalone"),
+           ProcessInfo.processInfo.arguments.contains("--test-home-refresh"), manual {
+            // A manual refresh response for UI tests; never contact a real account.
+            guard !refreshingRuns else { return }
+            refreshingRuns = true
+            defer { refreshingRuns = false }
+            try? await Task.sleep(for: .milliseconds(350))
+            var feed = runFeed ?? NativeRunFeed(activities: [], total: 0, totalPages: 1, page: 1, unitPreference: "km")
+            feed.fetchedAt = Date()
+            runFeed = feed
+            return
+        }
         if ProcessInfo.processInfo.arguments.contains("--test-adaptive-layout") || ProcessInfo.processInfo.arguments.contains("--test-standalone") { return }
         #endif
         guard !needsSignIn,onboarding != nil else { return }

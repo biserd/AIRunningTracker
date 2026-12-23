@@ -31,6 +31,8 @@ final class LocalizationTests: XCTestCase {
                 "Rest day",
                 "Training plan: {0}",
                 "{0}  /  YEAR IN REVIEW",
+                "Pull down to refresh",
+                "Refresh running data",
             ] {
                 let localized = try XCTUnwrap(strings[key], code + " " + key)
                 if code != "en" { XCTAssertNotEqual(localized, key, code + " " + key) }

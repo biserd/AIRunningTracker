@@ -1125,3 +1125,5 @@
 "Training plan: {0}" = "Träningsplan: {0}";
 "Show original" = "Visa original";
 "Translate workout" = "Översätt pass";
+"Pull down to refresh" = "Dra ned för att uppdatera";
+"Refresh running data" = "Uppdatera löpdata";

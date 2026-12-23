@@ -20,6 +20,10 @@ on:
         description: Build the full app and run the Year in Review and Run navigation regression tests
         type: boolean
         default: false
+      run_home_only:
+        description: Build the full app and verify startup, run controls, dashboard refresh, and adaptive run history
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -50,6 +54,7 @@ jobs:
           SIMULATOR_CLASS: ${{ matrix.device }}
           GARMIN_ONLY: ${{ inputs.garmin_only }}
           RECAP_ONLY: ${{ inputs.recap_only }}
+          RUN_HOME_ONLY: ${{ inputs.run_home_only }}
         run: |
           DEVICE_ID=$(xcrun simctl list devices available -j | python3 -c 'import json,os,re,sys
           data=json.load(sys.stdin)["devices"]
@@ -75,7 +80,9 @@ jobs:
           xcrun simctl list devices available | grep "$DEVICE_ID"
           echo "RECAP_SIMULATOR_ID=$DEVICE_ID" >> "$GITHUB_ENV"
           TEST_SCOPE=()
-          if [[ "$GITHUB_REF" == refs/heads/codex/store-discovery-dec20 ]]; then
+          if [[ "$RUN_HOME_ONLY" == true ]]; then
+            TEST_SCOPE+=("-only-testing:AITrackerUITests/StandaloneTests" "-only-testing:AITrackerUITests/RunHistoryUITests" "-only-testing:AITrackerTests/LocalizationTests")
+          elif [[ "$GITHUB_REF" == refs/heads/codex/store-discovery-dec20 ]]; then
             TEST_SCOPE+=("-only-testing:AITrackerTests/LocalizationTests" "-only-testing:AITrackerUITests/LocalizationUITests" "-only-testing:AITrackerTests/NativeOfferPresentationTests")
             TEST_SCOPE+=("-only-testing:AITrackerTests/FreeAnalysisTests" "-only-testing:AITrackerTests/ContractTests" "-only-testing:AITrackerUITests/FreeAnalysisUITests" "-only-testing:AITrackerUITests/ProductJourneyUITests" "-only-testing:AITrackerUITests/YearInReviewUITests")
           elif [[ "$GITHUB_REF" == refs/heads/codex/ios-13-conversion ]]; then
@@ -88,7 +95,7 @@ jobs:
           # Keep the app's offline fixture and inspected files on the named simulator.
           xcodebuild -project AITracker.xcodeproj -scheme AITracker -destination "platform=iOS Simulator,id=$DEVICE_ID" -parallel-testing-enabled NO -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO "${TEST_SCOPE[@]}" test
       - name: Verify the actual silent and scored reel exports
-        if: ${{ !inputs.garmin_only && github.ref != 'refs/heads/codex/ios-13-conversion' && github.ref != 'refs/heads/codex/store-discovery-dec20' }}
+        if: ${{ !inputs.garmin_only && !inputs.run_home_only && github.ref != 'refs/heads/codex/ios-13-conversion' && github.ref != 'refs/heads/codex/store-discovery-dec20' }}
         working-directory: apps/ios
         run: |
           # xcodebuild can shut down this simulator after the test runner exits.

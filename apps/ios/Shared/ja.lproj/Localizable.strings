@@ -1125,3 +1125,5 @@
 "Training plan: {0}" = "練習プラン：{0}";
 "Show original" = "原文を表示";
 "Translate workout" = "練習内容を翻訳";
+"Pull down to refresh" = "下に引いて更新";
+"Refresh running data" = "ランニングデータを更新";

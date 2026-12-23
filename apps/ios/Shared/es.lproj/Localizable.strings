@@ -1125,3 +1125,5 @@
 "Training plan: {0}" = "Plan de entrenamiento: {0}";
 "Show original" = "Ver original";
 "Translate workout" = "Traducir entrenamiento";
+"Pull down to refresh" = "Desliza hacia abajo para actualizar";
+"Refresh running data" = "Actualizar datos de carrera";

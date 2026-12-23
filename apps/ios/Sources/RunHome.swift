@@ -172,6 +172,11 @@ struct RunHome: View {
     private func home(wide: Bool) -> some View {
             List {
                 if recorder.draft == nil {
+                    Section {
+                        dashboardRefresh
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                    }
                     if watchFirst {
                         Section {
                             GarminWatchPanel(miles: miles) { run in
@@ -302,14 +307,12 @@ struct RunHome: View {
                     Button { settingsSheet = true } label: {
                         Image(systemName: "gearshape").frame(minWidth: RunDesign.minimumTarget, minHeight: RunDesign.minimumTarget)
                     }.accessibilityLabel("Run settings").accessibilityIdentifier("run-toolbar-settings")
-                    if recorder.draft != nil {
-                        Menu { Button("Discard run", role: .destructive) { discard = true } } label: {
-                            Image(systemName: "ellipsis.circle").frame(minWidth: RunDesign.minimumTarget, minHeight: RunDesign.minimumTarget)
-                        }.accessibilityLabel("More run options")
-                    }
                 }
             }
-            .refreshable { await store.refreshRuns() }
+            .refreshable {
+                if recorder.draft == nil { await store.refreshRuns(manual: true) }
+                else { await store.refreshRuns() }
+            }
             .onChange(of: recorder.draft?.id) { _, _ in
                 name = RunCopy.t("Phone run")
                 effort = 0
@@ -348,9 +351,40 @@ struct RunHome: View {
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Keep paused") { finishSheet = false } } }
                 }.presentationDetents([.large])
             }
-            .confirmationDialog("Discard this unfinished run?", isPresented: $discard, titleVisibility: .visible) {
-                Button("Discard run", role: .destructive) { recorder.discard() }
+    }
+
+    private var dashboardRefresh: some View {
+        Button {
+            Task { await store.refreshRuns(manual: true) }
+        } label: {
+            HStack(alignment: .center, spacing: 8) {
+                if store.refreshingRuns {
+                    ProgressView().accessibilityHidden(true)
+                } else {
+                    Image(systemName: "arrow.down").accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(store.refreshingRuns ? RunCopy.t("Refreshing running data…") : RunCopy.t("Pull down to refresh"))
+                        .font(.footnote.weight(.medium))
+                    if let time = store.runFeed?.fetchedAt {
+                        Text(RunCopy.t("Updated {0}", time.formatted(.dateTime.hour().minute())))
+                            .font(.caption2)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
             }
+            .frame(maxWidth: .infinity, minHeight: RunDesign.minimumTarget, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(RunDesign.mutedText)
+        .disabled(store.refreshingRuns)
+        .accessibilityLabel(RunCopy.t("Refresh running data"))
+        .accessibilityHint(RunCopy.t("Pull down to refresh"))
+        .accessibilityValue(store.refreshingRuns ? RunCopy.t("Refreshing running data…") :
+            (store.runFeed?.fetchedAt.map { RunCopy.t("Updated {0}", $0.formatted(.dateTime.hour().minute())) } ?? ""))
+        .accessibilityIdentifier("dashboard-refresh")
     }
 
     private var selectedRun: NativeRun? {
@@ -435,13 +469,30 @@ struct RunHome: View {
                     draft.running ? recorder.pause() : recorder.startOrResume()
                 }
                 .buttonStyle(RunActionStyle()).accessibilityIdentifier("run-pause-resume")
+                Button(role: .destructive) { discard = true } label: {
+                    if typeSize.isAccessibilitySize {
+                        Image(systemName: "trash")
+                    } else {
+                        Label("Discard run", systemImage: "trash")
+                    }
+                }
+                .buttonStyle(RunActionStyle(prominence: .destructive))
+                .frame(maxWidth: typeSize.isAccessibilitySize ? 92 : .infinity)
+                .accessibilityLabel("Discard run")
+                .accessibilityIdentifier("discard-phone-run")
+                .alert("Discard this unfinished run?", isPresented: $discard) {
+                    Button("Cancel", role: .cancel) { }
+                    Button("Discard run", role: .destructive) { recorder.discard() }
+                }
+            }
+            HStack(spacing: 8) {
                 if !typeSize.isAccessibilitySize { lapButton(draft) }
+                Button("Finish") {
+                    recorder.pause()
+                    finishSheet = true
+                }
+                .buttonStyle(RunActionStyle(prominence: .secondary)).accessibilityIdentifier("finish-phone-run")
             }
-            Button("Finish") {
-                recorder.pause()
-                finishSheet = true
-            }
-            .buttonStyle(RunActionStyle(prominence: .secondary)).accessibilityIdentifier("finish-phone-run")
         }
         .padding(.horizontal, RunDesign.insetPadding).padding(.vertical, 8)
         .frame(maxWidth: RunDesign.readableWidth).frame(maxWidth: .infinity)

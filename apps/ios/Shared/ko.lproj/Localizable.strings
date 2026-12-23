@@ -1125,3 +1125,5 @@
 "Training plan: {0}" = "훈련 계획: {0}";
 "Show original" = "원문 보기";
 "Translate workout" = "훈련 번역";
+"Pull down to refresh" = "아래로 당겨 새로고침";
+"Refresh running data" = "러닝 데이터 새로고침";

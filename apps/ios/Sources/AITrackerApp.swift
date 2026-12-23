@@ -10,7 +10,7 @@ import SwiftUI
     var body: some Scene {
         WindowGroup {
             Group {
-                if store.loading { ProgressView("Opening RunAnalytics…") }
+                if store.loading { RunOpeningView() }
                 else if store.needsSignIn { SignInView() }
                 else if !store.setupComplete && !ProcessInfo.processInfo.arguments.contains("--test-adaptive-layout") { NativeOnboardingView() }
                 else { CoachTabs() }
@@ -33,6 +33,13 @@ import SwiftUI
             .onChange(of: store.busy) { _, _ in store.processPendingSignIn() }
             .task {
                 #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("--test-opening-preview") {
+                    // Offline screenshot fixture only. Release startup has no minimum delay.
+                    guard store.loading else { return }
+                    try? await Task.sleep(for: .seconds(8))
+                    store.loading = false
+                    return
+                }
                 if ProcessInfo.processInfo.arguments.contains("--test-sign-in-screen") {
                     store.loading = false
                     return
