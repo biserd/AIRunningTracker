@@ -1127,3 +1127,9 @@
 "Translate workout" = "Traduci allenamento";
 "Pull down to refresh" = "Scorri verso il basso per aggiornare";
 "Refresh running data" = "Aggiorna i dati di corsa";
+"Waiting for location permission…" = "In attesa dell’autorizzazione alla posizione…";
+"GPS ready" = "GPS pronto";
+"Time and distance start after the countdown." = "Il tempo e la distanza iniziano dopo il conto alla rovescia.";
+"Starting in {0}" = "Inizio tra {0}";
+"No reliable GPS signal yet" = "Segnale GPS non ancora affidabile";
+"Move outdoors with a clear view of the sky." = "Vai all’aperto in un luogo con cielo libero.";

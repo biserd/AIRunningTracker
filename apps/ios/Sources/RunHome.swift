@@ -159,6 +159,12 @@ struct RunHome: View {
         .onChange(of: recorder.draft?.id) { _, id in
             if id != nil { historyPath = [] }
         }
+        .onChange(of: historyPath) { _, path in
+            if !path.isEmpty { recorder.cancelPreparation() }
+        }
+        .sheet(isPresented: Binding(get: { recorder.isPreparing }, set: { if !$0 { recorder.cancelPreparation() } })) {
+            RunGPSPreparationView(recorder: recorder)
+        }
     }
 
     private func nativeStackPath(wide: Bool) -> Binding<[NativeRunRoute]> {
@@ -242,7 +248,7 @@ struct RunHome: View {
                             }
                             Button("Start run") { recorder.startOrResume() }
                                 .buttonStyle(RunActionStyle())
-                                .disabled(!recorder.storageReady || !recorder.profileUnitsReady).accessibilityIdentifier("start-phone-run")
+                                .disabled(!recorder.storageReady || !recorder.profileUnitsReady || recorder.isPreparing).accessibilityIdentifier("start-phone-run")
                             if typeSize.isAccessibilitySize {
                                 Text("Track distance, pace and time. Your route stays on this device.").foregroundStyle(RunDesign.mutedText)
                             }

@@ -1127,3 +1127,9 @@
 "Translate workout" = "練習内容を翻訳";
 "Pull down to refresh" = "下に引いて更新";
 "Refresh running data" = "ランニングデータを更新";
+"Waiting for location permission…" = "位置情報の許可を待っています…";
+"GPS ready" = "GPS 準備完了";
+"Time and distance start after the countdown." = "カウントダウン後に時間と距離の計測を開始します。";
+"Starting in {0}" = "あと {0} 秒で開始";
+"No reliable GPS signal yet" = "まだ安定した GPS 信号がありません";
+"Move outdoors with a clear view of the sky." = "空がよく見える屋外に移動してください。";

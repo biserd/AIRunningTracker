@@ -1127,3 +1127,9 @@
 "Translate workout" = "翻译训练内容";
 "Pull down to refresh" = "下拉刷新";
 "Refresh running data" = "刷新跑步数据";
+"Waiting for location permission…" = "等待位置权限…";
+"GPS ready" = "GPS 已就绪";
+"Time and distance start after the countdown." = "倒计时结束后才开始记录时间和距离。";
+"Starting in {0}" = "{0} 秒后开始";
+"No reliable GPS signal yet" = "尚未获得可靠的 GPS 信号";
+"Move outdoors with a clear view of the sky." = "请移步到视野开阔、无遮挡的室外。";

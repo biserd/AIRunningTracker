@@ -29,6 +29,10 @@ on:
         description: Build the full app and verify startup, run controls, dashboard refresh, and adaptive run history
         type: boolean
         default: false
+      gps_start_only:
+        description: Verify GPS readiness and countdown without a signed release
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -64,6 +68,7 @@ jobs:
           RECAP_ONLY: ${{ inputs.recap_only }}
           RUN_HOME_ONLY: ${{ inputs.run_home_only }}
           RUN_HOME_COMPACT_CHECKS: ${{ inputs.run_home_compact_checks }}
+          GPS_START_ONLY: ${{ inputs.gps_start_only }}
         run: |
           DEVICE_ID=$(xcrun simctl list devices available -j | python3 -c 'import json,os,re,sys
           data=json.load(sys.stdin)["devices"]
@@ -89,8 +94,10 @@ jobs:
           xcrun simctl list devices available | grep "$DEVICE_ID"
           echo "RECAP_SIMULATOR_ID=$DEVICE_ID" >> "$GITHUB_ENV"
           TEST_SCOPE=()
-          if [[ "$RUN_HOME_ONLY" == true || ( "$RUN_HOME_COMPACT_CHECKS" == true && "$SIMULATOR_CLASS" == Compact* ) ]]; then
-            TEST_SCOPE+=("-only-testing:AITrackerUITests/StandaloneTests" "-only-testing:AITrackerUITests/RunHistoryUITests" "-only-testing:AITrackerTests/LocalizationTests")
+          if [[ "$GPS_START_ONLY" == true ]]; then
+            TEST_SCOPE+=("-only-testing:AITrackerTests/RunStartGateTests" "-only-testing:AITrackerTests/PhoneRunRecorderTests" "-only-testing:AITrackerTests/LocalizationTests" "-only-testing:AITrackerUITests/StandaloneTests/testGPSPreparationWaitsCancelsAndStartsAfterCountdown" "-only-testing:AITrackerUITests/StandaloneTests/testGPSPreparationCancelIsReachableAtAccessibilitySize")
+          elif [[ "$RUN_HOME_ONLY" == true || ( "$RUN_HOME_COMPACT_CHECKS" == true && "$SIMULATOR_CLASS" == Compact* ) ]]; then
+            TEST_SCOPE+=("-only-testing:AITrackerUITests/StandaloneTests" "-only-testing:AITrackerUITests/RunHistoryUITests" "-only-testing:AITrackerTests/LocalizationTests" "-only-testing:AITrackerTests/RunStartGateTests" "-only-testing:AITrackerTests/PhoneRunRecorderTests")
           elif [[ "$GITHUB_REF" == refs/heads/codex/store-discovery-dec20 ]]; then
             TEST_SCOPE+=("-only-testing:AITrackerTests/LocalizationTests" "-only-testing:AITrackerUITests/LocalizationUITests" "-only-testing:AITrackerTests/NativeOfferPresentationTests")
             TEST_SCOPE+=("-only-testing:AITrackerTests/FreeAnalysisTests" "-only-testing:AITrackerTests/ContractTests" "-only-testing:AITrackerUITests/FreeAnalysisUITests" "-only-testing:AITrackerUITests/ProductJourneyUITests" "-only-testing:AITrackerUITests/YearInReviewUITests")
@@ -104,7 +111,7 @@ jobs:
           # Keep the app's offline fixture and inspected files on the named simulator.
           xcodebuild -project AITracker.xcodeproj -scheme AITracker -destination "platform=iOS Simulator,id=$DEVICE_ID" -parallel-testing-enabled NO -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO "${TEST_SCOPE[@]}" test
       - name: Verify the actual silent and scored reel exports
-        if: ${{ !inputs.garmin_only && !inputs.run_home_only && !(inputs.run_home_compact_checks && startsWith(matrix.device, 'Compact ')) && github.ref != 'refs/heads/codex/ios-13-conversion' && github.ref != 'refs/heads/codex/store-discovery-dec20' }}
+        if: ${{ !inputs.garmin_only && !inputs.run_home_only && !inputs.gps_start_only && !(inputs.run_home_compact_checks && startsWith(matrix.device, 'Compact ')) && github.ref != 'refs/heads/codex/ios-13-conversion' && github.ref != 'refs/heads/codex/store-discovery-dec20' }}
         working-directory: apps/ios
         run: |
           # xcodebuild can shut down this simulator after the test runner exits.

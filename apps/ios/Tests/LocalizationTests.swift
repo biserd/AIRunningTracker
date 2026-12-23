@@ -33,6 +33,12 @@ final class LocalizationTests: XCTestCase {
                 "{0}  /  YEAR IN REVIEW",
                 "Pull down to refresh",
                 "Refresh running data",
+                "Waiting for location permission…",
+                "GPS ready",
+                "Time and distance start after the countdown.",
+                "Starting in {0}",
+                "No reliable GPS signal yet",
+                "Move outdoors with a clear view of the sky.",
             ] {
                 let localized = try XCTUnwrap(strings[key], code + " " + key)
                 if code != "en" { XCTAssertNotEqual(localized, key, code + " " + key) }

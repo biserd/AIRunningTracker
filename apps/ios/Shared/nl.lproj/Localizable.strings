@@ -1127,3 +1127,9 @@
 "Translate workout" = "Vertaal training";
 "Pull down to refresh" = "Trek omlaag om te vernieuwen";
 "Refresh running data" = "Hardloopgegevens vernieuwen";
+"Waiting for location permission…" = "Wachten op toestemming voor locatie…";
+"GPS ready" = "GPS gereed";
+"Time and distance start after the countdown." = "Tijd en afstand worden pas na het aftellen gemeten.";
+"Starting in {0}" = "Start over {0}";
+"No reliable GPS signal yet" = "Nog geen betrouwbaar GPS-signaal";
+"Move outdoors with a clear view of the sky." = "Ga naar buiten, op een plek met vrij zicht op de hemel.";

@@ -1127,3 +1127,9 @@
 "Translate workout" = "훈련 번역";
 "Pull down to refresh" = "아래로 당겨 새로고침";
 "Refresh running data" = "러닝 데이터 새로고침";
+"Waiting for location permission…" = "위치 정보 권한을 기다리는 중…";
+"GPS ready" = "GPS 준비 완료";
+"Time and distance start after the countdown." = "카운트다운이 끝난 후 시간과 거리를 측정합니다.";
+"Starting in {0}" = "{0}초 후 시작";
+"No reliable GPS signal yet" = "아직 안정적인 GPS 신호가 없습니다";
+"Move outdoors with a clear view of the sky." = "하늘이 잘 보이는 야외로 이동하세요.";

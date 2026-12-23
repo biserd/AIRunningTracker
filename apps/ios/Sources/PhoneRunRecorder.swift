@@ -1,6 +1,7 @@
 import Foundation
 import CoreLocation
 import Combine
+import UIKit
 
 struct RunFix: Codable, Equatable {
     let latitude: Double
@@ -92,6 +93,8 @@ struct PhoneRecording: Codable, Identifiable {
     @Published var message: String?
     @Published var syncing = false
     @Published private(set) var permissionDenied = false
+    @Published private(set) var preparation: RunPreparationPhase = .idle
+    var isPreparing: Bool { preparation != .idle }
     let heartRate = RunHeartRate()
     let healthExport = RunHealthExport()
     private let feedback = RunFeedback()
@@ -111,6 +114,9 @@ struct PhoneRecording: Codable, Identifiable {
     private let location = CLLocationManager()
     private var directory: URL?
     private var timer: AnyCancellable?
+    private var preparationTimer: AnyCancellable?
+    private var startGate: RunStartGate?
+    private var awaitingFirstRecordedFix = false
     private var awaitingPermission = false
     private var savedCheckpoint = Date.distantPast
 
@@ -129,6 +135,7 @@ struct PhoneRecording: Codable, Identifiable {
     }
     func selectAccount(_ token: String?) {
         guard token != account else { return }
+        cancelPreparation()
         pause(); live.end(); heartRate.disconnect(); feedback.stop()
         location.stopUpdatingLocation(); timer = nil; awaitingPermission = false
         usesMiles = false; profileUnitsReady = false
@@ -156,38 +163,151 @@ struct PhoneRecording: Codable, Identifiable {
         } catch { message = RunCopy.t("Saved runs could not be opened. Please restart the app before recording. Your files have been kept.") }
     }
     func startOrResume() {
-        guard account != nil, storageReady, (draft != nil || profileUnitsReady), draft?.running != true else { return }
+        guard account != nil, storageReady, (draft != nil || profileUnitsReady),
+              draft?.running != true, !isPreparing, !awaitingPermission else { return }
+        #if DEBUG
+        if gpsPreparationFixture, draft == nil {
+            beginPreparation()
+            return
+        }
+        #endif
         switch location.authorizationStatus {
         case .notDetermined:
+            if draft == nil { preparation = .requestingPermission; message = nil }
             awaitingPermission = true; location.requestWhenInUseAuthorization()
         case .authorizedAlways, .authorizedWhenInUse:
             guard location.accuracyAuthorization == .fullAccuracy else {
                 permissionDenied = true; message = RunCopy.t("Enable Precise Location in Settings to record a GPS run."); return
             }
             permissionDenied = false
-            if draft == nil { draft = PhoneRecording(); draft?.unitMiles = usesMiles } else { draft?.resume(at: Date()) }
-            announcedDistance = Int((draft?.distance ?? 0) / ((draft?.unitMiles ?? usesMiles) ? 1609.344 : 1000))
-            if let draft { live.update(draft, miles: draft.unitMiles ?? usesMiles, force: true); liveActivityMessage = live.status }
-            feedback.announce(RunCopy.t("Run started"), audio: audioAnnouncements)
-            guard persistDraft() else { draft?.running = false; return }
-            message = RunCopy.t("Finding GPS. Distance begins when a reliable location is available.")
-            location.allowsBackgroundLocationUpdates = true
-            location.showsBackgroundLocationIndicator = true
-            location.startUpdatingLocation()
-            timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect().sink { [weak self] now in
-                guard let self, self.draft?.running == true else { return }
-                self.draft?.advance(to: now)
-                self.heartRate.expire()
-                if let draft = self.draft { self.live.update(draft, miles: draft.unitMiles ?? self.usesMiles) }
-                if now.timeIntervalSince(self.savedCheckpoint) >= 5 { _ = self.persistDraft() }
-            }
+            if draft == nil { beginPreparation() }
+            else { beginRecording(at: Date()) }
         default:
             permissionDenied = true; message = RunCopy.t("Allow location access in Settings to record with your phone. Garmin and Strava still work without it.")
         }
     }
+
+    private var gpsPreparationFixture: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("--test-gps-start")
+        #else
+        return false
+        #endif
+    }
+
+    private var uptime: TimeInterval { ProcessInfo.processInfo.systemUptime }
+
+    private func beginPreparation() {
+        message = nil
+        permissionDenied = false
+        startGate = RunStartGate(now: Date(), uptime: uptime)
+        preparation = .searching
+        // A stationary runner needs continuous fresh GPS evidence. Do not
+        // enable background recording or create a draft while acquiring it.
+        location.distanceFilter = kCLDistanceFilterNone
+        if !gpsPreparationFixture {
+            location.allowsBackgroundLocationUpdates = false
+            location.startUpdatingLocation()
+        }
+        preparationTimer = Timer.publish(every: 0.2, on: .main, in: .common).autoconnect().sink { [weak self] _ in
+            self?.checkPreparation(now: Date())
+        }
+    }
+
+    func cancelPreparation() {
+        guard isPreparing else { return }
+        startGate = nil
+        preparationTimer = nil
+        awaitingPermission = false
+        location.stopUpdatingLocation()
+        location.distanceFilter = 5
+        feedback.stop()
+        preparation = .idle
+    }
+
+    func retryPreparation() {
+        cancelPreparation()
+        startOrResume()
+    }
+
+    private func preparationPermissionIsValid() -> Bool {
+        if gpsPreparationFixture { return true }
+        let authorized = location.authorizationStatus == .authorizedAlways || location.authorizationStatus == .authorizedWhenInUse
+        guard authorized, location.accuracyAuthorization == .fullAccuracy else {
+            cancelPreparation()
+            permissionDenied = true
+            message = authorized ? RunCopy.t("Enable Precise Location in Settings to record a GPS run.") :
+                RunCopy.t("Allow location access in Settings to record with your phone. Garmin and Strava still work without it.")
+            return false
+        }
+        return true
+    }
+
+    private func checkPreparation(now: Date) {
+        guard var gate = startGate, preparationPermissionIsValid() else { return }
+        let result = gate.decision(now: now, uptime: uptime)
+        startGate = gate
+        switch result {
+        case .searching:
+            if preparation != .searching {
+                feedback.stop()
+                preparation = .searching
+            }
+        case .countdown(let seconds):
+            if preparation != .countdown(seconds) {
+                preparation = .countdown(seconds)
+                feedback.countdown(seconds, audio: audioAnnouncements)
+            }
+        case .timedOut:
+            cancelPreparation()
+            preparation = .timedOut
+        case .ready:
+            guard draft == nil, account != nil, storageReady, profileUnitsReady else {
+                cancelPreparation()
+                return
+            }
+            // No pre-start points, elapsed time or distance cross this boundary.
+            startGate = nil
+            preparationTimer = nil
+            feedback.stop()
+            preparation = .idle
+            beginRecording(at: Date())
+        }
+    }
+
+    private func beginRecording(at now: Date) {
+        let isNew = draft == nil
+        if isNew { draft = PhoneRecording(now: now); draft?.unitMiles = usesMiles }
+        else { draft?.resume(at: now) }
+        announcedDistance = Int((draft?.distance ?? 0) / ((draft?.unitMiles ?? usesMiles) ? 1609.344 : 1000))
+        guard persistDraft() else { draft?.running = false; return }
+        if let draft { live.update(draft, miles: draft.unitMiles ?? usesMiles, force: true); liveActivityMessage = live.status }
+        feedback.announce(RunCopy.t("Run started"), audio: audioAnnouncements && !UIAccessibility.isVoiceOverRunning)
+        feedback.announceAccessibleStart()
+        message = isNew ? nil : RunCopy.t("Finding GPS. Distance begins when a reliable location is available.")
+        // Wait for the first actual post-start point before applying the 5m
+        // distance filter; never fabricate a point at the start timestamp.
+        awaitingFirstRecordedFix = isNew
+        location.distanceFilter = isNew ? kCLDistanceFilterNone : 5
+        if !gpsPreparationFixture {
+            location.allowsBackgroundLocationUpdates = true
+            location.showsBackgroundLocationIndicator = true
+            location.startUpdatingLocation()
+        }
+        timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect().sink { [weak self] now in
+            guard let self, self.draft?.running == true else { return }
+            self.draft?.advance(to: now)
+            self.heartRate.expire()
+            if let draft = self.draft { self.live.update(draft, miles: draft.unitMiles ?? self.usesMiles) }
+            if now.timeIntervalSince(self.savedCheckpoint) >= 5 { _ = self.persistDraft() }
+        }
+    }
+
     func pause() {
+        cancelPreparation()
         guard draft?.running == true else { return }
         draft?.pause(at: Date()); location.stopUpdatingLocation(); timer = nil
+        awaitingFirstRecordedFix = false; location.distanceFilter = 5
         _ = persistDraft()
         if let draft { live.update(draft, miles: draft.unitMiles ?? usesMiles, force: true) }
         feedback.stop(); feedback.announce(RunCopy.t("Run paused"), audio: false)
@@ -248,6 +368,7 @@ struct PhoneRecording: Codable, Identifiable {
         }
     }
     func clearAccountFiles() throws {
+        cancelPreparation()
         live.end(); heartRate.disconnect(); feedback.stop()
         location.stopUpdatingLocation(); timer = nil; awaitingPermission = false
         if let directory { try FileManager.default.removeItem(at: directory) }
@@ -278,6 +399,15 @@ struct PhoneRecording: Codable, Identifiable {
         }
     }
     #if DEBUG
+    func injectPreparationFix(accuracy: Double) {
+        guard gpsPreparationFixture, startGate != nil else { return }
+        let now = Date()
+        // Only used by offline simulator fixtures. No route is persisted.
+        acceptPreparationFix(CLLocation(coordinate: CLLocationCoordinate2D(latitude: 40, longitude: -73),
+                                       altitude: 0, horizontalAccuracy: accuracy, verticalAccuracy: -1, timestamp: now),
+                             now: now)
+    }
+
     func installRunDisplayFixture(running: Bool = false) {
         var run = PhoneRecording(now: Date().addingTimeInterval(-900))
         run.seconds = 900; run.distance = 2500; run.running = running; run.checkpoint = Date(); run.unitMiles = usesMiles
@@ -287,16 +417,43 @@ struct PhoneRecording: Codable, Identifiable {
     }
     #endif
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        if awaitingPermission, manager.authorizationStatus != .notDetermined { awaitingPermission = false; startOrResume() }
+        if gpsPreparationFixture { return }
+        if awaitingPermission, manager.authorizationStatus != .notDetermined {
+            awaitingPermission = false
+            if preparation == .requestingPermission { preparation = .idle }
+            startOrResume()
+        }
+        if isPreparing, preparation != .requestingPermission {
+            _ = preparationPermissionIsValid()
+        }
         if manager.authorizationStatus == .denied || manager.authorizationStatus == .restricted { pause(); permissionDenied = true }
     }
+
+    private func acceptPreparationFix(_ fix: CLLocation, now: Date) {
+        guard var gate = startGate else { return }
+        gate.receive(timestamp: fix.timestamp, accuracy: fix.horizontalAccuracy,
+                     coordinateValid: CLLocationCoordinate2DIsValid(fix.coordinate), now: now, uptime: uptime)
+        startGate = gate
+        checkPreparation(now: now)
+    }
+
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        if startGate != nil {
+            if let newest = locations.max(by: { $0.timestamp < $1.timestamp }) {
+                acceptPreparationFix(newest, now: Date())
+            }
+            return
+        }
         guard draft?.running == true else { return }
         var accepted = false
         for fix in locations {
             if draft?.add(latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude, accuracy: fix.horizontalAccuracy, at: fix.timestamp, now: Date()) == true { accepted = true }
         }
         if accepted {
+            if awaitingFirstRecordedFix {
+                awaitingFirstRecordedFix = false
+                location.distanceFilter = 5
+            }
             message = nil; _ = persistDraft()
             if let draft {
                 let miles = draft.unitMiles ?? usesMiles
@@ -310,6 +467,12 @@ struct PhoneRecording: Codable, Identifiable {
         }
     }
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        if startGate != nil {
+            startGate?.loseSignal()
+            checkPreparation(now: Date())
+            return
+        }
+        guard draft?.running == true else { return }
         message = RunCopy.t("GPS is unavailable. Time continues; distance resumes when a reliable signal returns.")
     }
 }

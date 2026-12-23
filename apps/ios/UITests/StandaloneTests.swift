@@ -1,6 +1,57 @@
 import XCTest
 import UIKit
 final class StandaloneTests:XCTestCase {
+    func testGPSPreparationWaitsCancelsAndStartsAfterCountdown() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--test-standalone", "--test-gps-start"]
+        app.launch()
+        let start = app.buttons["start-phone-run"]
+        for _ in 0..<3 where !start.isHittable { app.swipeUp() }
+        XCTAssertTrue(start.isHittable)
+        start.tap()
+        let waiting = app.staticTexts["gps-preparation-waiting"]
+        let pause = app.buttons["run-pause-resume"]
+        XCTAssertTrue(waiting.waitForExistence(timeout: 8))
+        XCTAssertFalse(pause.exists)
+        capture("GPS acquisition before any recording")
+        app.buttons["fixture-gps-weak"].tap()
+        XCTAssertTrue(waiting.exists)
+        XCTAssertFalse(pause.exists)
+        app.buttons["cancel-gps-preparation"].tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 8))
+        XCTAssertFalse(pause.exists)
+        // A second start still requires its own fresh GPS evidence.
+        start.tap()
+        XCTAssertTrue(waiting.waitForExistence(timeout: 8))
+        app.buttons["fixture-gps-good"].tap()
+        let countdown = app.staticTexts["gps-countdown"]
+        XCTAssertTrue(countdown.waitForExistence(timeout: 2))
+        XCTAssertFalse(pause.exists)
+        capture("Three-second GPS-ready countdown")
+        XCTAssertTrue(pause.waitForExistence(timeout: 10))
+        XCTAssertEqual(pause.label, "Pause")
+        XCTAssertFalse(countdown.exists)
+        XCTAssertTrue(app.staticTexts["0.00 km"].exists)
+        capture("Recording starts with zero distance")
+    }
+
+    func testGPSPreparationCancelIsReachableAtAccessibilitySize() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--test-standalone", "--test-gps-start", "--test-dark-accessibility", "--test-reduced-motion"]
+        app.launch()
+        let start = app.buttons["start-phone-run"]
+        for _ in 0..<4 where !start.isHittable { app.swipeUp() }
+        XCTAssertTrue(start.isHittable)
+        start.tap()
+        XCTAssertTrue(app.staticTexts["gps-preparation-waiting"].waitForExistence(timeout: 8))
+        capture("GPS acquisition in dark appearance at accessibility size 5")
+        let cancel = app.buttons["cancel-gps-preparation"]
+        for _ in 0..<5 where !cancel.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(cancel.isHittable)
+        cancel.tap()
+        XCTAssertFalse(app.buttons["run-pause-resume"].exists)
+    }
+
     func testBrandedOpeningWhileLoading() {
         let app = XCUIApplication()
         app.launchArguments = ["--test-opening-preview"]

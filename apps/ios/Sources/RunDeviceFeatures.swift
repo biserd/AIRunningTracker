@@ -14,6 +14,23 @@ import ActivityKit
     func announce(_ text: String, audio: Bool) {
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         guard audio else { return }
+        speak(text)
+    }
+    func countdown(_ seconds: Int, audio: Bool) {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        let value = seconds.formatted(.number.locale(RunCopy.locale))
+        if UIAccessibility.isVoiceOverRunning {
+            UIAccessibility.post(notification: .announcement, argument: value)
+        } else if audio {
+            speak(value)
+        }
+    }
+    func announceAccessibleStart() {
+        if UIAccessibility.isVoiceOverRunning {
+            UIAccessibility.post(notification: .announcement, argument: RunCopy.t("Run started"))
+        }
+    }
+    private func speak(_ text: String) {
         do {
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .voicePrompt, options: [.duckOthers])
             try AVAudioSession.sharedInstance().setActive(true)

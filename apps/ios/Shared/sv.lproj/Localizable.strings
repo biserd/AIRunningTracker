@@ -1127,3 +1127,9 @@
 "Translate workout" = "Översätt pass";
 "Pull down to refresh" = "Dra ned för att uppdatera";
 "Refresh running data" = "Uppdatera löpdata";
+"Waiting for location permission…" = "Väntar på platsbehörighet…";
+"GPS ready" = "GPS redo";
+"Time and distance start after the countdown." = "Tid och distans börjar mätas efter nedräkningen.";
+"Starting in {0}" = "Start om {0}";
+"No reliable GPS signal yet" = "Ingen tillförlitlig GPS-signal ännu";
+"Move outdoors with a clear view of the sky." = "Gå ut till en plats med fri sikt mot himlen.";

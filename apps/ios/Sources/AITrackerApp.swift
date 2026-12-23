@@ -22,6 +22,9 @@ import SwiftUI
             }
             .onReceive(NotificationCenter.default.publisher(for: .applePushFailure)) { _ in store.push.status = RunCopy.t("Could not connect to Apple. Please retry.") }
             .onChange(of: scenePhase) { _, phase in
+                // Don't start a new workout invisibly after leaving the app.
+                // An already-running workout keeps its existing background behavior.
+                if phase == .background { store.recorder.cancelPreparation() }
                 if phase == .active && !store.needsSignIn { Task { await store.push.resume(); await store.refreshRuns(); await store.refreshSchedule() } }
             }
             .tint(RunBrand.orange)
@@ -242,6 +245,9 @@ struct CoachTabs: View {
             }
         }
         .onChange(of: store.requestedCoach) { _, _ in selected = .coach }
+        .onChange(of: selected) { _, section in
+            if section != .runs { store.recorder.cancelPreparation() }
+        }
         .onChange(of: store.onboarding?.appAccountToken) { _, _ in
             store.activeRecap = nil
             runPath = []

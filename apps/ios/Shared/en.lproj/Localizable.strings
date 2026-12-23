@@ -1127,3 +1127,9 @@
 "Translate workout" = "Translate workout";
 "Pull down to refresh" = "Pull down to refresh";
 "Refresh running data" = "Refresh running data";
+"Waiting for location permission…" = "Waiting for location permission…";
+"GPS ready" = "GPS ready";
+"Time and distance start after the countdown." = "Time and distance start after the countdown.";
+"Starting in {0}" = "Starting in {0}";
+"No reliable GPS signal yet" = "No reliable GPS signal yet";
+"Move outdoors with a clear view of the sky." = "Move outdoors with a clear view of the sky.";
