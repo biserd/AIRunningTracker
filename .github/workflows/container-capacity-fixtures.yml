@@ -36,10 +36,12 @@ jobs:
         run: |
           set -euo pipefail
           docker pull node:24-bookworm-slim
+          mkdir -p .tmp
           docker run --name capacity-fixtures --network none --cpus 0.5 \
             --memory '${{ matrix.memory }}' --memory-swap '${{ matrix.memory }}' \
             -e EXPECTED_BYTES="$EXPECTED_BYTES" \
-            -v "$GITHUB_WORKSPACE:/app:ro" -w /app node:24-bookworm-slim \
+            -v "$GITHUB_WORKSPACE:/app:ro" --tmpfs /app/.tmp:rw,exec,size=128m \
+            -w /app node:24-bookworm-slim \
             node scripts/container-fixture-capacity.mjs
       - name: Check for an out-of-memory termination
         if: always()
