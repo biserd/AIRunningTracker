@@ -65,8 +65,14 @@ try {
     await page.waitForSelector('[data-testid="garmin-continue"]', {visible: true});
     assert.equal(await page.$eval('[data-testid="garmin-continue"]', button => button.disabled), true);
     await page.keyboard.press('Escape');
-    await Promise.all([page.waitForNavigation({waitUntil: 'domcontentloaded'}), page.click('[data-testid="button-strava-login"]')]);
-    assert.deepEqual(intercepted.at(-1), {provider: 'strava', redirect: '/dashboard'});
+    await page.waitForSelector('[data-testid="garmin-continue"]', {hidden: true});
+    if (target === 'prod') {
+      await Promise.all([page.waitForNavigation({waitUntil: 'domcontentloaded'}), page.click('[data-testid="button-strava-login"]')]);
+      assert.deepEqual(intercepted.at(-1), {provider: 'strava', redirect: '/dashboard'});
+    } else {
+      // The isolated staging worker intentionally disables provider mutations.
+      assert.equal(await page.$eval('[data-testid="button-strava-login"]', button => button.disabled), true);
+    }
     await open('/auth?redirect=%2Ftools%2Frace-predictor');
     await page.type('[data-testid="input-magic-email"]', 'fixture@example.invalid');
     await page.click('[data-testid="button-send-magic-link"]');
@@ -80,7 +86,7 @@ try {
       assert.equal(await page.evaluate(() => document.body.innerText.includes('Continue without signing in')), false);
     }
     assert.deepEqual(errors, []);
-    console.log('Garmin consent gate, intercepted Strava and email redirects verified; no requests sent to providers or real inboxes.');
+    console.log(`Garmin consent gate, ${target === 'prod' ? 'intercepted Strava redirect' : 'staging Strava write guard'}, and intercepted email redirect verified; no requests sent to providers or real inboxes.`);
   }
 } finally {
   await browser.close();
