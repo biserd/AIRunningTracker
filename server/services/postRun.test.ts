@@ -4,7 +4,36 @@ import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
 import {recapEmail,runCard} from "./postRunCard";
 import {reportSql,postRunEvent} from "./postRunReport";
+import {prepareRecap,deliverRecap,testRecapTick} from "./postRunDelivery";
+import {emailService} from "./email";
 const run={start_date:"2026-12-22T20:30:24Z",distance:5009.4,moving_time:1942,total_elevation_gain:37,average_heartrate:150.1};
+test("one operator preview only, separate from live sends and honoring preferences",async t=>{
+  const db=new DatabaseSync(":memory:");
+  db.exec(`CREATE TABLE users(id INTEGER PRIMARY KEY,email,first_name,unit_preference,onboarding_goal,notify_post_run,strava_connected);
+    INSERT INTO users VALUES(1,'runner@example.test','Runner','miles',null,1,1);
+    CREATE TABLE activities(id INTEGER PRIMARY KEY,user_id,type,distance,moving_time,total_elevation_gain,average_heartrate,start_date,streams_data);
+    INSERT INTO activities VALUES(123,1,'Run',5009.4,1942,37,150,'2026-12-22T20:30:24Z',null);`);
+  db.exec(readFileSync("apps/d1-migration/migrations/0051_post_run_recaps.sql","utf8"));
+  db.prepare("INSERT INTO post_run_recaps(id,user_id,activity_id,is_test,state,created_at) VALUES('sample',1,123,1,'requested',?)").run(Date.now());
+  const driver={prepare:(sql:string)=>({bind:(...args:any[])=>({
+    run:async()=>db.prepare(sql).run(...args),first:async()=>db.prepare(sql).get(...args),
+    all:async()=>({results:db.prepare(sql).all(...args)})
+  })})} as any;
+  const mail=t.mock.method(emailService,"sendEmailDetailed",async(options:any)=>{
+    assert.equal(options.to,"runner@example.test");
+    assert.match(options.subject,/^\[Test\]/);
+    return {success:true,providerMessageId:"fake"};
+  });
+  await Promise.all([testRecapTick(driver,()=>"u"),testRecapTick(driver,()=>"u")]);
+  assert.equal(mail.mock.callCount(),1);
+  assert.equal(db.prepare("SELECT state FROM post_run_recaps WHERE id='sample'").get()?.state,"accepted");
+  const live=await prepareRecap(driver,1,123,true);
+  assert.ok(live);
+  assert.equal(await prepareRecap(driver,1,123,true),null);
+  db.exec("UPDATE users SET notify_post_run=0");
+  assert.equal(await deliverRecap(driver,live,"u"),false);
+  assert.equal(mail.mock.callCount(),1);
+});
 test("unit consistency, split evidence, safe owned link and plain text",()=>{
   const distance=Array.from({length:41},(_,i)=>run.distance*i/40);
   const time=distance.map((_,i)=>i<=20?i*45:900+(i-20)*50);
