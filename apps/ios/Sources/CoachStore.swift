@@ -37,6 +37,13 @@ import Combine
     @Published var busy = false
     @Published var requestedCoach = UUID()
     @Published var pendingDestination: StoreDestination?
+    @Published var pendingRun: RecapRoute?
+    @Published var activeRecap: RecapRoute?
+
+    func recordRecap(_ event: String, runID: Int?) async {
+        guard let route = activeRecap, let id = route.attribution, route.activity == runID else { return }
+        await api.trackRecap(event, id: id, activity: route.activity)
+    }
     @Published var loading = true
     @Published var needsSignIn = true
     @Published var onboarding:NativeOnboarding?
@@ -80,7 +87,11 @@ import Combine
         catch { report(error) }
     }
     func receiveLink(_ url: URL) {
-        if let destination = StoreDestination(url) {
+        if let run = RecapRoute(url) {
+            pendingDestination = nil
+            pendingRun = run
+        } else if let destination = StoreDestination(url) {
+            pendingRun = nil
             pendingDestination = destination
         } else if url.path == "/auth/magic-link" || !url.path.hasPrefix("/open/") {
             receiveSignInLink(url)
@@ -361,6 +372,8 @@ import Combine
     }
     func signOut() async {
         pendingDestination = nil
+        pendingRun = nil
+        activeRecap = nil
         recorder.selectAccount(nil); runFeed=nil; runOverview=nil; runFeedError=nil; garminConnection=nil; garminStatusError=nil; setupComplete=false
         if let key=accountCacheKey { UserDefaults.standard.removeObject(forKey:key) }
         let cleanup = api.signOutCleanupClient()

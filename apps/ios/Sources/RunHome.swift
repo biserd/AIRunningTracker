@@ -2,7 +2,24 @@ import SwiftUI
 import MapKit
 import StoreKit
 
+struct RecapRoute: Equatable {
+    let activity: Int
+    let attribution: UUID?
+    init(push: Int) { activity = push; attribution = nil }
+    init?(_ url: URL) {
+        guard url.scheme == "https", url.host == "aitracker.run", url.port == nil,
+              url.user == nil, url.password == nil,
+              let id = Int(url.lastPathComponent), id > 0, url.path == "/activity/\(id)",
+              let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+              items.count == 1, items.first?.name == "recap", let value = items.first?.value,
+              let key = UUID(uuidString: value) else { return nil }
+        activity = id
+        attribution = key
+    }
+}
+
 struct NativeRun: Codable, Identifiable {
+    var coachingTip: String?
     let id: String
     let name: String
     let startDate: String
@@ -497,7 +514,16 @@ struct NativeRunSummary: View {
                     LabeledContent("Average pace", value: pace + (miles ? RunCopy.t(" /mi") : RunCopy.t(" /km")))
                 }
                 LabeledContent("Running time", value: runDuration(run.movingTime))
+                    .task(id: store.activeRecap) {
+                        await store.recordRecap("viewed", runID: run.stravaRecordId)
+                    }
                 if let heart = run.averageHeartrate { LabeledContent("Average heart rate", value: RunCopy.t("{0} bpm", "\(Int(heart))")) }
+            }
+            if let tip = run.coachingTip, !tip.isEmpty {
+                Section {
+                    Text(verbatim: tip).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("run-coaching-tip")
+                } header: { Label("Coach", systemImage: "sparkles") }
             }
             if run.sources.contains("strava"),
                let recordID = run.stravaRecordId, recordID > 0,
@@ -507,6 +533,7 @@ struct NativeRunSummary: View {
                         RunDetailView(run: RunSummary(id: recordID, name: run.name,
                                                       date: String(run.startDate.prefix(10)),
                                                       km: run.distance / 1000, minutes: run.movingTime / 60))
+                            .task { await store.recordRecap("advanced", runID: recordID) }
                     } label: {
                         Label("Open coach insight", systemImage: "sparkles")
                     }
@@ -514,7 +541,11 @@ struct NativeRunSummary: View {
             }
             if run.sources.contains("strava"), let id = run.stravaRecordId, id > 0,
                let status = store.onboarding, status.canCheckFreeAnalysis {
-                Section { FreeAnalysisEntry(account: status.appAccountToken, requestedID: id).id(id) }
+                Section {
+                    FreeAnalysisEntry(account: status.appAccountToken, requestedID: id, onOpen: {
+                        Task { await store.recordRecap("advanced", runID: id) }
+                    }).id(id)
+                }
             }
             if let effort = recording?.effort ?? run.effort { Section("Effort") { Text("\(effort) / 10") } }
             if let notes = recording?.notes ?? run.notes, !notes.isEmpty { Section("Your notes") { Text(notes) } }

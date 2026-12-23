@@ -197,6 +197,29 @@ struct CoachTabs: View {
         #endif
         .onReceive(NotificationCenter.default.publisher(for: .applePushOpen)) { _ in openPush() }
         .onAppear { openPush() }
+        .task(id: store.pendingRun) {
+            guard let route = store.pendingRun, !store.needsSignIn,
+                  store.recorder.draft == nil, !store.voice.active,
+                  premiumEntry == nil, openedBriefing == nil else { return }
+            let account = store.onboarding?.appAccountToken
+            do {
+                let run = try await store.api.linkedRun(route.activity)
+                guard !Task.isCancelled, account == store.onboarding?.appAccountToken,
+                      store.pendingRun == route, !store.needsSignIn else { return }
+                guard let run else { throw APIError.invalidResponse }
+                guard store.recorder.draft == nil, !store.voice.active else { return }
+                store.settingsSheet = nil
+                store.activeRecap = route
+                selected = .runs
+                runPath = [.run(.init(run:run))]
+                store.pendingRun = nil
+            } catch {
+                guard !Task.isCancelled, store.pendingRun == route else { return }
+                store.report(error)
+                if case APIError.server(401, _) = error { return }
+                store.pendingRun = nil
+            }
+        }
         .task(id: store.pendingDestination) {
             guard let destination = store.pendingDestination, !store.needsSignIn else { return }
             store.pendingDestination = nil
@@ -213,6 +236,7 @@ struct CoachTabs: View {
         }
         .onChange(of: store.requestedCoach) { _, _ in selected = .coach }
         .onChange(of: store.onboarding?.appAccountToken) { _, _ in
+            store.activeRecap = nil
             runPath = []
             progressPath = []
             premiumEntry = nil
@@ -310,6 +334,10 @@ struct CoachTabs: View {
         UserDefaults.standard.removeObject(forKey:"pushLegacyBriefingAt")
         store.settingsSheet = nil
         let wantsBriefing = briefing != nil || legacyBriefingAt > 0
+        if activity > 0 && !wantsBriefing {
+            store.pendingRun = RecapRoute(push: activity)
+            return
+        }
         openingBriefing = wantsBriefing
         Task {
             if wantsBriefing { await store.refreshCompanion() }
@@ -333,9 +361,6 @@ struct CoachTabs: View {
                 }
             }
             openingBriefing = false
-            if activity>0, store.snapshot?.state.activities?.contains(where:{$0.id==activity})==true {
-                await store.send(RunCopy.t("Review my newly synced run ID {0}, using actual data. Ask how it felt and explain how it relates to my next planned run.", "\(activity)"))
-            }
         }
     }
 }

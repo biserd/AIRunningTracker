@@ -2,6 +2,21 @@ import XCTest
 @testable import AITracker
 
 final class FreeAnalysisTests: XCTestCase {
+    func testRecapIsANavigationHintNotAnAuthenticationLink() throws {
+        let key = UUID().uuidString
+        func parse(_ path: String) -> RecapRoute? {
+            URL(string: path).flatMap { RecapRoute($0) }
+        }
+        let valid = "https://aitracker.run/activity/123?recap=" + key
+        XCTAssertEqual(parse(valid)?.activity, 123)
+        XCTAssertEqual(parse(valid)?.attribution, UUID(uuidString: key))
+        XCTAssertNil(parse(valid + "&token=test"))
+        XCTAssertNil(parse(valid.replacingOccurrences(of: "123?", with: "0?")))
+        XCTAssertNil(parse(valid.replacingOccurrences(of: "https:", with: "http:")))
+        XCTAssertNil(parse(valid.replacingOccurrences(of: ".run/", with: ".run.example/")))
+        XCTAssertNil(parse(valid.replacingOccurrences(of: key, with: "test")))
+        XCTAssertNil(RecapRoute(push: 123).attribution)
+    }
     func testVictoryLapWindowAndJanuaryDestination() throws {
         for day in ["2026-12-20", "2027-01-01", "2027-01-31"] {
             let date = try XCTUnwrap(ReviewDates.parse(day))

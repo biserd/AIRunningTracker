@@ -39,12 +39,13 @@ extension NativeOnboarding {
 struct FreeAnalysisEntry: View {
     let account: String
     var requestedID: Int? = nil
+    var onOpen: (() -> Void)? = nil
     var inlineDetail = false
     @State private var presented = false
     @State private var completedBy: String?
 
     var body: some View {
-        Button { presented = true } label: {
+        Button { onOpen?(); presented = true } label: {
             HStack(spacing: RunDesign.gap) {
                 Image(systemName: "sparkles").foregroundStyle(RunDesign.action).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {

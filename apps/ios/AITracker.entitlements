@@ -7,6 +7,6 @@
     <key>aps-environment</key>
     <string>$(APNS_ENVIRONMENT)</string>
     <key>com.apple.developer.associated-domains</key>
-    <array><string>applinks:new.aitracker.run</string></array>
+    <array><string>applinks:new.aitracker.run</string><string>applinks:aitracker.run</string></array>
 </dict>
 </plist>
