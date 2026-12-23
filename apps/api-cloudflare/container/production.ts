@@ -58,6 +58,12 @@ RunAnalyticsProduction.outboundByHost = {
 export default {
   async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === '/.well-known/apple-app-site-association') {
+      return Response.json({applinks:{details:[{
+        appIDs:['DB5JRGGB6A.run.aitracker.coach'],
+        components:[{'/':'/activity/*','?':{recap:'?*'}}]
+      }] }}, {headers:{'Cache-Control':'public, max-age=900'}});
+    }
     if (!['aitracker.run','www.aitracker.run'].includes(url.hostname)) return new Response('Not found',{status:404});
     if (url.hostname === 'www.aitracker.run') { url.hostname='aitracker.run'; return Response.redirect(url.toString(),308); }
     if (url.pathname.startsWith('/internal/')) return new Response('Not found',{status:404});

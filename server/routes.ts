@@ -2858,6 +2858,11 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
       }
 
       await storage.updateUser(userId, { notifyPostRun: false });
+      if(typeof req.query.recap==="string"){
+        const {applicationSqlDatabase}=await import("./d1/runtimeDatabase");
+        await applicationSqlDatabase.prepare("UPDATE post_run_recaps SET unsubscribed_at=coalesce(unsubscribed_at,?) WHERE user_id=? AND id=?")
+          .bind(Date.now(),userId,req.query.recap).run().catch(()=>{});
+      }
       console.log(`[Notifications] User ${userId} unsubscribed from post-run emails via one-click link`);
 
       res.send(`
@@ -6138,6 +6143,9 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
       const mayViewDeepDive = canViewRunAnalysis(user, activity);
       const isLocked = !!activity.lockedForFree && !mayViewDeepDive;
 
+      const {applicationSqlDatabase: recapDb}=await import("./d1/runtimeDatabase");
+      const savedRecap=await recapDb.prepare("SELECT tip FROM post_run_recaps WHERE user_id=? AND activity_id=? AND tip IS NOT NULL ORDER BY created_at DESC LIMIT 1")
+        .bind(user.id,activity.id).first<{tip:string}>().catch(()=>null);
       // When locked, return ONLY preview-safe fields (name, date, totals).
       // No streams, laps, HR, splits, GPS: those are paid-only.
       if (isLocked) {
@@ -6152,7 +6160,7 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
             formattedDistance: formatRunDistance(activity.distance, user.unitPreference),
             formattedDuration: formatRunDuration(activity.movingTime),
             formattedPace: formatRunPace(activity.movingTime, activity.distance, user.unitPreference),
-            coachingTip: previewCoachingTip({distanceMeters: activity.distance, movingTimeSec: activity.movingTime}),
+            coachingTip: savedRecap?.tip ?? previewCoachingTip({distanceMeters: activity.distance, movingTimeSec: activity.movingTime}),
             totalElevationGain: activity.totalElevationGain,
             distanceUnit: units.distanceUnit,
             paceUnit: units.paceUnit,
@@ -6213,7 +6221,7 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
         endLongitude: activity.endLongitude,
         locked: isLocked,
         deepDiveLocked: !mayViewDeepDive,
-        coachingTip: !mayViewDeepDive ? previewCoachingTip({distanceMeters: activity.distance, movingTimeSec: activity.movingTime}) : undefined,
+        coachingTip: savedRecap?.tip ?? (!mayViewDeepDive ? previewCoachingTip({distanceMeters: activity.distance, movingTimeSec: activity.movingTime}) : undefined),
       };
 
       res.json({ activity: formattedActivity, locked: isLocked, freeRunAnalysis });
@@ -9904,6 +9912,12 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
   notificationDeliveryWorker.start();
   const {startApplePush}=await import('./services/applePush');
   startApplePush();
+  if(runtime?.schedulerDatabase && !isMigrationStaging()){
+    const db=runtime.schedulerDatabase;
+    const {testRecapTick}=await import("./services/postRunDelivery");
+    setInterval(()=>void testRecapTick(db,id=>stravaWebhookService.generateUnsubscribeToken(id))
+      .catch(()=>console.warn("[PostRun] Preview request unavailable")),60000).unref();
+  }
   };
   if (runtime?.schedulerDatabase) runAsD1SchedulerLeader(runtime.schedulerDatabase, startWorkers);
   else if (isCloudflareRuntime()) startRuntimeScheduler(startWorkers);

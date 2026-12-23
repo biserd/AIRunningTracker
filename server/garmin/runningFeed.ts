@@ -246,8 +246,20 @@ export function registerRunningFeed(app:Express,deps:{authenticate:RequestHandle
     const start=req.query.startDate===undefined?undefined:String(req.query.startDate),end=req.query.endDate===undefined?undefined:String(req.query.endDate);
     if(!Number.isInteger(page)||page<1||page>100000||!Number.isInteger(pageSize)||pageSize<1||pageSize>100||[min,max].some(value=>value!==undefined&&(!Number.isFinite(value)||value<0))||(min!==undefined&&max!==undefined&&min>max)||[start,end].some(value=>value!==undefined&&(!/^\d{4}-\d{2}-\d{2}$/.test(value)||!Number.isFinite(Date.parse(value))||new Date(value).toISOString().slice(0,10)!==value))||(start&&end&&start>end))return res.status(400).json({message:'Invalid activity filters.'});
     try{const feed=await read((req as any).user.id),divisor=feed.unitPreference==='miles'?1609.344:1000;
-      const filtered=feed.visible.filter(run=>(min===undefined||run.distance>=min*divisor)&&(max===undefined||run.distance<=max*divisor)&&(!start||run.startDate>=start)&&(!end||run.startDate<=end+'T23:59:59.999Z'));
-      return res.json({activities:filtered.slice((page-1)*pageSize,page*pageSize),total:filtered.length,page,pageSize,totalPages:Math.ceil(filtered.length/pageSize),freeTier:feed.freeTier,unitPreference:feed.unitPreference,garminConnected:feed.garminConnected,stravaConnected:feed.stravaConnected});
+      const linked=req.query.stravaRecordId===undefined?null:Number(req.query.stravaRecordId);
+      if(linked!==null&&(!Number.isSafeInteger(linked)||linked<1))return res.status(400).json({message:"Invalid run."});
+      const filtered=feed.visible.filter(run=>(linked===null||run.stravaRecordId===linked)&&(min===undefined||run.distance>=min*divisor)&&(max===undefined||run.distance<=max*divisor)&&(!start||run.startDate>=start)&&(!end||run.startDate<=end+'T23:59:59.999Z'));
+      const activities=filtered.slice((page-1)*pageSize,page*pageSize);
+      const ids=activities.flatMap(r=>r.stravaRecordId?[r.stravaRecordId]:[]);
+      if(ids.length){
+        try{
+          const rows=await (await deps.db()).prepare(`SELECT activity_id,tip FROM post_run_recaps WHERE user_id=? AND activity_id IN (${ids.map(()=>"?").join(",")}) AND tip IS NOT NULL ORDER BY created_at`)
+            .bind((req as any).user.id,...ids).all<{activity_id:number;tip:string}>();
+          const tips=new Map(rows.results.map(r=>[r.activity_id,r.tip]));
+          for(const run of activities)if(run.stravaRecordId)run.coachingTip=tips.get(run.stravaRecordId)??run.coachingTip;
+        }catch{ /* Keep the base feed available during migration. */ }
+      }
+      return res.json({activities,total:filtered.length,page,pageSize,totalPages:Math.ceil(filtered.length/pageSize),freeTier:feed.freeTier,unitPreference:feed.unitPreference,garminConnected:feed.garminConnected,stravaConnected:feed.stravaConnected});
     }catch{return res.status(503).json({message:'Your activities are temporarily unavailable.'});}
   });
   for(const method of ['post','delete'] as const)app[method]('/api/runs/keep-separate',deps.authenticate,async(req,res)=>{

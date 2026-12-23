@@ -1,4 +1,10 @@
 import { sanitizeReturnTo as safeLoginTarget } from "@shared/upgradeIntent";
+
+function protectedPath() {
+  const {pathname,search}=window.location;
+  return /^\/activity\/\d+$/.test(pathname) && /^\?recap=[a-f0-9-]{36}$/.test(search)
+    ? pathname+search : pathname;
+}
 import {comparisonPaths,guidePaths} from "@shared/runnerGuides";
 import { paceGuides } from "@shared/acquisition";
 import { lazy, Suspense, useEffect } from "react";
@@ -151,7 +157,7 @@ function ProtectedRoute({ component: Component, signInRedirect }: { component: R
   }
 
   if (!isAuthenticated) {
-    window.location.replace("/auth?redirect=" + encodeURIComponent(safeLoginTarget(signInRedirect) ?? safeLoginTarget(window.location.pathname) ?? "/dashboard"));
+    window.location.replace("/auth?redirect=" + encodeURIComponent(safeLoginTarget(signInRedirect) ?? safeLoginTarget(protectedPath()) ?? "/dashboard"));
     return null;
   }
 
@@ -180,7 +186,7 @@ function PremiumProtectedRoute({ component: Component }: { component: React.Comp
   }
 
   if (!isAuthenticated) {
-    window.location.replace("/auth?redirect=" + encodeURIComponent(safeLoginTarget(window.location.pathname) ?? "/dashboard"));
+    window.location.replace("/auth?redirect=" + encodeURIComponent(safeLoginTarget(protectedPath()) ?? "/dashboard"));
     return null;
   }
 

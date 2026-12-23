@@ -7,6 +7,7 @@ import { starterJourneyReportSql } from "./starterJourneyReport";
 import { devices, providers, filtersSchema } from "@shared/dashboardConversion";
 import { dashboardConversion } from "./dashboardConversion";
 import { appleConversion, appleEvent, appleWindow } from "./appleConversion";
+import { postRunEvent, postRunReport } from "./postRunReport";
 
 export function registerStarterJourneyRoutes(app: Express, options: {
   authenticate: RequestHandler; admin: RequestHandler; database: () => Promise<AtomicSqlDatabase>;
@@ -14,6 +15,21 @@ export function registerStarterJourneyRoutes(app: Express, options: {
 }) {
   const route = "/api/onboarding/starter-week";
   const noStore = { "Cache-Control": "private, no-store" };
+  app.post("/api/post-run/events",options.authenticate,async(req:any,res)=>{
+    res.set(noStore);
+    const entry=z.object({activity:z.number().int().positive(),recap:z.string().uuid(),
+      platform:z.enum(["ios","web"]),event:z.enum(["opened","viewed","advanced"])}).strict().safeParse(req.body);
+    if(!entry.success) return res.sendStatus(400);
+    try {
+      await postRunEvent(await options.database(),req.user.id,entry.data);
+      return res.json({ok:true});
+    } catch {return res.sendStatus(503);}
+  });
+  app.get("/api/admin/post-run",options.admin,async(_req,res)=>{
+    res.set(noStore);
+    try {return res.json(await postRunReport(await options.database()));}
+    catch {return res.sendStatus(503);}
+  });
   app.get(route, options.authenticate, async (req: any, res) => {
     res.set(noStore);
     try {

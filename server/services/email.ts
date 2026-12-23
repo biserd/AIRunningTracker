@@ -9,7 +9,7 @@ interface EmailOptions {
   headers?: Record<string, string>;
 }
 
-export interface EmailDeliveryResult { success: boolean; providerMessageId?: string; error?: string; }
+export interface EmailDeliveryResult { success: boolean; delivered?: boolean; providerMessageId?: string; error?: string; }
 
 class EmailService {
   private transport: CloudflareEmailTransport;
@@ -1178,120 +1178,6 @@ Unsubscribe: ${unsubscribeUrl}`;
     });
   }
 
-  async sendPostRunAnalysis(options: {
-    to: string;
-    firstName: string;
-    activityName: string;
-    distance: string;
-    duration: string;
-    pace: string;
-    heartRate: string | null;
-    elevation: string | null;
-    effortScore?: number;
-    runType?: string;
-    aiCoachInsight?: string;
-    nextRunTip?: string;
-    weeklyContext?: string;
-    insights: { title: string; message: string }[];
-    dashboardUrl: string;
-    subject?: string;
-    efficiencyRating?: { label: string; icon: string };
-    unsubscribeUrl?: string;
-    activityUrl?: string;
-  }): Promise<boolean> {
-    const { to, firstName, activityName, distance, duration, pace, heartRate, elevation, effortScore, runType, aiCoachInsight, nextRunTip, weeklyContext, insights, dashboardUrl, efficiencyRating, unsubscribeUrl, activityUrl } = options;
-
-    const ctaUrl = activityUrl || dashboardUrl;
-    const emailSubject = options.subject || `Your ${runType || "Run"} Analysis: ${activityName}`;
-
-    const unsubLine = unsubscribeUrl
-      ? `\nDon't want these emails? Unsubscribe here: ${unsubscribeUrl}\nChange email frequency: https://aitracker.run/settings`
-      : `\nChange email frequency: https://aitracker.run/settings`;
-
-    // Plain text version
-    const statsLines = [
-      `Pace: ${pace}`,
-      `Distance: ${distance}`,
-      `Duration: ${duration}`,
-      heartRate ? `Avg HR: ${heartRate}` : null,
-      elevation ? `Elevation: ${elevation}` : null,
-      efficiencyRating && efficiencyRating.label !== "Unknown" ? `Efficiency: ${efficiencyRating.label}` : null,
-    ].filter(Boolean).join("\n");
-
-    const text = `Hey ${firstName},
-
-We just pulled your ${activityName} data from Strava.
-
-Today's Run:
-${statsLines}
-${weeklyContext ? `\nThis week: ${weeklyContext}` : ""}
-
-Coach Verdict:
-${aiCoachInsight || "Every run is a data point. Keep showing up."}
-${nextRunTip ? `\nNext Run: ${nextRunTip}` : ""}
-
-See your full analysis: ${ctaUrl}
-
-Train smarter,
-The RunAnalytics Running Coach
-${unsubLine}`.trim();
-
-    // HTML version
-    const statsHtmlRows = [
-      `<tr><td style="color:#888;padding:4px 0;width:110px;">Pace</td><td style="font-weight:600;padding:4px 0;">${pace}</td></tr>`,
-      `<tr><td style="color:#888;padding:4px 0;">Distance</td><td style="font-weight:600;padding:4px 0;">${distance}</td></tr>`,
-      `<tr><td style="color:#888;padding:4px 0;">Duration</td><td style="font-weight:600;padding:4px 0;">${duration}</td></tr>`,
-      heartRate ? `<tr><td style="color:#888;padding:4px 0;">Avg HR</td><td style="font-weight:600;padding:4px 0;">${heartRate}</td></tr>` : null,
-      elevation ? `<tr><td style="color:#888;padding:4px 0;">Elevation</td><td style="font-weight:600;padding:4px 0;">${elevation}</td></tr>` : null,
-      efficiencyRating && efficiencyRating.label !== "Unknown"
-        ? `<tr><td style="color:#888;padding:4px 0;">Efficiency</td><td style="font-weight:600;padding:4px 0;">${efficiencyRating.label}</td></tr>`
-        : null,
-    ].filter(Boolean).join("\n");
-
-    const html = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;max-width:600px;margin:0 auto;background:#ffffff;">
-
-  <!-- Greeting -->
-  <div style="padding:24px 28px 0;">
-    <p style="margin:0;font-size:15px;color:#333;line-height:1.6;">Hey ${firstName}, we just pulled your <strong>${activityName}</strong> data from Strava.</p>
-  </div>
-
-  <!-- Stats block -->
-  <div style="margin:20px 28px;background:#f8f8f8;border-radius:10px;padding:18px 20px;">
-    <p style="margin:0 0 12px;font-size:12px;font-weight:700;color:#888;letter-spacing:0.08em;text-transform:uppercase;">Today's Run</p>
-    <table style="border-collapse:collapse;width:100%;font-size:14px;color:#222;">
-      ${statsHtmlRows}
-    </table>
-    ${weeklyContext ? `<div style="margin-top:14px;padding-top:12px;border-top:1px solid #e8e8e8;font-size:13px;color:#555;">📅 This week: <strong>${weeklyContext}</strong></div>` : ""}
-  </div>
-
-  <!-- Coach verdict -->
-  ${aiCoachInsight ? `
-  <div style="margin:0 28px;padding:18px 20px;border-left:3px solid #FC5200;background:#fff9f7;">
-    <p style="margin:0 0 8px;font-size:12px;font-weight:700;color:#FC5200;letter-spacing:0.08em;text-transform:uppercase;">Coach Verdict</p>
-    <p style="margin:0;font-size:14px;color:#333;line-height:1.65;">${aiCoachInsight}</p>
-  </div>` : ""}
-
-  <!-- Next run tip -->
-  ${nextRunTip ? `
-  <div style="margin:16px 28px 0;padding:14px 18px;background:#f0f7ff;border-radius:8px;">
-    <p style="margin:0;font-size:13px;color:#1a5276;line-height:1.55;"><strong>Next run:</strong> ${nextRunTip}</p>
-  </div>` : ""}
-
-  <!-- CTA -->
-  <div style="padding:24px 28px 28px;text-align:center;">
-    <a href="${ctaUrl}" style="display:inline-block;background:#FC5200;color:#ffffff;font-weight:700;font-size:14px;padding:12px 28px;border-radius:8px;text-decoration:none;">View Full Run Analysis</a>
-  </div>
-
-  <!-- Footer -->
-  <div style="padding:16px 28px;border-top:1px solid #f0f0f0;font-size:12px;color:#aaa;">
-    Train smarter, The RunAnalytics Running Coach<br>
-    ${unsubscribeUrl ? `<a href="${unsubscribeUrl}" style="color:#aaa;">Unsubscribe from post-run emails</a> · ` : ""}<a href="https://aitracker.run/settings" style="color:#aaa;">Change email frequency</a>
-  </div>
-
-</div>`;
-
-    return await this.sendEmail({ to, subject: emailSubject, html, text });
-  }
 
   async sendAccountDormantEmail(params: {
     to: string;

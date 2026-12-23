@@ -8,6 +8,7 @@ export interface CloudflareEmailOptions {
 }
 
 export interface CloudflareEmailResult {
+  delivered?: boolean;
   success: boolean;
   providerMessageId?: string;
   error?: string;
@@ -97,7 +98,8 @@ export class CloudflareEmailTransport {
         }
         // Accepted or queued is not the same as delivered. Keep the provider's
         // message ID for correlation with Cloudflare's email lifecycle logs.
-        return { success: true, ...(result?.message_id ? { providerMessageId: result.message_id } : {}) };
+        const delivered=result?.delivered?.some(address=>address.toLowerCase()===options.to.toLowerCase());
+        return { success: true, ...(delivered ? {delivered:true} : {}), ...(result?.message_id ? { providerMessageId: result.message_id } : {}) };
       } catch {
         // A timeout can follow acceptance. Retrying blindly can send duplicates.
         return { success: false, error: 'cloudflare_email_outcome_unknown' };

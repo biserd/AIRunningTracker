@@ -352,7 +352,15 @@ export default function ActivityPage() {
     }
   });
 
+  const recap=new URLSearchParams(window.location.search).get("recap");
+  const recordRecap=(event:"opened"|"viewed"|"advanced")=>{
+    if(recap && /^[a-f0-9-]{36}$/.test(recap)) void apiRequest("/api/post-run/events","POST",{
+      recap,activity:Number(activityId),platform:"web",event,
+    }).catch(()=>{});
+  };
+  useEffect(()=>{ recordRecap("opened"); },[activityId,recap]);
   const handleViewModeChange = (newMode: string) => {
+    if(newMode==="deep_dive") recordRecap("advanced");
     if (newMode && ['story', 'deep_dive'].includes(newMode)) {
       if (newMode === "deep_dive" && viewMode !== "deep_dive" && !canViewRunAnalysis && isFree) {
         trackStarterAction(userData?.id, "coaching_requested");
@@ -480,6 +488,9 @@ export default function ActivityPage() {
   }, [isHydrating, activityId]);
 
   const activity = activityData?.activity;
+  useEffect(()=>{
+    if(activity && String(activity.id)===activityId)recordRecap("viewed");
+  },[activity?.id,activityId,recap]);
   useEffect(() => {
     if (fromStarter && activity?.id && !isLocked) trackStarterAction(userData?.id, "run_opened");
   }, [activity?.id, fromStarter, isLocked, userData?.id]);
@@ -928,6 +939,7 @@ export default function ActivityPage() {
 
       <div className="container mx-auto px-4 py-8 max-w-6xl">
 
+        {recap && <RunCoachingTip tip={activity.coachingTip} />}
         {/* One-time Premium Preview (free users, first-synced run only) */}
         {premiumPreview && viewMode === "story" && (
           <PremiumPreviewCard
@@ -941,7 +953,7 @@ export default function ActivityPage() {
         {/* Story Mode: Simplified Layout */}
         {viewMode === 'story' && (
           <>
-            <RunCoachingTip tip={activity.coachingTip} />
+            {!recap && <RunCoachingTip tip={activity.coachingTip} />}
             {subscriptionReady && !canViewRunAnalysis && (
               <Button variant="outline" className="mb-4" onClick={() => handleViewModeChange("deep_dive")} data-testid="request-other-run-coach">
                 Show Coach Insights for this run
