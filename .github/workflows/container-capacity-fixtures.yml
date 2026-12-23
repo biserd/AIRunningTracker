@@ -1,0 +1,49 @@
+name: Container capacity D1 and background fixtures
+on:
+  push:
+    branches: [codex/container-capacity-rightsize]
+    paths: ['.github/workflows/container-capacity-fixtures.yml', 'scripts/container-fixture-capacity.mjs']
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: standard-1
+            memory: 4096m
+            expected_bytes: '4294967296'
+          - name: custom-1536
+            memory: 1536m
+            expected_bytes: '1610612736'
+    name: D1 and scheduled workloads (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install test dependencies; no browser download or provider credentials
+        run: PUPPETEER_SKIP_DOWNLOAD=true npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run isolated workloads with the real CPU and RAM limits
+        env:
+          EXPECTED_BYTES: ${{ matrix.expected_bytes }}
+        run: |
+          set -euo pipefail
+          docker pull node:24-bookworm-slim
+          docker run --name capacity-fixtures --network none --cpus 0.5 \
+            --memory '${{ matrix.memory }}' --memory-swap '${{ matrix.memory }}' \
+            -e EXPECTED_BYTES="$EXPECTED_BYTES" \
+            -v "$GITHUB_WORKSPACE:/app:ro" -w /app node:24-bookworm-slim \
+            node scripts/container-fixture-capacity.mjs
+      - name: Check for an out-of-memory termination
+        if: always()
+        run: |
+          if docker container inspect capacity-fixtures >/dev/null 2>&1; then
+            test "$(docker container inspect capacity-fixtures --format '{{.State.OOMKilled}}')" = 'false'
+          fi
