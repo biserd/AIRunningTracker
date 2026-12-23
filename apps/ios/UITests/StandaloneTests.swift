@@ -30,11 +30,23 @@ final class StandaloneTests:XCTestCase {
         XCTAssertTrue(refresh.waitForExistence(timeout: 10))
         XCTAssertTrue(refresh.isHittable)
         capture("Dashboard with visible pull-to-refresh hint")
-        let start = refresh.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 240)))
+        // Exercise the native List's actual pull gesture, not a drag anchored
+        // to a Button whose position is moving with the scroll view. A fixed
+        // 240pt drag did not cross the threshold on the 874pt-tall iPhone.
+        let list = app.collectionViews.containing(.button, identifier: "dashboard-refresh").firstMatch
+        XCTAssertTrue(list.exists)
+        let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+        let end = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
         let updated = NSPredicate(format: "value BEGINSWITH %@", "Updated")
-        expectation(for: updated, evaluatedWith: refresh)
-        waitForExpectations(timeout: 6)
+        var pulled = false
+        for _ in 0..<2 {
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
+            if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: updated, object: refresh)], timeout: 6) == .completed {
+                pulled = true
+                break
+            }
+        }
+        XCTAssertTrue(pulled, "A native pull-down gesture must refresh the dashboard; tapping is tested separately.")
         capture("Dashboard after native pull-to-refresh")
         app.terminate()
         app.launchArguments.append("--test-dark-accessibility")

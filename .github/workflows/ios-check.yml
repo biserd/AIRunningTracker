@@ -1,6 +1,11 @@
 name: iOS simulator check
 on:
   workflow_call:
+    inputs:
+      run_home_compact_checks:
+        description: In addition to the normal complete suites, exercise the run-home flows on compact iPhone and iPad
+        type: boolean
+        default: false
   push:
     branches: [codex/ios-testflight, codex/ios-13-conversion, codex/store-discovery-dec20]
     paths: ['apps/ios/**', '!apps/ios/store/**', '.github/workflows/ios-check.yml']
@@ -30,8 +35,11 @@ jobs:
   ios:
     strategy:
       fail-fast: false
+      # Limit concurrent Mac requests so a four-device gate doesn't flood
+      # the hosted queue. All selected results remain required.
+      max-parallel: 2
       matrix:
-        device: ${{ fromJSON(inputs.extended_devices && '["iPhone","iPad","Compact iPhone","Compact iPad"]' || '["iPhone","iPad"]') }}
+        device: ${{ fromJSON((inputs.extended_devices || inputs.run_home_compact_checks) && '["iPhone","iPad","Compact iPhone","Compact iPad"]' || '["iPhone","iPad"]') }}
     runs-on: macos-15
     # The iPad suite can take 30 minutes before reel checks and screenshot export.
     timeout-minutes: 45
@@ -55,6 +63,7 @@ jobs:
           GARMIN_ONLY: ${{ inputs.garmin_only }}
           RECAP_ONLY: ${{ inputs.recap_only }}
           RUN_HOME_ONLY: ${{ inputs.run_home_only }}
+          RUN_HOME_COMPACT_CHECKS: ${{ inputs.run_home_compact_checks }}
         run: |
           DEVICE_ID=$(xcrun simctl list devices available -j | python3 -c 'import json,os,re,sys
           data=json.load(sys.stdin)["devices"]
@@ -80,7 +89,7 @@ jobs:
           xcrun simctl list devices available | grep "$DEVICE_ID"
           echo "RECAP_SIMULATOR_ID=$DEVICE_ID" >> "$GITHUB_ENV"
           TEST_SCOPE=()
-          if [[ "$RUN_HOME_ONLY" == true ]]; then
+          if [[ "$RUN_HOME_ONLY" == true || ( "$RUN_HOME_COMPACT_CHECKS" == true && "$SIMULATOR_CLASS" == Compact* ) ]]; then
             TEST_SCOPE+=("-only-testing:AITrackerUITests/StandaloneTests" "-only-testing:AITrackerUITests/RunHistoryUITests" "-only-testing:AITrackerTests/LocalizationTests")
           elif [[ "$GITHUB_REF" == refs/heads/codex/store-discovery-dec20 ]]; then
             TEST_SCOPE+=("-only-testing:AITrackerTests/LocalizationTests" "-only-testing:AITrackerUITests/LocalizationUITests" "-only-testing:AITrackerTests/NativeOfferPresentationTests")
@@ -95,7 +104,7 @@ jobs:
           # Keep the app's offline fixture and inspected files on the named simulator.
           xcodebuild -project AITracker.xcodeproj -scheme AITracker -destination "platform=iOS Simulator,id=$DEVICE_ID" -parallel-testing-enabled NO -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO "${TEST_SCOPE[@]}" test
       - name: Verify the actual silent and scored reel exports
-        if: ${{ !inputs.garmin_only && !inputs.run_home_only && github.ref != 'refs/heads/codex/ios-13-conversion' && github.ref != 'refs/heads/codex/store-discovery-dec20' }}
+        if: ${{ !inputs.garmin_only && !inputs.run_home_only && !(inputs.run_home_compact_checks && startsWith(matrix.device, 'Compact ')) && github.ref != 'refs/heads/codex/ios-13-conversion' && github.ref != 'refs/heads/codex/store-discovery-dec20' }}
         working-directory: apps/ios
         run: |
           # xcodebuild can shut down this simulator after the test runner exits.
