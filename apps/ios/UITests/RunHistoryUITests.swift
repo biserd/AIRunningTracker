@@ -6,7 +6,15 @@ final class RunHistoryUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--test-standalone", "--test-run-history", "--test-dark-accessibility"]
         app.launch()
-        XCTAssertTrue(app.buttons["start-phone-run"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["dashboard-refresh"].waitForExistence(timeout: 8))
+        let start = app.buttons["start-phone-run"]
+        // A compact phone at AX5 can only materialize the lower List rows
+        // after scrolling. Verify the real actionable control, not an
+        // offscreen accessibility-tree entry.
+        for _ in 0..<3 where !start.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(start.isHittable)
+        XCTAssertTrue(start.isEnabled)
+        capture("Start Run reachable at accessibility size 5")
         let history = app.descendants(matching: .any)["open-native-run-history"].firstMatch
         for _ in 0..<4 where !history.isHittable { app.swipeUp() }
         XCTAssertTrue(history.isHittable)

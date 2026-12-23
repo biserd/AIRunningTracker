@@ -200,8 +200,10 @@ struct RunHome: View {
                                 }
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text("Year in Review").font(.headline).foregroundStyle(.primary)
-                                    Text(watchFirst ? RunCopy.t("See your private running highlights.") : RunCopy.t("See your highlights and make a free reel."))
-                                        .font(.subheadline).foregroundStyle(RunDesign.mutedText)
+                                    if !typeSize.isAccessibilitySize {
+                                        Text(watchFirst ? RunCopy.t("See your private running highlights.") : RunCopy.t("See your highlights and make a free reel."))
+                                            .font(.subheadline).foregroundStyle(RunDesign.mutedText)
+                                    }
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -210,6 +212,7 @@ struct RunHome: View {
                             .padding(.vertical, 5)
                             .accessibilityElement(children: .combine)
                         }
+                        .accessibilityHint(typeSize.isAccessibilitySize ? (watchFirst ? RunCopy.t("See your private running highlights.") : RunCopy.t("See your highlights and make a free reel.")) : "")
                         .accessibilityIdentifier("home-year-in-review")
                         .listRowBackground(RunDesign.highlight)
                     }
@@ -232,12 +235,17 @@ struct RunHome: View {
                             if let pace = draft.recentPace { LabeledContent("Recent pace", value: runDuration(pace * (miles ? 1.609344 : 1)) + (miles ? RunCopy.t(" /mi") : RunCopy.t(" /km"))) }
                             if let lap = draft.laps.last { Text(RunCopy.t("Lap {0}: {1} · {2} /{3}", "\(lap.number)", "\(runDuration(lap.seconds))", "\(runPace(distance: lap.distance, seconds: lap.seconds, miles: miles))", "\(miles ? "mi" : "km")")).font(.caption) }
                         } else {
-                            Text("Outdoor run").font(.caption).textCase(.uppercase).foregroundStyle(RunDesign.mutedText)
-                            Text("Ready to run?").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                            Text("Track distance, pace and time. Your route stays on this device.").foregroundStyle(RunDesign.mutedText)
+                            if !typeSize.isAccessibilitySize {
+                                Text("Outdoor run").font(.caption).textCase(.uppercase).foregroundStyle(RunDesign.mutedText)
+                                Text("Ready to run?").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                                Text("Track distance, pace and time. Your route stays on this device.").foregroundStyle(RunDesign.mutedText)
+                            }
                             Button("Start run") { recorder.startOrResume() }
                                 .buttonStyle(RunActionStyle())
                                 .disabled(!recorder.storageReady || !recorder.profileUnitsReady).accessibilityIdentifier("start-phone-run")
+                            if typeSize.isAccessibilitySize {
+                                Text("Track distance, pace and time. Your route stays on this device.").foregroundStyle(RunDesign.mutedText)
+                            }
                             if !recorder.profileUnitsReady {
                                 if store.runFeedError != nil {
                                     Text("Connect to load your profile before your first run.").font(.callout).foregroundStyle(.secondary)
@@ -360,7 +368,7 @@ struct RunHome: View {
             HStack(alignment: .center, spacing: 8) {
                 if store.refreshingRuns {
                     ProgressView().accessibilityHidden(true)
-                } else {
+                } else if !typeSize.isAccessibilitySize {
                     Image(systemName: "arrow.down").accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: 3) {
