@@ -93,8 +93,14 @@ function Results({data:d, filters}:{data:ConversionReport;filters:Filters}) {
     ["Saw first insight",c.actions.insight_visible],
     ["Opened run details",c.actions.analysis_requested],["Viewed free analysis",c.actions.analysis_visible],
     ["Completed analysis",c.actions.analysis_completed],["Saw next-run comparison",c.actions.next_run_visible],
+    ["Saw sample week",c.actions.week_example_visible ?? 0],
     ["Viewed offer",c.actions.coaching_offer_visible],["Saw trial button",c.trialOffers],
-    ["Clicked checkout",c.actions.coaching_checkout_clicked],["Trials with billing email",c.billingEmails],
+    ["Opened offer verification",c.actions.intro_verify_opened ?? 0],
+    ["Verification seen in original tab",c.actions.intro_verified ?? 0],
+    ["Clicked checkout",c.actions.coaching_checkout_clicked],
+    ["Checkout request failed",c.actions.checkout_failed ?? 0],
+    ["Received checkout URL",c.actions.checkout_redirect ?? 0],
+    ["Trials with billing email",c.billingEmails],
   ];
   const rates:[string,Pair,string][] = [
     ["Analysis engagement",c.engagement,"Viewed analysis / visitors since rollout"],

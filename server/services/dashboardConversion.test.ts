@@ -25,7 +25,12 @@ test("ordered runner counts, eligible checkouts, subscription identity, segments
     user(1,0); user(2,-50); user(3,0,1);
     for(const id of [1,2,3]) action(id,0,"dashboard_started",{device:"mobile"});
     action(1,0,"dashboard_context",{provider:"both"});
-    action(1,0.1,"analysis_visible"); action(1,0.2,"analysis_visible");
+    action(1,0.1,"analysis_visible");
+    for (const step of ["week_example_visible","intro_verify_opened","intro_verified","checkout_failed","checkout_redirect"]) {
+      action(1,0.2,step);
+      action(1,0.21,step);
+    }
+    action(1,0.2,"analysis_visible");
     action(1,0.3,"coaching_requested"); action(1,0.4,"coaching_offer_visible",{offer:"trial"});
     action(1,0.5,"coaching_checkout_clicked",{offer:"trial"});
     action(2,0.6,"coaching_checkout_clicked",{offer:"monthly"});
@@ -42,6 +47,9 @@ test("ordered runner counts, eligible checkouts, subscription identity, segments
     event(1,9,"subscription_payment_confirmed",{subscriptionId:"one"});
     const current=(await report(4)).current.counts;
     assert.deepEqual([current.visitors,current.actions.analysis_visible,current.trialClicks,current.monthlyClicks,current.paid],[2,1,1,1,0]);
+    for (const step of ["week_example_visible","intro_verify_opened","intro_verified","checkout_failed","checkout_redirect"]) {
+      assert.equal(current.actions[step],1,step);
+    }
     assert.equal(current.billingEmails,1);
     assert.equal(current.trialOffers,1);
     assert.deepEqual(current.intent,{count:1,total:2});

@@ -112,7 +112,8 @@ function observe(events: Event[], start: number, end: number, now: number) {
 }
 type Runner = NonNullable<ReturnType<typeof observe>>;
 const actionNames = ["email_prompt_visible","insight_visible","analysis_requested","analysis_visible","analysis_completed",
-  "next_run_visible","coaching_requested","coaching_offer_visible","coaching_checkout_clicked"];
+  "next_run_visible","coaching_requested","coaching_offer_visible","coaching_checkout_clicked",
+  "week_example_visible","intro_verify_opened","intro_verified","checkout_redirect","checkout_failed"];
 
 function summarize(list:Runner[]): Counts {
   const count = (test:(r:Runner)=>unknown) => list.filter(test).length;
