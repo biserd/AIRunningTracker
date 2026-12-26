@@ -14,19 +14,22 @@ export interface TrialOffer {
   regularUnitAmount?: number;
   introductoryPayments?: number;
   introOfferEndsAt?: string;
+  verifyEmailOffer?: { amount: number; endsAt: string };
 }
 
 export function useTrialOffer(billingPeriod: "monthly" | "annual" = "monthly") {
   const { user, isAuthenticated } = useAuth();
   return useQuery<TrialOffer>({
-    queryKey: ["/api/stripe/trial-offer", user?.id, billingPeriod],
+    queryKey: ["/api/stripe/trial-offer", user?.id, billingPeriod, Boolean(user?.email)],
     enabled: isAuthenticated && Boolean(user?.id),
     staleTime: 60_000,
+    retry: (count, error) => count < 1 && error.message !== "Sign in again to check your price.",
     queryFn: async () => {
       const response = await fetch(`/api/stripe/trial-offer?billingPeriod=${billingPeriod}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("auth_token")}` },
         credentials: "include",
       });
+      if (response.status === 401) throw new Error("Sign in again to check your price.");
       if (!response.ok) throw new Error("Trial offer unavailable");
       return response.json();
     },
@@ -37,6 +40,30 @@ export function formatTrialAmount(amount: number, currency: string): string {
   const formatter = new Intl.NumberFormat(undefined, { style: "currency", currency: currency.toUpperCase() });
   const divisor = 10 ** (formatter.resolvedOptions().maximumFractionDigits ?? 2);
   return formatter.format(amount / divisor);
+}
+
+import { useState } from "react";
+import { VerifiedEmailForm } from "./VerifiedEmailForm";
+import { trackStarterAction } from "@/lib/starterJourney";
+
+// Never treat the conditional price as an applied coupon. Both return tabs
+// fetch the authenticated quote again before the user chooses Checkout.
+export function IntroVerification({offer}: {offer?: TrialOffer}) {
+  const {user}=useAuth();
+  const [open,setOpen]=useState(false);
+  const active=useWebIntroOfferWindow();
+  const pending=offer?.verifyEmailOffer;
+  if (!user || !offer?.trialEligible || !pending || !active ||
+      !(pending.amount>0 && pending.amount<offer.unitAmount) || !(Date.parse(pending.endsAt)>Date.now())) return null;
+  const price=formatTrialAmount(pending.amount,offer.currency);
+  return <div className="mt-3 rounded-xl border border-teal-300 bg-teal-50 px-4 py-2 text-sm text-teal-950" data-testid="verify-intro">
+    <p>First subscription? Verify your email to check for <strong>{price} for month one</strong>, then {formatTrialAmount(offer.unitAmount,offer.currency)}/month. Ends {WEB_INTRO_DEADLINE_LABEL}.</p>
+    <button type="button" aria-expanded={open} className="min-h-11 text-left font-semibold underline" onClick={()=>{
+      if (!open) trackStarterAction(user.id,"intro_verify_opened");
+      setOpen(!open);
+    }}>{open?"Skip verification and keep the regular price":"Check my "+price+" offer"}</button>
+    {open && <VerifiedEmailForm onVerified={()=>trackStarterAction(user.id,"intro_verified")} />}
+  </div>;
 }
 
 export function TrialOfferDetails({

@@ -17,6 +17,7 @@ export function DirectCheckoutButton({
   upgradeUrl,
   children,
   onBeforeCheckout,
+  onCheckoutResult,
   requireIntroOffer,
   requireTrial,
 }: {
@@ -25,6 +26,7 @@ export function DirectCheckoutButton({
   requireIntroOffer?: boolean;
   requireTrial?: boolean;
   onBeforeCheckout?: () => void;
+  onCheckoutResult?: (ok: boolean) => void;
 }) {
   const { isAuthenticated } = useAuth();
   const [, navigate] = useLocation();
@@ -63,11 +65,14 @@ export function DirectCheckoutButton({
       pendingResourceId: intent.pendingResourceId,
       experimentVariant: intent.experimentVariant || "direct_checkout_v1",
     }, {
-      onError: (error) => toast({
+      onSuccess: (data) => onCheckoutResult?.(Boolean(data?.url)),
+      onError: (error) => {
+        onCheckoutResult?.(false);
+        toast({
         title: "Checkout could not open",
         description: error instanceof Error ? error.message : "Please try again or review Premium pricing.",
         variant: "destructive",
-      }),
+      }); },
     });
   };
 

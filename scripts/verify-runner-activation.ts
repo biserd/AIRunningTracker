@@ -14,6 +14,7 @@ app.use((_req, res) => res.sendFile(resolve(dir, "index.html")));
 const server = app.listen(0, "127.0.0.1");
 await new Promise<void>(done => server.once("listening", done));
 const origin = "http://127.0.0.1:" + (server.address() as { port: number }).port;
+let offerCheck = false, emailSent = false;
 let verified = true, followUp = false, eligible = true, paid = false, unavailable = false;
 let previewState = "ready";
 let recapReady = true;
@@ -50,7 +51,8 @@ function fixture(path: string): any {
     }
     case "/api/activities/101/coach-recap": return !recapReady ? { recap: null } : { recap: { recapBullets: preview.findings, coachingCue: preview.nextAction,
       nextStep: "easy", nextStepRationale: "Give yourself an easy day.", confidenceFlags: [] } };
-    case "/api/stripe/trial-offer": return unavailable ? undefined : { unitAmount: 799, currency: "usd",
+    case "/api/stripe/trial-offer": return unavailable ? undefined : {
+      ...(offerCheck && eligible ? { ...(verified ? { introductoryUnitAmount:399, introOfferEndsAt:"2027-01-01T04:59:00Z" } : {verifyEmailOffer:{amount:399,endsAt:"2027-01-01T04:59:00Z"}}) } : {}), unitAmount: 799, currency: "usd",
       trialEligible: eligible, trialDays: eligible ? 7 : 0, billingPeriod: "monthly", estimatedFirstChargeAt: "2026-12-19T12:00:00Z" };
   }
 }
@@ -73,8 +75,14 @@ try {
       actions.push(body.action);
       signals.push(body);
     }
+    if (path === "/api/auth/add-email") {
+      assert.equal(JSON.parse(req.postData()!).marketingConsent,false);
+      emailSent=true;
+      return void req.respond({status:202,contentType:"application/json",body:'{"verificationRequired":true}'});
+    }
     if (path.includes("checkout") && req.method() === "POST") {
       checkouts.push(JSON.parse(req.postData()!));
+      if (offerCheck && verified) return void req.respond({status:200,contentType:"application/json",body:JSON.stringify({url:origin+"/dashboard#fixture"})});
       return void req.respond({status: 400, contentType: "application/json", body: '{"message":"Local test only"}'});
     }
     const response = req.method() === "GET" ? fixture(path) : { success: true };
@@ -162,12 +170,15 @@ try {
     await page.evaluate(() => window.scrollTo(0,0));
     await capture("runner-dashboard-mobile");
     if (!staging) {
+      await scroll("week-example");
+      await event("week_example_visible");
       await scroll("coaching-offer");
       await delay(1350);
       assert.ok(signals.some(e=>e.action==="coaching_offer_visible" && e.offer==="trial"));
       await page.click(sel("activity-premium-upsell-cta"));
       await event("coaching_checkout_clicked");
       for(let i=0;i<30 && !checkouts.length;i++) await delay(100);
+      await event("checkout_failed");
       assert.equal(checkouts[0]?.source,"dashboard_free_analysis");
       assert.equal(checkouts[0]?.requireTrial,true);
       assert.equal(checkouts[0]?.returnTo,"/dashboard");
@@ -175,6 +186,35 @@ try {
       assert.equal(await page.$('input[type="email"]'),null);
       checkouts.length=0;
       actions.splice(actions.indexOf("coaching_checkout_clicked"),1);
+    }
+    if(!staging && Date.now()<Date.parse("2027-01-01T04:59:00Z") && Date.now()>=Date.parse("2026-12-02T05:00:00Z")){
+      offerCheck=true;
+      await open();
+      await show("verify-intro");
+      assert.equal(await page.$('input[type=email]'),null);
+      await page.click(sel("verify-intro")+" button");
+      await event("intro_verify_opened");
+      await page.type('input[type=email]',"runner@example.test");
+      await page.click(sel("verify-intro")+" button[type=submit]");
+      await page.waitForFunction(()=>document.body.innerText.includes("inbox"));
+      assert.ok(emailSent);
+      verified=true;
+      await page.evaluate(()=>window.dispatchEvent(new Event("focus")));
+      await event("intro_verified");
+      await page.waitForFunction(()=>document.querySelector('[data-testid="trial-offer-details"]')?.textContent?.includes("3.99"));
+      await absent("verify-intro");
+      assert.equal(checkouts.length,0);
+      await page.click(sel("activity-premium-upsell-cta"));
+      for(let i=0;i<30 && !checkouts.length;i++) await delay(100);
+      await event("checkout_redirect");
+      assert.equal(checkouts[0]?.requireIntroOffer,true);
+      assert.equal(checkouts[0]?.requireTrial,true);
+      checkouts.length=0;
+      actions.splice(actions.indexOf("coaching_checkout_clicked"),1);
+      offerCheck=false;
+      verified=false;
+      await open();
+      await show("free-analysis-link");
     }
     assert.equal(page.url(), origin + "/dashboard");
     await page.evaluate(() => window.scrollTo(0,0));

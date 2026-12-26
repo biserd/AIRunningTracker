@@ -145,16 +145,17 @@ export class GarminStore {
     await this.db.prepare('DELETE FROM garmin_push_inbox WHERE expires_at<=?').bind(now).run();
     for (let i = 0; i < limit; i++) {
       const item = await this.db.prepare(`UPDATE garmin_push_inbox SET lease_until=?,attempts=attempts+1 WHERE id=(
-        SELECT id FROM garmin_push_inbox WHERE completed_at IS NULL AND retry_at<=? AND (lease_until IS NULL OR lease_until<=?) ORDER BY received_at,id LIMIT 1
-      ) RETURNING id,payload,received_at,lease_until`).bind(iso(this.clock() + 120_000), now, now)
-        .first<{ id: string; payload: string; received_at: string; lease_until: string }>();
+        SELECT id FROM garmin_push_inbox WHERE completed_at IS NULL AND retry_at<=? AND (lease_until IS NULL OR lease_until<=?) ORDER BY (attempts>0),retry_at,received_at,id LIMIT 1
+      ) RETURNING id,payload,received_at,lease_until,attempts`).bind(iso(this.clock() + 120_000), now, now)
+        .first<{ id: string; payload: string; received_at: string; lease_until: string; attempts: number }>();
       if (!item) return;
       try {
         const push = JSON.parse(item.payload) as GarminPush;
+        let pending = false;
         for (const [type, entries] of Object.entries(push)) for (const entry of entries) {
           const connection = await this.db.prepare('SELECT * FROM garmin_connections WHERE garmin_user_id=?').bind(String(entry.userId)).first<GarminConnection>();
           // A first push can race with the OAuth callback; retain and retry it.
-          if (!connection) throw new Error('GARMIN_REGISTRATION_PENDING');
+          if (!connection) { pending = true; continue; }
           const userId = connection.user_id;
           if (item.received_at < connection.connected_at || ['not_connected', 'disconnect_pending', 'reconnect_required'].includes(connection.status)) continue;
           if (type === 'deregistrations') {
@@ -186,12 +187,15 @@ export class GarminStore {
             ]);
           }
         }
+        // Mixed receipts can contain unregistered runners. Apply the other
+        // entries now; guarded upserts and permission timestamps make replay safe.
+        if (pending) throw new Error('GARMIN_REGISTRATION_PENDING');
         await this.db.prepare("UPDATE garmin_push_inbox SET payload='{}',completed_at=?,lease_until=NULL WHERE id=? AND lease_until=?")
           .bind(now, item.id, item.lease_until).run();
       } catch {
         // No runner identifiers, activity bodies, callback URLs or credentials in logs.
         await this.db.prepare('UPDATE garmin_push_inbox SET retry_at=?,lease_until=NULL WHERE id=? AND lease_until=?')
-          .bind(iso(this.clock() + 60_000), item.id, item.lease_until).run();
+          .bind(iso(this.clock() + Math.min(3600, 60 * 2 ** Math.min(6, item.attempts - 1)) * 1000), item.id, item.lease_until).run();
       }
     }
   }

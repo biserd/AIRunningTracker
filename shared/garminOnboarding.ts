@@ -11,6 +11,7 @@ export interface GarminRunPreview {
   startDate: string;
   detailUrl: string;
   findings: [string, string];
+  durationMinutes?: number;
   metrics: { distance: string; time: string; pace: string };
   recent: { count: number; distance: string };
   comparison: { priorPace: string; difference: string; priorDate: string } | null;
@@ -54,6 +55,7 @@ export function garminRunPreview(runs: GarminRun[], units: string | null | undef
       : 'No average heart rate or elevation measurement was supplied for this preview. Missing sensor readings are not estimated.';
   return { kind:'rules_based_garmin', name:run.name.slice(0,120), startDate:run.startDate,
     detailUrl:'/runs/garmin/'+encodeURIComponent(run.id),
+    durationMinutes:Math.round(run.duration / 60),
     metrics:{distance,time,pace:paceText}, comparison,
     recent:{count:recent.length,distance:(recent.reduce((total,r)=>total+r.distance,0)/divisor).toFixed(2)+' '+unit},
     findings:[`You covered ${distance} in ${time}, averaging ${paceText} across the recorded duration.`,second],

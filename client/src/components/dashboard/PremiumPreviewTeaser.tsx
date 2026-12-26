@@ -268,11 +268,11 @@ function InlineReport({userId, preview}: {userId:number; preview:Report}) {
         {recap?.nextStepRationale && recap.nextStepRationale!==cue && <p className="mt-2 text-sm text-teal-950">{recap.nextStepRationale}</p>}
       </div>
     </div>
+    <ContinueCoaching userId={userId} activityId={activityId} dashboard minutes={Number.isFinite(movingTimeSec) && movingTimeSec >= 600 ? Math.round(movingTimeSec / 60) : undefined} />
     <div ref={completed}>
       <Link href={freeAnalysisPath(activityId)} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-teal-800 underline" onClick={()=>trackStarterAction(userId,"analysis_requested")} data-testid="free-analysis-link">
         Explore this run in Deep Dive <ArrowUpRight className="h-4 w-4" aria-hidden="true"/>
       </Link>
     </div>
-    <ContinueCoaching userId={userId} activityId={activityId} dashboard />
   </section>;
 }

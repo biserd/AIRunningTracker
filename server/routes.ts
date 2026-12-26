@@ -1145,7 +1145,13 @@ export async function registerRoutes(app: Express, runtime?: { schedulerDatabase
       const introOffer = webIntroOfferForPrice({ billingPeriod, regularUnitAmount: price.unit_amount,
         currency: price.currency, firstTimeSubscriber: Boolean(couponId && trialEligible && await isFirstTimeWebSubscriber(user, stripe)),
         couponId });
+      // This is a conditional preview, never an entitlement or a checkout discount.
+      const pendingIntro = trialEligible && !user.email && billingPeriod === 'monthly'
+        ? webIntroOfferForPrice({ billingPeriod, regularUnitAmount: price.unit_amount,
+            currency: price.currency, firstTimeSubscriber: true, couponId })
+        : null;
       return res.json({
+        ...(pendingIntro ? { verifyEmailOffer: { amount: pendingIntro.introductoryUnitAmount, endsAt: pendingIntro.offerEndsAt } } : {}),
         billingPeriod,
         trialEligible,
         trialDays: trialEligible ? 7 : 0,

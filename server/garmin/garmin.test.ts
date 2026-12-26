@@ -61,6 +61,22 @@ test('connection identity cannot be taken by a second runner and credentials nev
     assert.equal(f.sqlite.prepare('SELECT tokens FROM garmin_connections').get()!.tokens===JSON.stringify(tokens),false);
   }finally{f.sqlite.close();}
 });
+test('fresh and mixed Garmin receipts progress despite orphan retries',async()=>{
+  const f=fixture();try{
+    await f.store.save(1,{userId:'garmin-one',permissions:['ACTIVITY_EXPORT']},tokens);
+    for(let i=0;i<4;i++)await f.store.receive(parseGarminPush({activities:[summary('unknown',500+i)]}));
+    await f.store.process(4);
+    f.advance(90_000);
+    await f.store.receive(parseGarminPush({activities:[summary('unknown',700),summary()]}));
+    await f.store.receive(parseGarminPush({activities:[summary('garmin-one',124)]}));
+    await f.store.process(2);
+    assert.equal((await f.store.activities(1)).length,2);
+    assert.equal((await f.store.activities(2)).length,0);
+    await f.store.process(4);
+    assert.equal(f.sqlite.prepare("SELECT count(*) n FROM garmin_push_inbox WHERE attempts=2 AND retry_at>?").get(new Date(now+200000).toISOString())!.n,4);
+    assert.equal((await f.store.activities(1)).length,2);
+  }finally{f.sqlite.close();}
+});
 test('durable pushes survive restart, deduplicate, respect ownership and process late registration',async()=>{
   const f=fixture();try{
     await f.store.receive(parseGarminPush({activities:[summary()]}));await f.store.process();

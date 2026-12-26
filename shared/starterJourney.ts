@@ -35,7 +35,7 @@ export const STARTER_ACTIONS = [
   "garmin_waiting", "garmin_sample", "garmin_predictor", "garmin_report", "garmin_details", "garmin_plans",
   "dashboard_started", "dashboard_context", "dashboard_return", "run_opened", "prediction_completed", "week_previewed", "week_saved", "coach_replied",
   "insight_visible", "email_prompt_visible", "analysis_requested", "analysis_visible", "analysis_completed",
-  "next_run_visible", "coaching_requested", "coaching_offer_visible", "coaching_checkout_clicked",
+  "next_run_visible", "coaching_requested", "coaching_offer_visible", "coaching_checkout_clicked", "week_example_visible", "intro_verify_opened", "intro_verified", "checkout_redirect", "checkout_failed",
 ] as const;
 export const freeAnalysisPath = (id: number) => `/activity/${id}?from=${STARTER_SOURCE}&view=analysis`;
 export type StarterAction = typeof STARTER_ACTIONS[number];

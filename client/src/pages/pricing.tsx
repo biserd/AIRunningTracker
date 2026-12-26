@@ -13,7 +13,7 @@ import { useContext, useEffect, useState } from "react";
 import { trackFunnelEvent } from "@/lib/analytics";
 import { useQuery } from "@tanstack/react-query";
 import { SEO } from "@/components/SEO";
-import { TrialOfferDetails, formatTrialAmount, useTrialOffer } from "@/components/TrialOfferDetails";
+import { IntroVerification, TrialOfferDetails, formatTrialAmount, useTrialOffer } from "@/components/TrialOfferDetails";
 import { DAY_SEVEN_RACE_SOURCE } from "@shared/dayOneCoach";
 import { DAY_SEVEN_RACE_REVIEW, daySevenPlanGoal, RACE_GOALS } from "@shared/daySevenRace";
 import { APP_STORE_LINK_REL, APP_STORE_URL } from "@shared/iosAppContent";
@@ -143,7 +143,8 @@ export default function PricingPage() {
     }, { dedupeParts: [billingCycle, Date.now()] });
     checkout.mutate({
       guest: !isAuthenticated,
-      requireIntroOffer: isAuthenticated && introductoryPrice !== null,
+      requireTrial: Boolean(isAuthenticated && trialOffer?.trialEligible),
+      requireIntroOffer: isAuthenticated && trialOffer?.introductoryUnitAmount != null,
       billingPeriod: billingCycle,
       returnTo: upgradeIntent?.returnTo,
       source: upgradeIntent?.source || "pricing",
@@ -198,6 +199,7 @@ export default function PricingPage() {
               {introductoryPrice&&<p className="mt-3 rounded-xl bg-orange-50 p-3 text-sm" data-testid="pricing-web-intro-offer">Web only: {introductoryPrice} for the first paid {period}, then {regular}/{period}. Eligible first-time subscribers through {WEB_INTRO_DEADLINE_LABEL}.</p>}
               {isAuthenticated?<TrialOfferDetails billingPeriod={billingCycle} className="mt-3" benefit={trialBenefit||"ongoing Strava analysis, coaching and training plans."}/>:<p className="my-4 text-sm">Eligible first-time subscribers pay {zero} today for 7 days, then {introductoryPrice||regular} on {chargeDate} if you start today. Without a trial, the regular price applies today. Card required. Cancel anytime in subscription settings before renewal. Checkout confirms eligibility, exact date and tax.</p>}
             </div>
+            {isAuthenticated && <IntroVerification offer={trialOffer}/>}
             <Button className="mt-4 h-auto min-h-12 w-full whitespace-normal bg-orange-700 hover:bg-orange-800" onClick={()=>handleSubscribe()} disabled={checkout.isPending} data-testid={upgradeIntent?"upgrade-intent-subscribe":"subscribe-premium"}>{checkout.isPending?"Opening Checkout…":trialButtonLabel}</Button>
             {signedOutOffer&&<button className="mt-2 min-h-11 text-sm underline" onClick={()=>handleSubscribe(true)} disabled={checkout.isPending}>Continue as guest at {regular}/{period} without the offer</button>}
             {checkout.isError&&<p role="alert" className="mt-3 text-red-800">{checkout.error instanceof Error?checkout.error.message:"Checkout could not open."}</p>}

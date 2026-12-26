@@ -1,11 +1,13 @@
 import {useEffect,useId,useRef,useState} from 'react';
 import {useMutation,useQueryClient} from '@tanstack/react-query';
+import {useAuth} from '@/hooks/useAuth';
 import {apiRequest} from '@/lib/queryClient';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Checkbox} from '@/components/ui/checkbox';
 
 export function VerifiedEmailForm({onVerified}:{onVerified?:()=>void}) {
+  const {user:owner}=useAuth();
   const id=useId(),[email,setEmail]=useState(''),[consent,setConsent]=useState(false),[sentAt,setSentAt]=useState(0),[error,setError]=useState('');
   const queryClient=useQueryClient();
   const verifiedCallback=useRef(onVerified);
@@ -28,9 +30,10 @@ export function VerifiedEmailForm({onVerified}:{onVerified?:()=>void}) {
       try {
         // The original tab can pick up the new email even if the link was opened elsewhere.
         const user=await apiRequest('/api/user');
-        if(!user?.email||cancelled)return;
+        if(!user?.email||user.id!==owner?.id||user.email.endsWith("@garmin.invalid")||cancelled)return;
         finished=true;
         queryClient.setQueryData(['/api/auth/user'],user);
+        void queryClient.invalidateQueries({queryKey:['/api/stripe/trial-offer',user.id]});
         void queryClient.invalidateQueries({queryKey:[`/api/dashboard/${user.id}`]});
         void queryClient.invalidateQueries({queryKey:['/api/garmin/onboarding']});
         verifiedCallback.current?.();
@@ -53,7 +56,7 @@ export function VerifiedEmailForm({onVerified}:{onVerified?:()=>void}) {
       window.removeEventListener('pageshow',recheck);
       document.removeEventListener('visibilitychange',recheck);
     };
-  },[sentAt,queryClient]);
+  },[sentAt,queryClient,owner?.id]);
   return <form className="space-y-4" onSubmit={e=>{e.preventDefault();send.mutate();}}>
     <div><label htmlFor={id} className="mb-2 block text-sm font-medium">Email for account access and billing</label><Input id={id} type="email" autoComplete="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" disabled={send.isPending}/></div>
     <label className="flex items-start gap-3 text-sm leading-6"><Checkbox checked={consent} onCheckedChange={v=>setConsent(v===true)} aria-label="Optional setup and Premium follow-up emails" className="mt-1"/><span>Email me setup reminders and Premium updates. Optional. Unsubscribe anytime. No Garmin activity or health readings are included in these emails.</span></label>
