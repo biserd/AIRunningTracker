@@ -53,7 +53,7 @@ function fixture(path: string): any {
       nextStep: "easy", nextStepRationale: "Give yourself an easy day.", confidenceFlags: [] } };
     case "/api/stripe/trial-offer": return unavailable ? undefined : {
       ...(offerCheck && eligible ? { ...(verified ? { introductoryUnitAmount:399, introOfferEndsAt:"2027-01-01T04:59:00Z" } : {verifyEmailOffer:{amount:399,endsAt:"2027-01-01T04:59:00Z"}}) } : {}), unitAmount: 799, currency: "usd",
-      trialEligible: eligible, trialDays: eligible ? 7 : 0, billingPeriod: "monthly", estimatedFirstChargeAt: "2026-12-19T12:00:00Z" };
+      trialEligible: eligible, trialDays: eligible ? 7 : 0, billingPeriod: "monthly", estimatedFirstChargeAt: new Date(Date.now()+7*86400000).toISOString() };
   }
 }
 
@@ -172,6 +172,9 @@ try {
     if (!staging) {
       await scroll("week-example");
       await event("week_example_visible");
+      assert.match(await page.$eval(sel("week-example"),el=>el.textContent!), /49-minute run/);
+      assert.equal(await page.$$eval(sel("week-example")+" li",nodes=>nodes.length),3);
+      await capture("runner-week-example");
       await scroll("coaching-offer");
       await delay(1350);
       assert.ok(signals.some(e=>e.action==="coaching_offer_visible" && e.offer==="trial"));
@@ -191,6 +194,14 @@ try {
       offerCheck=true;
       await open();
       await show("verify-intro");
+      await scroll("week-example");
+      await page.$eval(sel("week-example"),el=>window.scrollBy(0,el.getBoundingClientRect().top-137));
+      assert.match(await page.$eval(sel("verify-intro"),el=>el.textContent!),/3.99/);
+      assert.ok(await page.$(sel("activity-premium-upsell-cta")));
+      await page.setViewport({width:390,height:1100,isMobile:true});
+      await delay(450);
+      await capture("runner-web-offer");
+      await page.setViewport({width:390,height:844,isMobile:true});
       assert.equal(await page.$('input[type=email]'),null);
       await page.click(sel("verify-intro")+" button");
       await event("intro_verify_opened");
@@ -208,6 +219,7 @@ try {
       for(let i=0;i<30 && !checkouts.length;i++) await delay(100);
       await event("checkout_redirect");
       assert.equal(checkouts[0]?.requireIntroOffer,true);
+      assert.equal(checkouts[0]?.source,"dashboard_free_analysis");
       assert.equal(checkouts[0]?.requireTrial,true);
       checkouts.length=0;
       actions.splice(actions.indexOf("coaching_checkout_clicked"),1);
